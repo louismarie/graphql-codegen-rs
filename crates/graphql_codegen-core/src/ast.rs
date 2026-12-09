@@ -283,6 +283,41 @@ pub struct FragmentDefinition {
     pub selection_set: SelectionSet,
 }
 
+/// Prints a block string the way `graphql-js` `printBlockString()` does.
+fn print_block_string(value: &str) -> String {
+    let escaped = value.replace("\"\"\"", "\\\"\"\"");
+    let normalized = escaped.replace("\r\n", "\n").replace('\r', "\n");
+    let lines: Vec<&str> = normalized.split('\n').collect();
+    let is_single_line = lines.len() == 1;
+    let force_leading_newline = lines.len() > 1
+        && lines
+            .iter()
+            .skip(1)
+            .all(|line| line.is_empty() || matches!(line.as_bytes().first(), Some(b' ' | b'\t')));
+    let has_trailing_triple_quotes = escaped.ends_with("\\\"\"\"");
+    let has_trailing_quote = value.ends_with('"') && !has_trailing_triple_quotes;
+    let has_trailing_slash = value.ends_with('\\');
+    let force_trailing_newline = has_trailing_quote || has_trailing_slash;
+    let print_as_multiple_lines = !is_single_line
+        || value.encode_utf16().count() > 70
+        || force_trailing_newline
+        || force_leading_newline
+        || has_trailing_triple_quotes;
+    let skip_leading_newline =
+        is_single_line && matches!(value.as_bytes().first(), Some(b' ' | b'\t'));
+    let mut out = String::with_capacity(escaped.len() + 8);
+    out.push_str("\"\"\"");
+    if (print_as_multiple_lines && !skip_leading_newline) || force_leading_newline {
+        out.push('\n');
+    }
+    out.push_str(&escaped);
+    if print_as_multiple_lines || force_trailing_newline {
+        out.push('\n');
+    }
+    out.push_str("\"\"\"");
+    out
+}
+
 /// Prints a value the way `graphql-js` `print()` does (used for cache keys).
 pub fn print_value(value: &Value, out: &mut String) {
     match value {
@@ -293,9 +328,7 @@ pub fn print_value(value: &Value, out: &mut String) {
         Value::Int(s) | Value::Float(s) | Value::Enum(s) => out.push_str(s),
         Value::String { value, block } => {
             if *block {
-                out.push_str("\"\"\"");
-                out.push_str(&value.replace("\"\"\"", "\\\"\"\""));
-                out.push_str("\"\"\"");
+                out.push_str(&print_block_string(value));
             } else {
                 out.push('"');
                 for c in value.chars() {
@@ -385,6 +418,20 @@ fn print_arguments(args: &[Argument], out: &mut String) {
     out.push(')');
 }
 
+fn push_indented(text: &str, pad: &str, out: &mut String) {
+    if pad.is_empty() || !text.contains('\n') {
+        out.push_str(text);
+        return;
+    }
+    for (idx, line) in text.split('\n').enumerate() {
+        if idx > 0 {
+            out.push('\n');
+            out.push_str(pad);
+        }
+        out.push_str(line);
+    }
+}
+
 fn print_selection_set_indented(set: &SelectionSet, indent_level: usize, out: &mut String) {
     out.push_str("{\n");
     let pad = "  ".repeat(indent_level + 1);
@@ -397,8 +444,16 @@ fn print_selection_set_indented(set: &SelectionSet, indent_level: usize, out: &m
                     out.push_str(": ");
                 }
                 out.push_str(&f.name);
-                print_arguments(&f.arguments, out);
-                print_directives(&f.directives, out);
+                if !f.arguments.is_empty() {
+                    let mut buf = String::new();
+                    print_arguments(&f.arguments, &mut buf);
+                    push_indented(&buf, &pad, out);
+                }
+                if !f.directives.is_empty() {
+                    let mut buf = String::new();
+                    print_directives(&f.directives, &mut buf);
+                    push_indented(&buf, &pad, out);
+                }
                 if let Some(sub) = &f.selection_set {
                     out.push(' ');
                     print_selection_set_indented(sub, indent_level + 1, out);
@@ -407,7 +462,11 @@ fn print_selection_set_indented(set: &SelectionSet, indent_level: usize, out: &m
             Selection::FragmentSpread(s) => {
                 out.push_str("...");
                 out.push_str(&s.name);
-                print_directives(&s.directives, out);
+                if !s.directives.is_empty() {
+                    let mut buf = String::new();
+                    print_directives(&s.directives, &mut buf);
+                    push_indented(&buf, &pad, out);
+                }
             }
             Selection::InlineFragment(i) => {
                 out.push_str("...");
@@ -415,7 +474,11 @@ fn print_selection_set_indented(set: &SelectionSet, indent_level: usize, out: &m
                     out.push_str(" on ");
                     out.push_str(tc);
                 }
-                print_directives(&i.directives, out);
+                if !i.directives.is_empty() {
+                    let mut buf = String::new();
+                    print_directives(&i.directives, &mut buf);
+                    push_indented(&buf, &pad, out);
+                }
                 out.push(' ');
                 print_selection_set_indented(&i.selection_set, indent_level + 1, out);
             }
@@ -462,6 +525,20 @@ pub fn print_operation(op: &OperationDefinition) -> String {
     }
     print_selection_set_indented(&op.selection_set, 0, &mut out);
     out
+}
+
+/// Prints an executable document the way `graphql-js` `print()` does (definitions joined by a
+/// blank line, no trailing newline, comments dropped). Type-system definitions are skipped.
+pub fn print_executable_document(doc: &Document) -> String {
+    let mut parts: Vec<String> = Vec::with_capacity(doc.definitions.len());
+    for def in &doc.definitions {
+        match def {
+            Definition::Operation(op) => parts.push(print_operation(op)),
+            Definition::Fragment(f) => parts.push(print_fragment(f)),
+            _ => {}
+        }
+    }
+    parts.join("\n\n")
 }
 
 /// Prints a fragment definition the way `graphql-js` `print()` does.

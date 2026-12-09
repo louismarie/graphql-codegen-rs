@@ -1,0 +1,15 @@
+# Leading comment stripped when computing print(document) keys
+query ListBooks {
+  books {
+    id
+    title
+  }
+}
+
+query GetBook($id: ID!) {
+  book(id: $id) {
+    id
+    title
+    author
+  }
+}

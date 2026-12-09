@@ -47,6 +47,15 @@ enum Command {
         #[arg(long, default_value_t = 3)]
         oracle_iters: usize,
     },
+    /// Diff Rust output against the recorded `expected/` of arbitrary fixture directories
+    /// (handy for scratch fixtures recorded with `node oracle/run-oracle.mjs record --fixtures <dir>`).
+    Check {
+        /// Fixture directories to check.
+        dirs: Vec<PathBuf>,
+        /// Write Rust outputs to `<dir>/rust-out/` for inspection.
+        #[arg(long)]
+        write: bool,
+    },
 }
 
 #[derive(Debug, Deserialize)]
@@ -80,6 +89,8 @@ struct FixtureMeta {
     preset_config: serde_json::Value,
     #[serde(default)]
     verify_cache_noop: bool,
+    #[serde(default)]
+    expect_error: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -184,6 +195,7 @@ struct FixtureInputs {
     mode: FixtureMode,
     http_introspection: bool,
     verify_cache_noop: bool,
+    expect_error: bool,
     headers: Vec<(String, String)>,
     add_plugins: Vec<Plugin>,
     preset_config: serde_json::Value,
@@ -263,6 +275,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     };
     let http_introspection = meta.schema_source == "http-introspection";
     let verify_cache_noop = meta.verify_cache_noop;
+    let expect_error = meta.expect_error;
     let headers: Vec<(String, String)> = meta.headers.into_iter().collect();
     let mut add_plugins = Vec::with_capacity(meta.add.len());
     for item in &meta.add {
@@ -322,6 +335,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         mode,
         http_introspection,
         verify_cache_noop,
+        expect_error,
         headers,
         add_plugins,
         preset_config: meta.preset_config,
@@ -946,6 +960,44 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
         let elapsed_us = t0.elapsed().as_micros();
 
         match gen_result {
+            Err(err) if inputs.expect_error => {
+                let expected = read_expected_map(&dir.join("expected"))?;
+                let mut rejected = BTreeMap::new();
+                rejected.insert("error.txt".to_string(), "REJECTED\n".to_string());
+                let mut diffs = Vec::new();
+                let recorded_ok = compare_output_maps("expected", &expected, &rejected, &mut diffs);
+                let live_exact = if live_oracle {
+                    let live_map = read_expected_map(&live_out_dir.join(&c.id))?;
+                    Some(compare_output_maps(
+                        "live-oracle",
+                        &live_map,
+                        &rejected,
+                        &mut diffs,
+                    ))
+                } else {
+                    None
+                };
+                let passed = recorded_ok && live_exact.unwrap_or(true) && diffs.is_empty();
+                let detail = if passed {
+                    format!("rejected cleanly as expected: {err}")
+                } else {
+                    diffs.join("; ")
+                };
+                results.push(CaseReport {
+                    id: c.id.clone(),
+                    category: c.category.clone(),
+                    mode: inputs.mode.as_str().to_string(),
+                    description: c.description.clone(),
+                    passed,
+                    files_compared: 1,
+                    live_oracle_exact: live_exact,
+                    tsc_passed: None,
+                    symbols_emitted: 0,
+                    elapsed_us,
+                    upstream_median_ms: live_timings.get(&c.id).copied(),
+                    detail,
+                });
+            }
             Err(err) => {
                 results.push(CaseReport {
                     id: c.id.clone(),
@@ -960,6 +1012,22 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                     elapsed_us,
                     upstream_median_ms: live_timings.get(&c.id).copied(),
                     detail: format!("codegen error: {err}"),
+                });
+            }
+            Ok(_) if inputs.expect_error => {
+                results.push(CaseReport {
+                    id: c.id.clone(),
+                    category: c.category.clone(),
+                    mode: inputs.mode.as_str().to_string(),
+                    description: c.description.clone(),
+                    passed: false,
+                    files_compared: 0,
+                    live_oracle_exact: if live_oracle { Some(false) } else { None },
+                    tsc_passed: None,
+                    symbols_emitted: 0,
+                    elapsed_us,
+                    upstream_median_ms: live_timings.get(&c.id).copied(),
+                    detail: "expected error fixture to fail, but codegen succeeded".to_string(),
                 });
             }
             Ok(outputs) => {
@@ -1462,5 +1530,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             rust_iters,
             oracle_iters,
         } => run_bench(&fixture, rust_iters, oracle_iters),
+        Command::Check { dirs, write } => run_check(&dirs, write),
     }
+}
+
+fn run_check(dirs: &[PathBuf], write: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let mut failed = 0usize;
+    for dir in dirs {
+        let inputs = load_fixture_inputs(dir)?;
+        match generate_fixture(&inputs) {
+            Err(err) if inputs.expect_error => {
+                println!("ok   {} (rejected cleanly: {err})", dir.display());
+            }
+            Err(err) => {
+                failed += 1;
+                println!("FAIL {}: codegen error: {err}", dir.display());
+            }
+            Ok(_) if inputs.expect_error => {
+                failed += 1;
+                println!("FAIL {}: expected error but succeeded", dir.display());
+            }
+            Ok(outputs) => {
+                if write {
+                    write_output_map(&dir.join("rust-out"), &outputs)?;
+                }
+                let expected = read_expected_map(&dir.join("expected"))?;
+                let mut diffs = Vec::new();
+                if compare_output_maps("expected", &expected, &outputs, &mut diffs) {
+                    println!("ok   {}", dir.display());
+                } else {
+                    failed += 1;
+                    println!("FAIL {}: {}", dir.display(), diffs.join("; "));
+                }
+            }
+        }
+    }
+    if failed > 0 {
+        return Err(format!("{failed} fixture(s) diverge").into());
+    }
+    Ok(())
 }

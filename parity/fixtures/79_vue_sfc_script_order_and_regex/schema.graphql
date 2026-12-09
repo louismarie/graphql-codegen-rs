@@ -1,0 +1,9 @@
+type Item {
+  id: ID!
+  label: String!
+}
+
+type Query {
+  items: [Item!]!
+  item(id: ID!): Item
+}

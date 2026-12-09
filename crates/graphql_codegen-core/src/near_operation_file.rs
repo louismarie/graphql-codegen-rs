@@ -7,7 +7,7 @@
 use crate::ast::{Definition, Document, FragmentDefinition};
 use crate::config::CodegenConfig;
 use crate::extract::ExtractionWarning;
-use crate::operations::operations_plugin_with_external_fragments;
+use crate::operations::operations_plugin_for_preset;
 use crate::schema::Schema;
 use crate::validate::validate_documents;
 use crate::{assemble, CodegenError, PluginOutput, Source};
@@ -103,12 +103,8 @@ pub fn generate_near_operation_files(
     let mut files = BTreeMap::new();
     for (src_path, file_docs) in &per_file_docs {
         let out_path = compute_sibling_path(src_path, &preset.folder, &preset.extension);
-        let ops_out = operations_plugin_with_external_fragments(
-            schema,
-            file_docs,
-            &all_fragments,
-            &effective_cfg,
-        )?;
+        let ops_out =
+            operations_plugin_for_preset(schema, file_docs, &all_fragments, &effective_cfg)?;
 
         let mut outputs: Vec<PluginOutput> = Vec::new();
         if let Some(ns) = &namespace {

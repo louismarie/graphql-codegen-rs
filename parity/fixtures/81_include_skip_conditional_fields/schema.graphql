@@ -1,0 +1,21 @@
+interface Node {
+  id: ID!
+}
+
+type Profile {
+  avatar: String!
+  tagline: String
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  bio: String
+  profile: Profile!
+  friend: Profile
+}
+
+type Query {
+  user: User!
+  node: Node
+}

@@ -263,7 +263,9 @@ fn extract_and_parse_one(s: &Source) -> Result<ParsedSourceItem, CodegenError> {
         }
     } else if !is_blank(&s.body) {
         let parsed = parser::parse_document(&s.body).map_err(|e| in_source(&s.name, e))?;
-        docs.push((s.body.replace("\r\n", "\n"), parsed));
+        // `@graphql-tools/graphql-file-loader` sources carry no `rawSDL`; `@graphql-tools/load`
+        // fills it with the printed document (comments and formatting are not preserved).
+        docs.push((ast::print_executable_document(&parsed), parsed));
     }
     Ok(ParsedSourceItem {
         source_name: s.name.clone(),
@@ -450,7 +452,9 @@ pub fn generate_with_output_path(
     let mut outputs = Vec::with_capacity(plugins.len());
     for plugin in plugins {
         outputs.push(match plugin {
-            Plugin::Typescript => typescript::typescript_plugin(schema, config)?,
+            Plugin::Typescript => {
+                typescript::typescript_plugin_with_documents(schema, documents, config)?
+            }
             Plugin::TypescriptOperations => {
                 operations::operations_plugin(schema, documents, config)?
             }

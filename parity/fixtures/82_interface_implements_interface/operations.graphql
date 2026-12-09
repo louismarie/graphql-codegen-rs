@@ -1,0 +1,45 @@
+fragment ResourceFields on Resource {
+  id
+  url
+}
+
+fragment NamedFields on NamedResource {
+  label
+}
+
+query InspectHierarchy($id: ID!) {
+  node(id: $id) {
+    id
+    ...ResourceFields
+    ...NamedFields
+    ... on Article {
+      body
+    }
+    ... on Video {
+      duration
+    }
+    ... on User {
+      name
+    }
+  }
+  resource(id: $id) {
+    ...ResourceFields
+    ... on Node {
+      __typename
+    }
+    ... on NamedResource {
+      label
+    }
+    ... on Article {
+      body
+    }
+  }
+  namedResource(id: $id) {
+    id
+    url
+    label
+    ... on Resource {
+      __typename
+    }
+  }
+}

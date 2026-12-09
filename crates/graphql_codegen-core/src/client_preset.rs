@@ -11,7 +11,7 @@ use crate::ast::{Definition, Document, FragmentDefinition};
 use crate::config::{CodegenConfig, DocumentMode, InlineFragmentTypes};
 use crate::extract::ExtractionWarning;
 use crate::naming::{fragment_variable_name, operation_variable_name};
-use crate::operations::operations_plugin;
+use crate::operations::operations_plugin_for_preset;
 use crate::schema::Schema;
 use crate::typed_document_node::{
     emit_fragment_doc, emit_operation_doc, FragmentDepGraph, TYPED_DOCUMENT_STRING_CLASS,
@@ -193,7 +193,7 @@ fn emit_graphql_ts(
     fragments_by_name: &HashMap<String, &FragmentDefinition>,
     fragment_order: &[String],
 ) -> Result<String, CodegenError> {
-    let ops_out = operations_plugin(schema, docs, cfg)?;
+    let ops_out = operations_plugin_for_preset(schema, docs, &[], cfg)?;
     let is_string_mode = cfg.document_mode == DocumentMode::String;
     let import_kw = if cfg.use_type_imports {
         "import type"
@@ -232,9 +232,9 @@ fn emit_graphql_ts(
             ));
         }
     }
-    if !frag_decls.is_empty() {
-        tdn_parts.push(frag_decls.join("\n"));
-    }
+    // Upstream `typed-document-node` always emits the (possibly empty) fragments chunk first,
+    // so documents without fragments get an extra blank line before the operation documents.
+    tdn_parts.push(frag_decls.join("\n"));
 
     for doc in docs {
         for def in &doc.definitions {

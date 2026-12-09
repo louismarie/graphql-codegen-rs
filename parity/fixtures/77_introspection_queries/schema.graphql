@@ -1,0 +1,10 @@
+type Book {
+  id: ID!
+  title: String!
+  isbn: String @deprecated(reason: "Use id instead")
+}
+
+type Query {
+  book(id: ID!): Book
+  books: [Book!]!
+}

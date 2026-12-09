@@ -160,6 +160,7 @@ function loadFixture(dir) {
     headers: meta.headers ?? {},
     add: meta.add ?? [],
     presetConfig: meta.presetConfig ?? {},
+    expectError: Boolean(meta.expectError),
     schemaPath,
     schemaJsonPath: existsSync(schemaJsonPath) ? schemaJsonPath : null,
     documents,
@@ -214,8 +215,20 @@ async function upstreamGenerate() {
 
 /** Runs the official CLI once and returns a map of relative output path -> content. */
 async function runUpstream(fixtureDir) {
-  const generate = await upstreamGenerate();
   const fx = loadFixture(fixtureDir);
+  if (fx.expectError) {
+    try {
+      await runUpstreamInner(fixtureDir, fx);
+    } catch {
+      return { 'error.txt': 'REJECTED\n' };
+    }
+    throw new Error(`expected error fixture "${fixtureDir}" to fail, but upstream succeeded`);
+  }
+  return runUpstreamInner(fixtureDir, fx);
+}
+
+async function runUpstreamInner(fixtureDir, fx) {
+  const generate = await upstreamGenerate();
 
   let mockServer = null;
   let schemaSpec = fx.schemaPath;
@@ -549,7 +562,10 @@ async function cmdRecord(flags, ids) {
 
     let tscSummary = {};
     let ok = true;
-    if (
+    if (fx.expectError) {
+      tscSummary = {};
+      ok = true;
+    } else if (
       (fx.mode === 'standard' || fx.mode === 'vue-apollo' || fx.mode === 'react-apollo') &&
       !fx.consumerPath &&
       !fx.supportDir

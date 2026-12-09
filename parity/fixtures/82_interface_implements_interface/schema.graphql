@@ -1,0 +1,38 @@
+interface Node {
+  id: ID!
+}
+
+interface Resource implements Node {
+  id: ID!
+  url: String!
+}
+
+interface NamedResource implements Resource & Node {
+  id: ID!
+  url: String!
+  label: String!
+}
+
+type Article implements NamedResource & Resource & Node {
+  id: ID!
+  url: String!
+  label: String!
+  body: String!
+}
+
+type Video implements Resource & Node {
+  id: ID!
+  url: String!
+  duration: Int!
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+}
+
+type Query {
+  node(id: ID!): Node
+  resource(id: ID!): Resource
+  namedResource(id: ID!): NamedResource
+}

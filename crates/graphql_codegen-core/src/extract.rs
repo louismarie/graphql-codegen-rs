@@ -8,8 +8,9 @@
 //! - Vue SFC `<script>` and `<script setup>` blocks
 //!
 //! Comments (`// ...`, `/* ... */`), regular string literals (`'...'`, `"..."`), regex
-//! literals, and non-GraphQL template literals are ignored. Dynamic template interpolations
-//! (`${...}`) are skipped cleanly with a structured [`ExtractionWarning`] rather than panicking.
+//! literals, and non-GraphQL template literals are ignored. Template interpolations (`${...}`)
+//! are erased cleanly to match upstream `@graphql-tools/graphql-tag-pluck`, and template scanning
+//! is strictly iterative so arbitrarily nested interpolations never overflow the stack.
 
 /// One extracted GraphQL document with its source file name and 1-based line number.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,8 +77,11 @@ pub fn extract_documents(source_name: &str, content: &str) -> ExtractionResult {
 /// Extracts GraphQL documents from `<script>` and `<script setup>` blocks of a Vue SFC (`.vue`).
 pub fn extract_from_vue(source_name: &str, content: &str) -> ExtractionResult {
     let mut out = ExtractionResult::default();
-    let scripts = extract_vue_script_blocks(content);
-    for (line_offset, script_body) in scripts {
+    let mut scripts = extract_vue_script_blocks(content);
+    // `@vue/compiler-sfc` `compileScript` emits the regular `<script>` content before the
+    // `<script setup>` content, whatever their order in the file.
+    scripts.sort_by_key(|(_, _, is_setup)| *is_setup);
+    for (line_offset, script_body, _) in scripts {
         let mut sub = extract_from_js_ts_with_offset(source_name, script_body, line_offset);
         out.documents.append(&mut sub.documents);
         out.warnings.append(&mut sub.warnings);
@@ -91,8 +95,8 @@ pub fn extract_from_js_ts(source_name: &str, content: &str) -> ExtractionResult 
 }
 
 /// Extracts top-level `<script ...>...</script>` blocks from a Vue SFC, returning
-/// `(0-based line offset of block start, slice of script contents)`.
-fn extract_vue_script_blocks(content: &str) -> Vec<(usize, &str)> {
+/// `(0-based line offset of block start, slice of script contents, has setup attribute)`.
+fn extract_vue_script_blocks(content: &str) -> Vec<(usize, &str, bool)> {
     let bytes = content.as_bytes();
     let len = bytes.len();
     let mut i = 0usize;
@@ -168,6 +172,7 @@ fn extract_vue_script_blocks(content: &str) -> Vec<(usize, &str)> {
 
         // Top-level <script ...>
         if let Some((tag_end, self_closing)) = match_opening_tag(content, i, "script") {
+            let is_setup = tag_has_attribute(&content[i..tag_end], "setup");
             line_offset += count_newlines(&bytes[i..tag_end]);
             i = tag_end;
             if self_closing {
@@ -176,12 +181,12 @@ fn extract_vue_script_blocks(content: &str) -> Vec<(usize, &str)> {
             let body_start = i;
             let body_line_offset = line_offset;
             if let Some((body_end, close_end)) = find_script_close(content, body_start) {
-                blocks.push((body_line_offset, &content[body_start..body_end]));
+                blocks.push((body_line_offset, &content[body_start..body_end], is_setup));
                 line_offset += count_newlines(&bytes[body_start..close_end]);
                 i = close_end;
             } else {
                 // Unterminated <script> block: scan to EOF without panicking.
-                blocks.push((body_line_offset, &content[body_start..]));
+                blocks.push((body_line_offset, &content[body_start..], is_setup));
                 break;
             }
             continue;
@@ -258,121 +263,87 @@ fn match_closing_tag(content: &str, pos: usize, tag_name: &str) -> Option<usize>
     }
 }
 
-/// Finds the closing `</script>` tag starting at `start`, ignoring `</script>` inside JS strings,
-/// comments, or template literals.
+/// Finds the closing `</script>` tag starting at `start`. Like the HTML / `@vue/compiler-sfc`
+/// tokenizer, `<script>` content is raw text: it ends at the first case-insensitive `</script`
+/// followed by whitespace, `/` or `>` (JS strings, comments and regexes are not interpreted).
+/// Returns `(body_end, index_after_closing_gt)`.
 fn find_script_close(content: &str, start: usize) -> Option<(usize, usize)> {
     let bytes = content.as_bytes();
     let len = bytes.len();
     let mut i = start;
-    while i < len {
-        match bytes[i] {
-            b'/' if i + 1 < len && bytes[i + 1] == b'/' => {
-                i += 2;
-                while i < len && bytes[i] != b'\n' {
-                    i += 1;
-                }
+    while i + 8 <= len {
+        if bytes[i] == b'<'
+            && bytes[i + 1] == b'/'
+            && bytes[i + 2..i + 8].eq_ignore_ascii_case(b"script")
+        {
+            let after = bytes.get(i + 8).copied();
+            if matches!(
+                after,
+                Some(b' ' | b'\t' | b'\n' | b'\r' | b'\x0c' | b'/' | b'>')
+            ) {
+                let close_end = bytes[i + 8..]
+                    .iter()
+                    .position(|&b| b == b'>')
+                    .map_or(len, |p| i + 8 + p + 1);
+                return Some((i, close_end));
             }
-            b'/' if i + 1 < len && bytes[i + 1] == b'*' => {
-                i += 2;
-                while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                    i += 1;
-                }
-                i = (i + 2).min(len);
-            }
-            b'\'' | b'"' => {
-                let q = bytes[i];
-                i += 1;
-                while i < len {
-                    if bytes[i] == b'\\' {
-                        i = (i + 2).min(len);
-                    } else if bytes[i] == q {
-                        i += 1;
-                        break;
-                    } else {
-                        i += 1;
-                    }
-                }
-            }
-            b'`' => {
-                i = skip_template_literal_bytes(bytes, i);
-            }
-            b'<' => {
-                if let Some(close_end) = match_closing_tag(content, i, "script") {
-                    return Some((i, close_end));
-                }
-                i += 1;
-            }
-            _ => i += 1,
         }
+        i += 1;
     }
     None
 }
 
-fn skip_template_literal_bytes(bytes: &[u8], start: usize) -> usize {
+/// `true` when the opening tag source (`<script setup lang="ts">`) declares attribute `name`.
+fn tag_has_attribute(tag: &str, name: &str) -> bool {
+    let bytes = tag.as_bytes();
     let len = bytes.len();
-    let mut i = start + 1;
-    let mut depth = 0usize;
+    // Skip `<` and the tag name.
+    let mut i = 1;
+    while i < len && !bytes[i].is_ascii_whitespace() && bytes[i] != b'>' && bytes[i] != b'/' {
+        i += 1;
+    }
     while i < len {
-        let b = bytes[i];
-        if b == b'\\' {
-            i = (i + 2).min(len);
-            continue;
-        }
-        if depth == 0 {
-            if b == b'`' {
-                return i + 1;
-            }
-            if b == b'$' && i + 1 < len && bytes[i + 1] == b'{' {
-                depth = 1;
-                i += 2;
-                continue;
-            }
+        while i < len && (bytes[i].is_ascii_whitespace() || bytes[i] == b'/') {
             i += 1;
-        } else {
-            match b {
-                b'{' => {
-                    depth += 1;
+        }
+        if i >= len || bytes[i] == b'>' {
+            return false;
+        }
+        let name_start = i;
+        while i < len
+            && !bytes[i].is_ascii_whitespace()
+            && bytes[i] != b'='
+            && bytes[i] != b'>'
+            && bytes[i] != b'/'
+        {
+            i += 1;
+        }
+        if tag[name_start..i].eq_ignore_ascii_case(name) {
+            return true;
+        }
+        while i < len && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i < len && bytes[i] == b'=' {
+            i += 1;
+            while i < len && bytes[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            if i < len && (bytes[i] == b'"' || bytes[i] == b'\'') {
+                let q = bytes[i];
+                i += 1;
+                while i < len && bytes[i] != q {
                     i += 1;
                 }
-                b'}' => {
-                    depth -= 1;
+                i += 1;
+            } else {
+                while i < len && !bytes[i].is_ascii_whitespace() && bytes[i] != b'>' {
                     i += 1;
                 }
-                b'\'' | b'"' => {
-                    let q = b;
-                    i += 1;
-                    while i < len {
-                        if bytes[i] == b'\\' {
-                            i = (i + 2).min(len);
-                        } else if bytes[i] == q {
-                            i += 1;
-                            break;
-                        } else {
-                            i += 1;
-                        }
-                    }
-                }
-                b'`' => {
-                    i = skip_template_literal_bytes(bytes, i);
-                }
-                b'/' if i + 1 < len && bytes[i + 1] == b'/' => {
-                    i += 2;
-                    while i < len && bytes[i] != b'\n' {
-                        i += 1;
-                    }
-                }
-                b'/' if i + 1 < len && bytes[i + 1] == b'*' => {
-                    i += 2;
-                    while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                        i += 1;
-                    }
-                    i = (i + 2).min(len);
-                }
-                _ => i += 1,
             }
         }
     }
-    len
+    false
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -521,30 +492,25 @@ fn extract_from_js_ts_with_offset(
         // Template literal: `...`
         if b == b'`' {
             let start_line = line;
-            let is_graphql = pending_graphql_comment
-                || matches!(prev, PrevToken::GraphqlIdent | PrevToken::GraphqlCallOpen);
-
-            let (next_i, raw, unescaped, has_interpolation, lines_crossed) =
+            let (next_i, plucked, has_hash_graphql, lines_crossed) =
                 scan_template_literal(content, i);
+            let is_graphql = pending_graphql_comment
+                || matches!(prev, PrevToken::GraphqlIdent | PrevToken::GraphqlCallOpen)
+                || has_hash_graphql;
             i = next_i;
             line += lines_crossed;
 
             if is_graphql {
-                if has_interpolation {
-                    out.warnings.push(ExtractionWarning {
-                        source_name: source_name.to_string(),
-                        line: start_line,
-                        message: "skipping GraphQL template literal containing dynamic interpolation `${...}`"
-                            .to_string(),
-                    });
-                } else if !unescaped.trim().is_empty() {
-                    let raw_sdl = raw.replace("\r\n", "\n");
-                    let body = unescaped.replace("\r\n", "\n");
+                // Match upstream `@graphql-tools/graphql-tag-pluck`: interpolations (`${...}`)
+                // have already been erased; templates that become empty/whitespace-only are
+                // silently ignored.
+                if !plucked.trim().is_empty() {
+                    let normalized = plucked.replace("\r\n", "\n");
                     out.documents.push(ExtractedDocument {
                         source_name: source_name.to_string(),
                         line: start_line,
-                        body,
-                        raw_sdl,
+                        body: normalized.clone(),
+                        raw_sdl: normalized,
                     });
                 }
             }
@@ -636,95 +602,169 @@ fn try_scan_regex(bytes: &[u8], start: usize) -> Option<usize> {
     None
 }
 
-/// Scans a JS template literal starting at the opening `` ` `` at byte index `start`.
-/// Returns `(next_index, raw_slice, unescaped_body, has_interpolation, lines_crossed)`.
-fn scan_template_literal(content: &str, start: usize) -> (usize, String, String, bool, usize) {
+/// Returns `true` when the raw first quasi of a template literal starts with the
+/// `#graphql\n` magic hash comment (matching `@graphql-tools/graphql-tag-pluck`).
+fn starts_with_hash_graphql(first_quasi: &str) -> bool {
+    let trimmed = first_quasi.trim_start_matches([' ', '\t', '\r', '\n']);
+    let Some(rest) = trimmed.strip_prefix('#') else {
+        return false;
+    };
+    let Some(after_kw) = rest.get(..7).filter(|s| s.eq_ignore_ascii_case("graphql")) else {
+        return false;
+    };
+    let tail = &rest[after_kw.len()..];
+    for b in tail.bytes() {
+        match b {
+            b' ' | b'\t' | b'\r' => continue,
+            b'\n' => return true,
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// Iteratively scans a JS template literal starting at the opening `` ` `` at byte index `start`.
+///
+/// Erases `${...}` interpolations and unescapes `\`` to `` ` `` matching upstream
+/// `@graphql-tools/graphql-tag-pluck` (`defaultPluckStringFromFile` with `skipIndent: true`).
+/// Uses an explicit heap stack for nested template literals inside `${...}` so arbitrarily deep
+/// nesting never overflows the call stack.
+///
+/// Returns `(next_index, plucked_text, has_hash_graphql_marker, lines_crossed)`.
+fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, usize) {
     let bytes = content.as_bytes();
     let len = bytes.len();
     let mut i = start + 1;
-    let body_start = i;
-    let mut unescaped = String::new();
-    let mut has_interpolation = false;
+    let first_quasi_start = i;
+    let mut first_quasi_end: Option<usize> = None;
+    let mut plucked = String::new();
     let mut lines = 0usize;
-    let mut interp_depth = 0usize;
+    // Stack of brace depths for enclosing `${ ... }` interpolations; `in_template` distinguishes
+    // whether we are currently scanning template text (outermost when `interp_stack.is_empty()`,
+    // or a nested template inside an interpolation when `!interp_stack.is_empty()`) versus JS
+    // expression tokens inside `${ ... }`.
+    let mut interp_stack: Vec<usize> = Vec::new();
+    let mut in_template = true;
 
     while i < len {
         let b = bytes[i];
-        if interp_depth == 0 {
+        if in_template {
+            let is_outermost = interp_stack.is_empty();
             if b == b'`' {
-                let raw = content.get(body_start..i).unwrap_or("").to_string();
-                return (i + 1, raw, unescaped, has_interpolation, lines);
+                if is_outermost {
+                    let fq_end = first_quasi_end.unwrap_or(i);
+                    let has_hash = content
+                        .get(first_quasi_start..fq_end)
+                        .is_some_and(starts_with_hash_graphql);
+                    return (i + 1, plucked, has_hash, lines);
+                }
+                // Close nested template literal and resume the enclosing `${ ... }` expression.
+                in_template = false;
+                i += 1;
+                continue;
             }
             if b == b'\\' {
                 if i + 1 < len {
                     let next = bytes[i + 1];
                     match next {
                         b'`' => {
-                            unescaped.push('`');
-                            i += 2;
-                        }
-                        b'$' => {
-                            unescaped.push('$');
-                            i += 2;
-                        }
-                        b'\\' => {
-                            unescaped.push('\\');
+                            if is_outermost {
+                                plucked.push('`');
+                            }
                             i += 2;
                         }
                         b'\n' => {
-                            // Line continuation in JS template literal
+                            if is_outermost {
+                                plucked.push('\\');
+                                plucked.push('\n');
+                            }
                             lines += 1;
                             i += 2;
                         }
                         b'\r' => {
                             lines += 1;
                             if i + 2 < len && bytes[i + 2] == b'\n' {
+                                if is_outermost {
+                                    plucked.push('\\');
+                                    plucked.push('\r');
+                                    plucked.push('\n');
+                                }
                                 i += 3;
                             } else {
+                                if is_outermost {
+                                    plucked.push('\\');
+                                    plucked.push('\r');
+                                }
                                 i += 2;
                             }
                         }
                         _ => {
-                            // Preserve GraphQL escape sequences (e.g. `\n` inside GraphQL strings)
-                            unescaped.push('\\');
-                            i += 1;
+                            // Preserve escape sequences verbatim (`\\`, `\$`, `\n`, `\uXXXX`, ...),
+                            // matching `@graphql-tools/graphql-tag-pluck` which only unescapes `\``.
+                            if is_outermost {
+                                plucked.push('\\');
+                                if let Some(ch) =
+                                    content.get(i + 1..).and_then(|s| s.chars().next())
+                                {
+                                    plucked.push(ch);
+                                    i += 1 + ch.len_utf8();
+                                } else {
+                                    i += 1;
+                                }
+                            } else {
+                                i += 2;
+                            }
                         }
                     }
                 } else {
-                    unescaped.push('\\');
+                    if is_outermost {
+                        plucked.push('\\');
+                    }
                     i += 1;
                 }
                 continue;
             }
             if b == b'$' && i + 1 < len && bytes[i + 1] == b'{' {
-                has_interpolation = true;
-                interp_depth = 1;
+                if is_outermost && first_quasi_end.is_none() {
+                    first_quasi_end = Some(i);
+                }
+                interp_stack.push(1);
+                in_template = false;
                 i += 2;
                 continue;
             }
             if b == b'\n' {
                 lines += 1;
             }
-            // Copy one full UTF-8 char cleanly without slicing mid-codepoint.
             if let Some(ch) = content.get(i..).and_then(|s| s.chars().next()) {
-                unescaped.push(ch);
+                if is_outermost {
+                    plucked.push(ch);
+                }
                 i += ch.len_utf8();
             } else {
                 i += 1;
             }
         } else {
-            // Inside `${ ... }`: balance braces while respecting nested strings, comments, templates
+            // Inside `${ ... }`: balance braces while respecting nested strings, comments, templates.
             match b {
                 b'\n' => {
                     lines += 1;
                     i += 1;
                 }
                 b'{' => {
-                    interp_depth += 1;
+                    if let Some(depth) = interp_stack.last_mut() {
+                        *depth += 1;
+                    }
                     i += 1;
                 }
                 b'}' => {
-                    interp_depth -= 1;
+                    if let Some(depth) = interp_stack.last_mut() {
+                        *depth -= 1;
+                        if *depth == 0 {
+                            interp_stack.pop();
+                            in_template = true;
+                        }
+                    }
                     i += 1;
                 }
                 b'\'' | b'"' => {
@@ -748,9 +788,8 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, String,
                     }
                 }
                 b'`' => {
-                    let (nested_next, _, _, _, nested_lines) = scan_template_literal(content, i);
-                    lines += nested_lines;
-                    i = nested_next;
+                    in_template = true;
+                    i += 1;
                 }
                 b'/' if i + 1 < len && bytes[i + 1] == b'/' => {
                     i += 2;
@@ -774,8 +813,11 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, String,
     }
 
     // Unterminated template literal: return cleanly without panicking.
-    let raw = content.get(body_start..len).unwrap_or("").to_string();
-    (len, raw, unescaped, has_interpolation, lines)
+    let fq_end = first_quasi_end.unwrap_or(len);
+    let has_hash = content
+        .get(first_quasi_start..fq_end)
+        .is_some_and(starts_with_hash_graphql);
+    (len, plucked, has_hash, lines)
 }
 
 #[cfg(test)]
@@ -838,20 +880,65 @@ export const Q5 = /* GraphQL */ `
     }
 
     #[test]
-    fn skips_interpolations_with_warning_and_continues() {
+    fn erases_interpolations_like_graphql_tag_pluck_and_ignores_empty() {
         let src = r#"
-const dynamic = gql`
-  query Dynamic {
-    ${extraFields}
+const USER_FRAG = gql`
+  fragment UserFields on User {
+    id
   }
 `;
-const staticDoc = graphql(`query StaticOk { ok }`);
+const withFrag = gql`
+  query GetUser {
+    user { ...UserFields }
+  }
+  ${USER_FRAG}
+`;
+const onlyInterp = gql`${USER_FRAG}`;
+const hashTagged = `#graphql
+  query FromHash { ok }
+`;
 "#;
         let res = extract_documents("src/dyn.tsx", src);
-        assert_eq!(res.warnings.len(), 1);
-        assert_eq!(res.warnings[0].line, 2);
+        assert!(res.warnings.is_empty(), "warnings: {:?}", res.warnings);
+        assert_eq!(res.documents.len(), 3);
+        assert!(res.documents[0].body.contains("fragment UserFields"));
+        assert!(res.documents[1].body.contains("query GetUser"));
+        assert!(!res.documents[1].body.contains("USER_FRAG"));
+        assert_eq!(res.documents[1].body, res.documents[1].raw_sdl);
+        assert!(res.documents[2].body.contains("query FromHash"));
+    }
+
+    #[test]
+    fn deeply_nested_template_interpolations_do_not_overflow_stack() {
+        let depth = 5_000usize;
+        let mut src = String::from("const x = gql`query Ok { id } ");
+        for _ in 0..depth {
+            src.push_str("${`");
+        }
+        src.push('1');
+        for _ in 0..depth {
+            src.push_str("`}");
+        }
+        src.push_str("`;\n");
+        let res = extract_documents("src/deep_tpl.ts", &src);
         assert_eq!(res.documents.len(), 1);
-        assert!(res.documents[0].body.contains("query StaticOk"));
+        assert_eq!(res.documents[0].body.trim(), "query Ok { id }");
+    }
+
+    #[test]
+    fn vue_script_setup_before_regular_script_orders_regular_first() {
+        let vue = r#"<script setup lang="ts">
+const re = /"[^"]*"/;
+const Q = graphql(`query SetupFirst { id }`);
+</script>
+<script lang="ts">
+const F = graphql(`fragment RegularSecond on Query { id }`);
+</script>
+"#;
+        let res = extract_documents("src/Order.vue", vue);
+        assert_eq!(res.documents.len(), 2);
+        assert!(res.documents[0].body.contains("fragment RegularSecond"));
+        assert!(res.documents[1].body.contains("query SetupFirst"));
     }
 
     #[test]

@@ -1,0 +1,34 @@
+"""
+    Root query description
+      with nested indentation
+    and escaped \"""triple quotes\"""
+
+    plus a blank line above
+"""
+type Query {
+  """First line inline
+      indented second line
+        deeper third line
+  """
+  greet(
+    "Unicode escapes: \u0041 \u{1F600} \uD83D\uDE00 \u{000042} line1\nline2"
+    msg: String = """
+      default line 1
+        default line 2
+    """
+  ): String!
+  "Single-line escaped: \"quoted\" \\backslash\\ \t tab"
+  status: Status!
+}
+
+"""
+  Status enum description
+"""
+enum Status {
+  """
+  Active state with \"""quotes\"""
+  """
+  ACTIVE
+  "Archived \u2014 done"
+  ARCHIVED
+}

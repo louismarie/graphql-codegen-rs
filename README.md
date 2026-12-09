@@ -33,9 +33,9 @@ Verified against the live upstream oracle (`@graphql-codegen/cli@8.0.0`, `@graph
 
 | Metric | Result |
 |---|---|
-| **Live-Oracle Parity** | **79/79 fixtures (100.0%)** — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers` (CRUD, `contextType`, `mappers`, unions/interfaces `__resolveType`, subscriptions, Federation `__resolveReference` + `useIndexSignature`), `fragment-matcher` (`possibleTypes.json`/`.ts`), `typed-document-node`, `add`, Apollo Federation v2 subgraphs, enterprise graphs (Relay, Storefront Commerce, recursive Analytics BoolExp), Introspection JSON, live HTTP introspection, multi-file `extend` schemas, parallel `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, SHA-256 `--cache` no-op, plus `typescript-vue-apollo` & `typescript-react-apollo` |
-| **TypeScript Strict Check (`tsc --noEmit --strict --target es2022`)** | **175/175 generated & consumer `.ts` files passed** (0 errors, including backend resolver implementations, Federation `__resolveReference`, `fragment-matcher`, external scalar/enum imports, `typed-document-node`, `client-preset`, Vue 3 `@vue/apollo-composable`, and React `@apollo/client` consumer inference tests) |
-| **Memory & Panic Safety** | `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()` in library code, deterministic `BTreeMap` output, `proptest` fuzzed (SDL, operations, `typescript-resolvers`, `fragment-matcher`, external mappers, `typed-document-node`, Vue/React Apollo plugins, SHA-256 cache, Introspection JSON, `.ts`/`.tsx`/`.vue` extractor) |
+| **Live-Oracle Parity** | **87/87 fixtures (100.0%)** — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers` (CRUD, `contextType`, `mappers`, unions/interfaces `__resolveType`, subscriptions, Federation `__resolveReference` + `useIndexSignature`), `fragment-matcher` (`possibleTypes.json`/`.ts`), `typed-document-node`, `add`, executable introspection queries (`__schema`/`__type`), Apollo Federation v2 subgraphs, enterprise graphs (Relay, Storefront Commerce, recursive Analytics BoolExp), Introspection JSON, live HTTP introspection, multi-file `extend` schemas, parallel `.ts`/`.tsx`/`.vue` extraction (with `${...}` interpolation erasure, `#graphql`, Vue `<script>`/`<script setup>` ordering), `client-preset` (incl. plain `.graphql`), `near-operation-file`, SHA-256 `--cache` no-op, deep-nesting DoS guard, plus `typescript-vue-apollo` & `typescript-react-apollo` |
+| **TypeScript Strict Check (`tsc --noEmit --strict --target es2022`)** | **195/195 generated & consumer `.ts` files passed** (0 errors, including backend resolver implementations, Federation `__resolveReference`, `fragment-matcher`, external scalar/enum imports, `typed-document-node`, `client-preset`, Vue 3 `@vue/apollo-composable`, and React `@apollo/client` consumer inference tests) |
+| **Memory & Panic Safety** | `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()` in library code, bounded recursion depth (`MAX_DEPTH` DoS guard) + non-recursive template literal scanning, deterministic `BTreeMap` output, `proptest` fuzzed (SDL, operations, `typescript-resolvers`, `fragment-matcher`, external mappers, `typed-document-node`, Vue/React Apollo plugins, SHA-256 cache, Introspection JSON, `.ts`/`.tsx`/`.vue` extractor) |
 
 ### Stress Benchmarks (200-Type Commerce, 500-Type Backend Resolvers, 1,000-Type ERP, 500-File Vue/TS Monorepo, & 2,000-Type Enterprise)
 
@@ -47,7 +47,7 @@ Verified against the live upstream oracle (`@graphql-codegen/cli@8.0.0`, `@graph
 | **`92_stress_500_vue_ts_files`** | 500 files (250 `.vue` + 250 `.ts`/`.tsx`), 156 KB TS | In-process steady-state (parallel) | 1,130.44 ms | **27.23 ms** (22.16 ms min) | **41.5x faster** |
 | **`60_stress_2000_types_enterprise`** | 2,000 types, 250 ops, 249 frags, 868 KB TS | In-process steady-state | 710.38 ms | **65.23 ms** (59.49 ms min) | **10.9x faster** |
 
-See [PARITY.md](./PARITY.md) for the full live auto-generated scoreboard across all 79 fixtures.
+See [PARITY.md](./PARITY.md) for the full live auto-generated scoreboard across all 87 fixtures.
 
 ---
 
@@ -197,8 +197,8 @@ Every feature in this repository is gated by a **differential parity harness** (
 
 - **Oracle:** Official `@graphql-codegen/cli`, `@graphql-codegen/add`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-operations`, `@graphql-codegen/typescript-resolvers`, `@graphql-codegen/fragment-matcher`, `@graphql-codegen/typed-document-node`, `@graphql-codegen/client-preset`, `@graphql-codegen/near-operation-file-preset`, `@vue/compiler-sfc`, and `tsc --noEmit --strict` (`oracle/run-oracle.mjs`)
 - **Modes:**
-  - `cargo run -p graphql_codegen-parity -- verify --strict` — runs the Rust engine against all 79 recorded golden fixtures in `parity/manifest.json`, regenerates `PARITY.md` and `parity/parity-report.json`.
-  - `cargo run -p graphql_codegen-parity -- verify --strict --live-oracle` — runs upstream `@graphql-codegen/cli` live alongside Rust (including an in-process mock GraphQL HTTP server for live HTTP introspection), diffs every byte across all 79 fixtures, and runs `tsc --noEmit --strict` on all 175 Rust-generated & consumer `.ts` files.
+  - `cargo run -p graphql_codegen-parity -- verify --strict` — runs the Rust engine against all 87 recorded golden fixtures in `parity/manifest.json`, regenerates `PARITY.md` and `parity/parity-report.json`.
+  - `cargo run -p graphql_codegen-parity -- verify --strict --live-oracle` — runs upstream `@graphql-codegen/cli` live alongside Rust (including an in-process mock GraphQL HTTP server for live HTTP introspection), diffs every byte across all 87 fixtures, and runs `tsc --noEmit --strict` on all 195 Rust-generated & consumer `.ts` files.
   - `./scripts/verify-parity.sh` — full local & CI quality gate (`fmt`, `clippy -D warnings`, unit tests, `proptest` fuzzing, parity harness, release build).
   - `./scripts/bench.sh` — reproducible latency comparison against upstream `@graphql-codegen/cli` on `90_stress_200_types`, `75_stress_resolvers_500_types`, `91_stress_1000_types`, `92_stress_500_vue_ts_files`, and `60_stress_2000_types_enterprise`.
 
@@ -213,11 +213,11 @@ Every feature in this repository is gated by a **differential parity harness** (
 - [x] `@graphql-codegen/typed-document-node` byte-for-byte parity (optimized `graphql-js` AST JSON `TypedDocumentNode<TResult, TVariables>`, `TypedDocumentString`, `addTypenameToSelectionSets`, `pureMagicComment`, custom variable prefix/suffix, topological `DepGraph` fragment ordering)
 - [x] `typescript-vue-apollo` (Vue 3 `@vue/apollo-composable` `use*Query`, `use*LazyQuery`, `use*Mutation`, `use*Subscription`) & `typescript-react-apollo` (`@apollo/client` `use*Query`, `use*LazyQuery`, `use*Mutation`, `use*Subscription`) verified under `tsc --noEmit --strict`
 - [x] `@graphql-codegen/add` plugin (`prepend`, `content`, `append` banners, string or array content)
-- [x] Parallel `.ts`/`.tsx`/`.js`/`.jsx`/`.vue` SFC GraphQL document extractor (`std::thread::scope`, `graphql(...)`, `graphql(/* GraphQL */ ...)`, `gql\`...\``, `gql(...)`, `/* GraphQL */ \`...\``, Vue `<script>` & `<script setup>`, clean warnings on dynamic `${...}` interpolations)
-- [x] `client-preset` emitter (`graphql.ts`, `gql.ts`, `fragment-masking.ts`, `index.ts` in both `DocumentNode` and `TypedDocumentString` modes, verified with consumer `tsc --noEmit --strict` inference tests)
+- [x] Parallel `.ts`/`.tsx`/`.js`/`.jsx`/`.vue` SFC GraphQL document extractor (`std::thread::scope`, `graphql(...)`, `graphql(/* GraphQL */ ...)`, `gql\`...\``, `gql(...)`, `/* GraphQL */ \`...\``, `#graphql`, Vue `<script>` & `<script setup>` ordering + raw `</script>`, `graphql-tag-pluck`-compatible `${...}` interpolation erasure, non-recursive template literal scanning)
+- [x] `client-preset` emitter (`graphql.ts`, `gql.ts`, `fragment-masking.ts`, `index.ts` in both `DocumentNode` and `TypedDocumentString` modes, plain `.graphql` `print(document)` keys, verified with consumer `tsc --noEmit --strict` inference tests)
 - [x] `near-operation-file` preset emitter (sibling `<name>.generated.ts`, relative `import [type ]* as Types`, cross-file fragment spreads)
 - [x] Config, CLI & npm wrapper (`codegen.ts` / `codegen.js` / `codegen.yml` / `codegen.json`, documents & schema globs + `!` exclusions, `--cache` SHA-256 incremental writes, `--watch`, `--check`, `npm/package.json` + `npm/bin/graphql-codegen-rs.js`)
-- [x] Validation gate: generated TypeScript passes `tsc --noEmit --strict` (`175/175`) and matches live upstream `@graphql-codegen/cli@8.0.0` byte-for-byte (`79/79`)
+- [x] Validation gate: generated TypeScript passes `tsc --noEmit --strict` (`195/195`) and matches live upstream `@graphql-codegen/cli@8.0.0` byte-for-byte (`87/87`)
 
 ## Workspace Layout
 
@@ -235,7 +235,7 @@ graphql-codegen-rs/
 │   ├── stubs/                    # Minimal strict .d.ts stubs for Vue/React Apollo tsc verification
 │   └── run-oracle.mjs            # Live oracle & tsc --noEmit --strict runner
 ├── parity/
-│   ├── manifest.json             # Registry of all 79 fixtures
+│   ├── manifest.json             # Registry of all 87 fixtures
 │   └── fixtures/                 # Real GraphQL schemas, backend resolvers, fragment-matcher, Federation v2, typed-document-node, Vue/React Apollo, presets & golden outputs
 ├── scripts/
 │   ├── verify-parity.sh          # Complete verification gate (used by CI & agents)

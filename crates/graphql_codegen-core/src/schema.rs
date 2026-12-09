@@ -42,6 +42,105 @@ pub struct Schema {
     pub directive_defs: Vec<DirectiveDef>,
     /// Abstract type name -> possible object type names (sorted).
     possible: HashMap<String, Vec<String>>,
+    /// Implicit `__schema` / `__type` meta-fields of the query root type (graphql-js
+    /// `SchemaMetaFieldDef` / `TypeMetaFieldDef`).
+    meta_fields: Vec<FieldDef>,
+}
+
+/// graphql-js 17 `introspectionTypes`, as printed by `printIntrospectionSchema` (field and enum
+/// value declaration order preserved).
+const INTROSPECTION_SDL: &str = include_str!("introspection_types.graphql");
+
+/// Parses [`INTROSPECTION_SDL`] into built-in named types (unsorted, `built_in: true`).
+fn introspection_types() -> Result<&'static [NamedType], CodegenError> {
+    static CACHE: std::sync::OnceLock<Result<Vec<NamedType>, String>> = std::sync::OnceLock::new();
+    let cached = CACHE.get_or_init(|| {
+        let doc = crate::parser::parse_document(INTROSPECTION_SDL).map_err(|e| e.to_string())?;
+        let mut pending: BTreeMap<String, Pending> = BTreeMap::new();
+        let mut order: Vec<String> = Vec::new();
+        for def in &doc.definitions {
+            if let Definition::Type(t) = def {
+                merge_type(&mut pending, &mut order, t, false).map_err(|e| e.to_string())?;
+            }
+        }
+        let mut types: Vec<NamedType> = order
+            .iter()
+            .filter_map(|name| pending.remove(name))
+            .map(|p| NamedType {
+                name: p.name,
+                description: p.description,
+                built_in: true,
+                directives: p.directives,
+                def: p.def,
+            })
+            .collect();
+        // `printIntrospectionSchema` walks the (lexicographically sorted) schema type map, so
+        // the types come out by name; their fields and enum values keep declaration order.
+        types.sort_by(|a, b| natural_compare(&a.name, &b.name));
+        Ok(types)
+    });
+    match cached {
+        Ok(types) => Ok(types.as_slice()),
+        Err(e) => Err(CodegenError::Schema(format!(
+            "internal: invalid introspection SDL: {e}"
+        ))),
+    }
+}
+
+/// graphql-js `GraphQLSchema` type-map order of the introspection types for a schema built
+/// from an SDL AST (`collectReferencedTypes` depth-first walk from `__Schema`).
+pub const INTROSPECTION_TYPES_DISCOVERY_ORDER: [&str; 8] = [
+    "__Schema",
+    "__Type",
+    "__TypeKind",
+    "__Field",
+    "__InputValue",
+    "__EnumValue",
+    "__Directive",
+    "__DirectiveLocation",
+];
+
+/// Names of graphql-js introspection types, in sorted type-map (`naturalCompare`) order.
+pub fn introspection_type_names() -> Vec<&'static str> {
+    introspection_types()
+        .map(|types| types.iter().map(|t| t.name.as_str()).collect())
+        .unwrap_or_default()
+}
+
+fn meta_field(name: &str, ty: Type, args: Vec<InputValue>, description: &str) -> FieldDef {
+    FieldDef {
+        name: name.to_string(),
+        description: Some(description.to_string()),
+        args,
+        ty,
+        deprecation: None,
+        directives: Vec::new(),
+    }
+}
+
+fn root_meta_fields() -> Vec<FieldDef> {
+    let non_null = |name: &str| Type::NonNull(Box::new(Type::Named(name.to_string())));
+    vec![
+        meta_field(
+            "__schema",
+            non_null("__Schema"),
+            Vec::new(),
+            "Access the current type schema of this server.",
+        ),
+        meta_field(
+            "__type",
+            Type::Named("__Type".to_string()),
+            vec![InputValue {
+                name: "name".to_string(),
+                description: None,
+                ty: non_null("String"),
+                default_value: None,
+                deprecation: None,
+                directives: Vec::new(),
+            }],
+            "Request the type information of a single type.",
+        ),
+    ]
 }
 
 #[derive(Debug, Clone)]
@@ -402,6 +501,14 @@ impl Schema {
             }
         }
 
+        // Introspection meta-types are appended after the sorted user types (they are never
+        // emitted by schema-level plugins, only referenced by `__schema`/`__type` selections).
+        for t in introspection_types()? {
+            if !types.iter().any(|existing| existing.name == t.name) {
+                types.push(t.clone());
+            }
+        }
+
         let index: HashMap<String, usize> = types
             .iter()
             .enumerate()
@@ -420,6 +527,7 @@ impl Schema {
             directives: schema_directives,
             directive_defs,
             possible: HashMap::new(),
+            meta_fields: root_meta_fields(),
         };
 
         let root_for = |kind: OperationKind, default: &str, schema: &Schema| -> Option<String> {
@@ -598,7 +706,17 @@ impl Schema {
     }
 
     pub fn field(&self, type_name: &str, field: &str) -> Option<&FieldDef> {
+        if field.starts_with("__") && self.query_type.as_deref() == Some(type_name) {
+            if let Some(meta) = self.meta_fields.iter().find(|f| f.name == field) {
+                return Some(meta);
+            }
+        }
         self.fields(type_name).iter().find(|f| f.name == field)
+    }
+
+    /// `true` for graphql-js introspection meta-types (`__Schema`, `__TypeKind`, ...).
+    pub fn is_introspection_type(&self, name: &str) -> bool {
+        name.starts_with("__") && self.get(name).is_some_and(|t| t.built_in)
     }
 
     /// Interfaces implemented by an object or interface type (sorted).

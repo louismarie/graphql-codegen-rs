@@ -1,0 +1,8 @@
+type Node {
+  id: ID!
+  a: Node
+}
+
+type Query {
+  a: Node
+}

@@ -809,3 +809,120 @@ fn resolvers_and_fragment_matcher_plugins_cover_backend_and_apollo_options() {
         Err(CodegenError::Config(_))
     ));
 }
+
+#[test]
+fn five_thousand_nested_braces_and_brackets_return_typed_error_without_stack_overflow() {
+    let n = 5_000usize;
+
+    let deep_sel = format!("query Q {{ {}id{} }}", "a { ".repeat(n), " }".repeat(n));
+    assert!(matches!(
+        parser::parse_document(&deep_sel),
+        Err(CodegenError::Syntax { .. })
+    ));
+
+    let raw_braces = format!("{}{}", "{".repeat(n), "}".repeat(n));
+    assert!(matches!(
+        parser::parse_document(&raw_braces),
+        Err(CodegenError::Syntax { .. })
+    ));
+
+    let deep_obj = format!(
+        "query Q {{ f(a: {}1{}) }}",
+        "{ a: ".repeat(n),
+        " }".repeat(n)
+    );
+    assert!(matches!(
+        parser::parse_document(&deep_obj),
+        Err(CodegenError::Syntax { .. })
+    ));
+
+    let deep_list_val = format!("query Q {{ f(a: {}1{}) }}", "[".repeat(n), "]".repeat(n));
+    assert!(matches!(
+        parser::parse_document(&deep_list_val),
+        Err(CodegenError::Syntax { .. })
+    ));
+
+    let deep_list_ty = format!(
+        "type Query {{ f: {}String{} }}",
+        "[".repeat(n),
+        "]".repeat(n)
+    );
+    assert!(matches!(
+        parser::parse_document(&deep_list_ty),
+        Err(CodegenError::Syntax { .. })
+    ));
+}
+
+#[test]
+fn block_string_indentation_stripping_and_unicode_escapes_match_spec() {
+    let raw = "\n    Line 1\n      Line 2\n\n    Line 3\n  ";
+    assert_eq!(
+        graphql_codegen_core::lexer::block_string_value(raw),
+        "Line 1\n  Line 2\n\nLine 3"
+    );
+
+    let inline_first = "  First line kept\n      Second line\n        Third line\n";
+    assert_eq!(
+        graphql_codegen_core::lexer::block_string_value(inline_first),
+        "  First line kept\nSecond line\n  Third line"
+    );
+
+    // Valid fixed-width, variable-width, and surrogate-pair Unicode escapes
+    let doc =
+        parser::parse_document(r#"query Q { f(a: "\u0041\u{1F600}\uD83D\uDE00\u{00000042}") }"#)
+            .expect("valid unicode escapes parse");
+    let printed = graphql_codegen_core::ast::print_executable_document(&doc);
+    assert!(printed.contains("f(a: \"A\u{1F600}\u{1F600}B\")"));
+
+    // Invalid lone surrogate and overlong variable-width escape return Syntax error
+    assert!(matches!(
+        parser::parse_document(r#"query Q { f(a: "\uD83D") }"#),
+        Err(CodegenError::Syntax { .. })
+    ));
+    assert!(matches!(
+        parser::parse_document(r#"query Q { f(a: "\u{000000041}") }"#),
+        Err(CodegenError::Syntax { .. })
+    ));
+}
+
+#[test]
+fn include_skip_optional_typing_and_interface_inheritance_and_introspection() {
+    let sdl = r#"
+interface Node { id: ID! }
+interface Resource implements Node { id: ID! url: String! }
+type Article implements Resource & Node { id: ID! url: String! title: String! summary: String }
+type Query {
+  article: Article!
+  resource: Resource
+}
+"#;
+    let ops = r#"
+query Mixed($inc: Boolean!, $sk: Boolean!) {
+  article {
+    id
+    title @include(if: $inc)
+    summary @skip(if: $sk)
+  }
+  resource {
+    id
+    url
+    ... on Node { __typename }
+    ... on Article { title }
+  }
+  __schema {
+    queryType { name }
+  }
+}
+"#;
+    let out = generate(&CodegenRequest {
+        schema: vec![Source::new("schema.graphql", sdl)],
+        documents: vec![Source::new("ops.graphql", ops)],
+        plugins: vec![Plugin::Typescript, Plugin::TypescriptOperations],
+        config: CodegenConfig::default(),
+    })
+    .expect("codegen succeeds");
+    assert!(out.contains("export type __Schema ="));
+    assert!(out.contains("export type Article = Node & Resource & {"));
+    assert!(out.contains("title?: string"));
+    assert!(out.contains("summary?: string | null"));
+}

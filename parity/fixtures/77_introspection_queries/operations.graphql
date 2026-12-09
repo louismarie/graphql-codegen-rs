@@ -1,0 +1,34 @@
+query IntrospectSchema($typeName: String!) {
+  __schema {
+    queryType {
+      name
+    }
+    types {
+      kind
+      name
+      description
+      fields(includeDeprecated: true) {
+        name
+        isDeprecated
+        deprecationReason
+        type {
+          kind
+          name
+          ofType {
+            kind
+            name
+          }
+        }
+      }
+    }
+    directives {
+      name
+      locations
+    }
+  }
+  __type(name: $typeName) {
+    name
+    kind
+    description
+  }
+}

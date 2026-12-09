@@ -1,0 +1,40 @@
+fragment UserExtra on User {
+  name
+  bio
+}
+
+query ConditionalFields($inc: Boolean!, $sk: Boolean!) {
+  user {
+    id
+    __typename @include(if: $inc)
+    kind: __typename @skip(if: $sk)
+    name @include(if: $inc)
+    bio @skip(if: $sk)
+    aliasedName: name @skip(if: $sk)
+    profile @include(if: $inc) {
+      avatar
+    }
+    friend @skip(if: $sk) {
+      avatar @include(if: $inc)
+      tagline @skip(if: $sk)
+    }
+    ... on User @include(if: $inc) {
+      bio
+      aliasedBio: bio
+      profile {
+        tagline
+      }
+    }
+    ... @skip(if: $sk) {
+      name
+      kind2: __typename
+    }
+    ...UserExtra @skip(if: $sk)
+  }
+  node {
+    id
+    ... on User @include(if: $inc) {
+      name
+    }
+  }
+}

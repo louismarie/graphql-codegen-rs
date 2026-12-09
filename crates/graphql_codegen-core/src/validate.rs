@@ -158,12 +158,6 @@ impl<'a> Validator<'a> {
                         }
                         continue;
                     }
-                    if f.name == "__schema" || f.name == "__type" {
-                        return Err(CodegenError::Unsupported(format!(
-                            "introspection field \"{}\" is not supported yet",
-                            f.name
-                        )));
-                    }
                     let Some(fd) = self.schema.field(parent, &f.name) else {
                         return Err(err(format!(
                             "Cannot query field \"{}\" on type \"{parent}\".",
@@ -274,47 +268,50 @@ impl<'a> Validator<'a> {
 
     fn used_variables(
         &self,
-        set: &'a SelectionSet,
+        root: &'a SelectionSet,
         out: &mut BTreeSet<String>,
         visited: &mut BTreeSet<&'a str>,
     ) {
-        for sel in &set.selections {
-            match sel {
-                Selection::Field(f) => {
-                    for a in &f.arguments {
-                        collect_variables(&a.value, out);
-                    }
-                    for d in &f.directives {
-                        for a in &d.arguments {
+        let mut stack: Vec<&'a SelectionSet> = vec![root];
+        while let Some(set) = stack.pop() {
+            for sel in &set.selections {
+                match sel {
+                    Selection::Field(f) => {
+                        for a in &f.arguments {
                             collect_variables(&a.value, out);
                         }
-                    }
-                    if let Some(sub) = &f.selection_set {
-                        self.used_variables(sub, out, visited);
-                    }
-                }
-                Selection::InlineFragment(i) => {
-                    for d in &i.directives {
-                        for a in &d.arguments {
-                            collect_variables(&a.value, out);
-                        }
-                    }
-                    self.used_variables(&i.selection_set, out, visited);
-                }
-                Selection::FragmentSpread(s) => {
-                    for d in &s.directives {
-                        for a in &d.arguments {
-                            collect_variables(&a.value, out);
-                        }
-                    }
-                    if let Some(f) = self.fragments.get(s.name.as_str()) {
-                        if visited.insert(&f.name) {
-                            for d in &f.directives {
-                                for a in &d.arguments {
-                                    collect_variables(&a.value, out);
-                                }
+                        for d in &f.directives {
+                            for a in &d.arguments {
+                                collect_variables(&a.value, out);
                             }
-                            self.used_variables(&f.selection_set, out, visited);
+                        }
+                        if let Some(sub) = &f.selection_set {
+                            stack.push(sub);
+                        }
+                    }
+                    Selection::InlineFragment(i) => {
+                        for d in &i.directives {
+                            for a in &d.arguments {
+                                collect_variables(&a.value, out);
+                            }
+                        }
+                        stack.push(&i.selection_set);
+                    }
+                    Selection::FragmentSpread(s) => {
+                        for d in &s.directives {
+                            for a in &d.arguments {
+                                collect_variables(&a.value, out);
+                            }
+                        }
+                        if let Some(f) = self.fragments.get(s.name.as_str()) {
+                            if visited.insert(&f.name) {
+                                for d in &f.directives {
+                                    for a in &d.arguments {
+                                        collect_variables(&a.value, out);
+                                    }
+                                }
+                                stack.push(&f.selection_set);
+                            }
                         }
                     }
                 }

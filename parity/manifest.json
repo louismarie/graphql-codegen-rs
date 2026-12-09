@@ -460,6 +460,54 @@
       "fixture": "fixtures/76_dedupe_operation_suffix"
     },
     {
+      "id": "77_introspection_queries",
+      "category": "regression",
+      "description": "Executable introspection queries (__schema and __type) emit built-in introspection meta-types (__Schema, __Type, __TypeKind, etc.) in upstream order.",
+      "fixture": "fixtures/77_introspection_queries"
+    },
+    {
+      "id": "78_client_preset_plain_graphql",
+      "category": "regression",
+      "description": "client-preset with plain .graphql documents (comments stripped, no fragments) emits print(document) keys in gql.ts and matching blank-line spacing in graphql.ts.",
+      "fixture": "fixtures/78_client_preset_plain_graphql"
+    },
+    {
+      "id": "79_vue_sfc_script_order_and_regex",
+      "category": "regression",
+      "description": "Vue SFC with <script setup> before <script>, regex literals containing quotes/backticks, and raw </script> closing matches @vue/compiler-sfc block ordering.",
+      "fixture": "fixtures/79_vue_sfc_script_order_and_regex"
+    },
+    {
+      "id": "80_template_interpolations_pluck",
+      "category": "regression",
+      "description": "TypeScript template literal extraction erases ${...} interpolations, ignores interpolation-only templates, and recognizes #graphql hash comments like graphql-tag-pluck.",
+      "fixture": "fixtures/80_template_interpolations_pluck"
+    },
+    {
+      "id": "81_include_skip_conditional_fields",
+      "category": "regression",
+      "description": "@include and @skip directives on non-null fields, nullable fields, aliases, nested objects, __typename, inline fragments, and fragment spreads.",
+      "fixture": "fixtures/81_include_skip_conditional_fields"
+    },
+    {
+      "id": "82_interface_implements_interface",
+      "category": "regression",
+      "description": "Multi-level interface inheritance (interface implementing interface) with fragments and inline fragments across the interface hierarchy.",
+      "fixture": "fixtures/82_interface_implements_interface"
+    },
+    {
+      "id": "83_block_strings_and_unicode_escapes",
+      "category": "regression",
+      "description": "Triple-quoted block string indentation stripping, printBlockString indented formatting in typed-document-node string mode, and fixed/variable-width/surrogate-pair Unicode escapes.",
+      "fixture": "fixtures/83_block_strings_and_unicode_escapes"
+    },
+    {
+      "id": "84_deep_nesting_dos_guard",
+      "category": "regression",
+      "description": "5,000 nested selection-set braces DoS guard returns a typed Syntax error cleanly without stack overflow (verified rejected by both upstream and Rust).",
+      "fixture": "fixtures/84_deep_nesting_dos_guard"
+    },
+    {
       "id": "90_stress_200_types",
       "category": "stress",
       "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",

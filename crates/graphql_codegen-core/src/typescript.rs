@@ -1,6 +1,6 @@
 //! Port of the `@graphql-codegen/typescript` plugin (schema base types).
 
-use crate::ast::Type;
+use crate::ast::{Definition, Document, Selection, SelectionSet, Type};
 use crate::config::{scalar_table_parsed, CodegenConfig, ParsedScalarRow};
 use crate::emit::{indent, node_comment, transform_comment, wrap_with_single_quotes, Decl};
 use crate::mappers::{build_type_import, get_enums_imports, parse_enum_values, ParsedEnumValue};
@@ -9,7 +9,7 @@ use crate::naming::{
 };
 use crate::schema::{FieldDef, InputValue, NamedType, ObjectDef, Schema, TypeDef};
 use crate::{CodegenError, PluginOutput};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 struct TsCtx<'a> {
     schema: &'a Schema,
@@ -21,6 +21,17 @@ struct TsCtx<'a> {
 /// Emits the `typescript` plugin output for a schema.
 pub fn typescript_plugin(
     schema: &Schema,
+    cfg: &CodegenConfig,
+) -> Result<PluginOutput, CodegenError> {
+    typescript_plugin_with_documents(schema, &[], cfg)
+}
+
+/// Emits the `typescript` plugin output for a schema, plus the introspection meta-types
+/// (`__Schema`, `__Type`, `__TypeKind`, ...) reachable from fields selected by `documents`
+/// (upstream `includeIntrospectionTypesDefinitions`).
+pub fn typescript_plugin_with_documents(
+    schema: &Schema,
+    documents: &[Document],
     cfg: &CodegenConfig,
 ) -> Result<PluginOutput, CodegenError> {
     let scalars = scalar_table_parsed(schema, cfg, false)?;
@@ -70,11 +81,100 @@ pub fn typescript_plugin(
             content.push(s);
         }
     }
+    let introspection = used_introspection_types(schema, documents);
+    if !introspection.is_empty() {
+        for name in crate::schema::introspection_type_names() {
+            if !introspection.contains(name) {
+                continue;
+            }
+            let Some(t) = schema.get(name) else {
+                continue;
+            };
+            // `TsIntrospectionVisitor` only renders object and enum definitions.
+            if !matches!(t.def, TypeDef::Object(_) | TypeDef::Enum(_)) {
+                continue;
+            }
+            let s = ctx.type_definition(t);
+            if !s.is_empty() {
+                content.push(s);
+            }
+        }
+    }
     Ok(PluginOutput {
         prepend,
         content: content.join("\n"),
         append: Vec::new(),
     })
+}
+
+/// Introspection types selected by any field of `documents` (graphql-js `TypeInfo` walk over
+/// every definition), closed over object-field references (`collectTypes`).
+fn used_introspection_types<'s>(schema: &'s Schema, documents: &[Document]) -> BTreeSet<&'s str> {
+    fn walk<'s>(
+        schema: &'s Schema,
+        parent: &str,
+        set: &SelectionSet,
+        out: &mut Vec<&'s str>,
+        depth: usize,
+    ) {
+        if depth > 4 * crate::parser::MAX_DEPTH {
+            return;
+        }
+        for sel in &set.selections {
+            match sel {
+                Selection::Field(f) => {
+                    let Some(fd) = schema.field(parent, &f.name) else {
+                        continue;
+                    };
+                    let named = fd.ty.named();
+                    if schema.is_introspection_type(named) {
+                        if let Some(t) = schema.get(named) {
+                            out.push(t.name.as_str());
+                        }
+                    }
+                    if let Some(sub) = &f.selection_set {
+                        walk(schema, named, sub, out, depth + 1);
+                    }
+                }
+                Selection::InlineFragment(i) => {
+                    let tc = i.type_condition.as_deref().unwrap_or(parent);
+                    walk(schema, tc, &i.selection_set, out, depth + 1);
+                }
+                Selection::FragmentSpread(_) => {}
+            }
+        }
+    }
+
+    let mut roots: Vec<&'s str> = Vec::new();
+    for doc in documents {
+        for def in &doc.definitions {
+            match def {
+                Definition::Operation(op) => {
+                    if let Some(root) = schema.root_type(op.kind) {
+                        walk(schema, root, &op.selection_set, &mut roots, 0);
+                    }
+                }
+                Definition::Fragment(f) => {
+                    walk(schema, &f.type_condition, &f.selection_set, &mut roots, 0);
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut included: BTreeSet<&'s str> = BTreeSet::new();
+    while let Some(name) = roots.pop() {
+        if !included.insert(name) {
+            continue;
+        }
+        if let Some(TypeDef::Object(o)) = schema.get(name).map(|t| &t.def) {
+            for f in &o.fields {
+                if let Some(t) = schema.get(f.ty.named()) {
+                    roots.push(t.name.as_str());
+                }
+            }
+        }
+    }
+    included
 }
 
 /// `clearOptional` of the typescript visitor (`Maybe<..>` / `InputMaybe<..>` unwrapping).

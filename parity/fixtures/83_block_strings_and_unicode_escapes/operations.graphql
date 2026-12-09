@@ -1,0 +1,9 @@
+query BlockAndUnicode {
+  greet(msg: """
+    hello
+      indented
+    world
+  """)
+  u: greet(msg: "\u0041\u{1F600}\uD83D\uDE00\u{000042}")
+  status
+}
