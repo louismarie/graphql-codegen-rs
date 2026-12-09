@@ -1,0 +1,22 @@
+scalar DateTime
+scalar UnmappedMeta
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+input TaskFilter {
+  priorities: [Priority!]
+  since: DateTime
+}
+type Task {
+  id: ID!
+  title: String!
+  priority: Priority!
+  createdAt: DateTime!
+  meta: UnmappedMeta
+}
+type Query {
+  tasks(filter: TaskFilter, ids: [ID!]): [Task!]!
+}

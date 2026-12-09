@@ -1,0 +1,6 @@
+query list_shipping_quotes($tier: shipping_tier) {
+  shipping_quotes(tier: $tier) {
+    id
+    tier
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "avoidOptionals": {
+    "field": true,
+    "inputValue": false,
+    "object": true,
+    "defaultValue": false,
+    "variableValue": true
+  },
+  "defaultScalarType": "unknown",
+  "maybeValue": "T | null | undefined",
+  "inputMaybeValue": "T | null"
+}

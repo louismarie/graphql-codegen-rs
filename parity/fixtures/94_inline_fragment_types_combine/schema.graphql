@@ -1,0 +1,17 @@
+interface Media {
+  id: ID!
+  title: String!
+}
+type Photo implements Media {
+  id: ID!
+  title: String!
+  width: Int!
+}
+type Video implements Media {
+  id: ID!
+  title: String!
+  durationSec: Int!
+}
+type Query {
+  feed: [Media!]!
+}

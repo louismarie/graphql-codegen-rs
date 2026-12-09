@@ -1,0 +1,14 @@
+{
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string",
+    "JSON": "Record<string, unknown>",
+    "Decimal": "string",
+    "URL": "string",
+    "Bytea": "string"
+  },
+  "nonOptionalTypename": true,
+  "skipTypeNameForRoot": true,
+  "arrayInputCoercion": false,
+  "immutableTypes": true
+}

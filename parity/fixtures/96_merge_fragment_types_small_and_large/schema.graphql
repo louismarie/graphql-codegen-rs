@@ -1,0 +1,16 @@
+interface Entity {
+  id: ID!
+  label: String!
+}
+type Alpha implements Entity { id: ID! label: String! alphaCode: String! }
+type Beta implements Entity { id: ID! label: String! betaCode: String! }
+type Gamma implements Entity { id: ID! label: String! gammaCode: String! }
+type Delta implements Entity { id: ID! label: String! deltaCode: String! }
+type Epsilon implements Entity { id: ID! label: String! epsilonCode: String! }
+
+union SmallPair = Alpha | Beta
+
+type Query {
+  pair: SmallPair
+  entities: [Entity!]!
+}

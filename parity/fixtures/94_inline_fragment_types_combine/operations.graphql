@@ -1,0 +1,19 @@
+fragment MediaCore on Media {
+  id
+  title
+}
+fragment MediaDetails on Media {
+  ... on Photo {
+    width
+  }
+  ... on Video {
+    durationSec
+  }
+}
+query GetFeed {
+  feed {
+    __typename
+    ...MediaCore
+    ...MediaDetails
+  }
+}

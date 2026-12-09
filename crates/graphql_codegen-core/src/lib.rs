@@ -27,6 +27,7 @@ pub mod parser;
 pub mod react_apollo;
 pub mod resolvers;
 pub mod schema;
+pub mod schema_ast;
 pub mod typed_document_node;
 pub mod typescript;
 pub mod validate;
@@ -122,6 +123,9 @@ pub enum Plugin {
     /// `@graphql-codegen/fragment-matcher` (Apollo Client `possibleTypes` map)
     #[serde(rename = "fragment-matcher")]
     FragmentMatcher,
+    /// `@graphql-codegen/schema-ast` (merged GraphQL SDL printer)
+    #[serde(rename = "schema-ast")]
+    SchemaAst,
     /// `@graphql-codegen/add`
     #[serde(rename = "add")]
     Add(AddPluginConfig),
@@ -147,12 +151,13 @@ impl Plugin {
                 Ok(Plugin::TypescriptResolvers)
             }
             "fragment-matcher" | "@graphql-codegen/fragment-matcher" => Ok(Plugin::FragmentMatcher),
+            "schema-ast" | "@graphql-codegen/schema-ast" => Ok(Plugin::SchemaAst),
             "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
                 "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -176,6 +181,7 @@ impl Plugin {
             Plugin::TypescriptReactApollo => "typescript-react-apollo",
             Plugin::TypescriptResolvers => "typescript-resolvers",
             Plugin::FragmentMatcher => "fragment-matcher",
+            Plugin::SchemaAst => "schema-ast",
             Plugin::Add(_) => "add",
         }
     }
@@ -470,6 +476,9 @@ pub fn generate_with_output_path(
             Plugin::TypescriptResolvers => resolvers::resolvers_plugin(schema, config)?,
             Plugin::FragmentMatcher => {
                 fragment_matcher::fragment_matcher_plugin(schema, config, output_path)?
+            }
+            Plugin::SchemaAst => {
+                schema_ast::schema_ast_plugin(schema, config, output_path, plugins.len() == 1)?
             }
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });

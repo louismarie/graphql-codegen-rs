@@ -100,9 +100,14 @@ pub fn vue_apollo_plugin(
 
         match op.kind {
             OperationKind::Query => {
-                let fn_name = convert_name_with_opts(cfg, op_name, "use", "Query", false, false);
-                let lazy_fn_name =
-                    convert_name_with_opts(cfg, op_name, "use", "LazyQuery", false, false);
+                let fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "Query", false, false)
+                );
+                let lazy_fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "LazyQuery", false, false)
+                );
                 let result_alias = convert_name_with_opts(
                     cfg,
                     op_name,
@@ -147,7 +152,10 @@ pub fn vue_apollo_plugin(
                 ));
             }
             OperationKind::Mutation => {
-                let fn_name = convert_name_with_opts(cfg, op_name, "use", "Mutation", false, false);
+                let fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "Mutation", false, false)
+                );
                 let result_alias = convert_name_with_opts(
                     cfg,
                     op_name,
@@ -164,8 +172,10 @@ pub fn vue_apollo_plugin(
                 ));
             }
             OperationKind::Subscription => {
-                let fn_name =
-                    convert_name_with_opts(cfg, op_name, "use", "Subscription", false, false);
+                let fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "Subscription", false, false)
+                );
                 let result_alias = convert_name_with_opts(
                     cfg,
                     op_name,

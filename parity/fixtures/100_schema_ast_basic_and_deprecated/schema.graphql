@@ -1,0 +1,47 @@
+"""ISO-8601 timestamp"""
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+directive @auth(role: Role = USER) on FIELD_DEFINITION | OBJECT
+
+enum Role {
+  ADMIN
+  USER
+  LEGACY @deprecated(reason: "Use USER instead")
+  ANCIENT @deprecated
+}
+
+interface Node {
+  id: ID!
+}
+
+type User implements Node @auth(role: ADMIN) {
+  id: ID!
+  name: String!
+  oldEmail: String @deprecated(reason: "Use email")
+  createdAt: DateTime!
+}
+
+type Bot implements Node {
+  id: ID!
+  handle: String!
+}
+
+union Actor = User | Bot
+
+input LookupInput @oneOf {
+  byId: ID
+  byName: String
+}
+
+input PageInput {
+  limit: Int = 20
+  offset: Int = 0
+}
+
+type Query {
+  actor(
+    """Target lookup selector"""
+    lookup: LookupInput!
+    page: PageInput
+  ): Actor
+}

@@ -43,6 +43,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
@@ -61,6 +62,7 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/typescript-resolvers',
   '@graphql-codegen/typed-document-node',
   '@graphql-codegen/fragment-matcher',
+  '@graphql-codegen/schema-ast',
   '@graphql-codegen/client-preset',
   '@graphql-codegen/near-operation-file-preset',
   '@vue/compiler-sfc',
@@ -324,6 +326,29 @@ async function runUpstreamInner(fixtureDir, fx) {
       return result;
     }
 
+    if (fx.mode === 'schema-ast') {
+      const generates = {
+        [join(fixtureDir, '__oracle_sa__', 'schema.graphql')]: {
+          plugins: ['schema-ast'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
     if (fx.mode === 'fragment-matcher') {
       const generates = {
         [join(fixtureDir, '__oracle_fm__', 'possibleTypes.json')]: {
@@ -462,11 +487,55 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+function isTsFile(filePath) {
+  return /\.(?:ts|tsx|mts|cts)$/i.test(filePath);
+}
+
+function sanitizeHostPaths(text, extraDirs = []) {
+  let out = String(text);
+  const relPrefixes = new Set();
+  for (const d of [...extraDirs, REPO_ROOT]) {
+    if (typeof d === 'string' && d.length > 1) {
+      const resolved = resolve(d);
+      relPrefixes.add(resolved);
+      relPrefixes.add(resolved.replaceAll('\\', '/'));
+    }
+  }
+  for (const prefix of [...relPrefixes].sort((a, b) => b.length - a.length)) {
+    const withSlash = prefix.endsWith('/') || prefix.endsWith('\\') ? prefix : `${prefix}/`;
+    const withBackslash = prefix.endsWith('/') || prefix.endsWith('\\') ? prefix : `${prefix}\\`;
+    out = out.replaceAll(withSlash, '');
+    out = out.replaceAll(withBackslash, '');
+    out = out.replaceAll(prefix, '.');
+  }
+
+  const homePrefixes = new Set();
+  for (const h of [process.env.HOME, process.env.USERPROFILE, homedir()]) {
+    if (typeof h === 'string' && h.length > 1) {
+      const resolved = resolve(h);
+      homePrefixes.add(resolved);
+      homePrefixes.add(resolved.replaceAll('\\', '/'));
+    }
+  }
+  for (const prefix of [...homePrefixes].sort((a, b) => b.length - a.length)) {
+    const withSlash = prefix.endsWith('/') || prefix.endsWith('\\') ? prefix : `${prefix}/`;
+    const withBackslash = prefix.endsWith('/') || prefix.endsWith('\\') ? prefix : `${prefix}\\`;
+    out = out.replaceAll(withSlash, '~/');
+    out = out.replaceAll(withBackslash, '~/');
+    out = out.replaceAll(prefix, '~');
+  }
+  return out;
+}
+
 async function runTsc(files) {
   const tscBin = join(ORACLE_DIR, 'node_modules', '.bin', 'tsc');
   const results = {};
   await Promise.all(
     files.map(async file => {
+      if (!isTsFile(file)) {
+        results[file] = { pass: true, errors: [] };
+        return;
+      }
       try {
         await execFileAsync(
           tscBin,
@@ -480,7 +549,11 @@ async function runTsc(files) {
         const text = `${err.stdout ?? ''}${err.stderr ?? ''}`;
         results[file] = {
           pass: false,
-          errors: text.split('\n').filter(l => l.includes('error TS')).slice(0, 20),
+          errors: text
+            .split('\n')
+            .filter(l => l.includes('error TS'))
+            .slice(0, 20)
+            .map(l => sanitizeHostPaths(l, [dirname(file)])),
         };
       }
     }),
@@ -498,6 +571,11 @@ async function runTscProjectDirs(dirs) {
   const results = {};
   await Promise.all(
     dirs.map(async dir => {
+      const tsFiles = existsSync(dir) ? walkFilesSorted(dir).filter(isTsFile) : [];
+      if (tsFiles.length === 0) {
+        results[dir] = { pass: true, errors: [] };
+        return;
+      }
       const tsconfigPath = join(dir, 'tsconfig.oracle-check.json');
       const tsconfig = {
         compilerOptions: {
@@ -515,7 +593,7 @@ async function runTscProjectDirs(dirs) {
             '@apollo/client': [apolloClientStub],
           },
         },
-        include: ['**/*.ts'],
+        include: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
       };
       writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2));
       try {
@@ -527,7 +605,11 @@ async function runTscProjectDirs(dirs) {
         const text = `${err.stdout ?? ''}${err.stderr ?? ''}`;
         results[dir] = {
           pass: false,
-          errors: text.split('\n').filter(l => l.includes('error TS')).slice(0, 20),
+          errors: text
+            .split('\n')
+            .filter(l => l.includes('error TS'))
+            .slice(0, 20)
+            .map(l => sanitizeHostPaths(l, [dir])),
         };
       } finally {
         rmSync(tsconfigPath, { force: true });
@@ -562,15 +644,22 @@ async function cmdRecord(flags, ids) {
 
     let tscSummary = {};
     let ok = true;
+    const tsWritten = written.filter(isTsFile);
+    const hasSupportTs = fx.supportDir ? walkFilesSorted(fx.supportDir).some(isTsFile) : false;
+    const hasConsumerTs = Boolean(fx.consumerPath && isTsFile(fx.consumerPath));
+    const hasAnyTs = tsWritten.length > 0 || hasSupportTs || hasConsumerTs;
     if (fx.expectError) {
       tscSummary = {};
+      ok = true;
+    } else if (!hasAnyTs) {
+      tscSummary = { project: { pass: true, errors: [] } };
       ok = true;
     } else if (
       (fx.mode === 'standard' || fx.mode === 'vue-apollo' || fx.mode === 'react-apollo') &&
       !fx.consumerPath &&
       !fx.supportDir
     ) {
-      const tsc = await runTsc(written);
+      const tsc = await runTsc(tsWritten);
       tscSummary = Object.fromEntries(
         Object.entries(tsc).map(([file, r]) => [relative(expectedDir, file).replaceAll('\\', '/'), r]),
       );

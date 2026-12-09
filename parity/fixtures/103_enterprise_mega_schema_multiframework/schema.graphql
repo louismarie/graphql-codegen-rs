@@ -1,0 +1,925 @@
+"""ISO-8601 UTC timestamp string"""
+scalar DateTime
+"""RFC-4122 universally unique identifier"""
+scalar UUID
+"""Arbitrary JSON value"""
+scalar JSON
+"""Fixed-precision monetary decimal string"""
+scalar Decimal
+"""Absolute HTTP/HTTPS URL"""
+scalar URL
+"""Base64-encoded binary digest"""
+scalar Bytea
+
+directive @auth(requires: UserRole = MEMBER) on FIELD_DEFINITION | OBJECT
+directive @cacheControl(maxAge: Int!, scope: CacheScope = PRIVATE) on FIELD_DEFINITION | OBJECT
+directive @rateLimit(maxRequests: Int!, windowSeconds: Int! = 60) on FIELD_DEFINITION
+
+enum CacheScope {
+  PUBLIC
+  PRIVATE
+}
+
+enum order_by {
+  asc
+  asc_nulls_first
+  asc_nulls_last
+  desc
+  desc_nulls_first
+  desc_nulls_last
+}
+
+enum BillingPlan {
+  STARTER
+  GROWTH
+  ENTERPRISE
+}
+
+enum CloudRegion {
+  US_EAST
+  EU_WEST
+  AP_SOUTH
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum ProductCategory {
+  HARDWARE
+  SOFTWARE
+  SUBSCRIPTION
+  SERVICE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  FULFILLED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  OPEN
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+  JPY
+}
+
+enum CarrierKind {
+  DHL
+  FEDEX
+  UPS
+  INTERNAL
+}
+
+enum ShipmentStatus {
+  LABEL_CREATED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+}
+
+enum AuditSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum WebhookEventType {
+  ORDER_CREATED
+  INVOICE_PAID
+  SHIPMENT_DELIVERED
+  USER_INVITED
+}
+
+interface Node {
+  id: ID!
+}
+
+interface Timestamped {
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+interface Auditable implements Node & Timestamped {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdById: UUID
+}
+
+interface Searchable implements Node {
+  id: ID!
+  searchRank: Float!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type OrderLine {
+  id: ID!
+  product: Product!
+  quantity: Int!
+  unitPrice: Decimal!
+  checksum: Bytea
+}
+
+type CardPayment {
+  brand: String!
+  last4: String!
+  expMonth: Int!
+  expYear: Int!
+}
+
+type BankTransferPayment {
+  bankName: String!
+  referenceCode: String!
+  settledAt: DateTime
+}
+
+type CreditBalancePayment {
+  accountId: UUID!
+  remainingBalance: Decimal!
+}
+
+union PaymentMethod = CardPayment | BankTransferPayment | CreditBalancePayment
+
+type CommentEvent {
+  id: ID!
+  body: String!
+  author: User!
+  createdAt: DateTime!
+}
+
+type StatusTransitionEvent {
+  id: ID!
+  fromStatus: String!
+  toStatus: String!
+  actor: User
+  createdAt: DateTime!
+}
+
+type SystemNoticeEvent {
+  id: ID!
+  code: String!
+  severity: AuditSeverity!
+  createdAt: DateTime!
+}
+
+union TimelineEvent = CommentEvent | StatusTransitionEvent | SystemNoticeEvent
+
+union SearchResult = Organization | User | Project | Product
+
+input String_comparison_exp {
+  _eq: String
+  _neq: String
+  _in: [String!]
+  _ilike: String
+  _is_null: Boolean
+}
+
+input Int_comparison_exp {
+  _eq: Int
+  _gt: Int
+  _gte: Int
+  _lt: Int
+  _lte: Int
+  _is_null: Boolean
+}
+
+input DateTime_comparison_exp {
+  _eq: DateTime
+  _gt: DateTime
+  _gte: DateTime
+  _lt: DateTime
+  _lte: DateTime
+}
+
+input UUID_comparison_exp {
+  _eq: UUID
+  _in: [UUID!]
+}
+
+input Boolean_comparison_exp {
+  _eq: Boolean
+}
+
+input CreateProjectInput {
+  workspaceId: ID!
+  code: String!
+  name: String!
+  budgetCents: Int = 0
+}
+
+input UpdateOrderStatusInput {
+  orderId: ID!
+  status: OrderStatus!
+  note: String
+}
+
+input CreateWebhookInput {
+  workspaceId: ID!
+  endpointUrl: URL!
+  subscribedEvents: [WebhookEventType!]!
+}
+
+input CreateOrderLineInput {
+  productId: ID!
+  quantity: Int!
+}
+
+input CreateOrderInput {
+  customerId: ID!
+  currency: CurrencyCode = USD
+  lines: [CreateOrderLineInput!]!
+}
+
+input MarkInvoicePaidInput {
+  invoiceId: ID!
+  paidAt: DateTime!
+  reference: String
+}
+
+type Organization implements Node & Timestamped & Searchable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  searchRank: Float!
+  slug: String!
+  displayName: String!
+  plan: BillingPlan!
+  seatLimit: Int!
+  activeSeats: Int!
+  websiteUrl: URL
+  metadata: JSON
+}
+
+type OrganizationEdge {
+  cursor: String!
+  node: Organization!
+}
+
+type OrganizationConnection {
+  edges: [OrganizationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input organization_bool_exp {
+  _and: [organization_bool_exp!]
+  _or: [organization_bool_exp!]
+  _not: organization_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  slug: String_comparison_exp
+  displayName: String_comparison_exp
+  seatLimit: Int_comparison_exp
+  activeSeats: Int_comparison_exp
+}
+
+input organization_order_by {
+  id: order_by
+  createdAt: order_by
+  slug: order_by
+  displayName: order_by
+  seatLimit: order_by
+  activeSeats: order_by
+}
+
+type organization_sum_fields {
+  seatLimit: Float
+  activeSeats: Float
+}
+
+type organization_avg_fields {
+  seatLimit: Float
+  activeSeats: Float
+}
+
+type organization_aggregate_fields {
+  count: Int!
+  sum: organization_sum_fields
+  avg: organization_avg_fields
+}
+
+type organization_aggregate {
+  aggregate: organization_aggregate_fields
+  nodes: [Organization!]!
+}
+
+type Workspace implements Node & Timestamped & Auditable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdById: UUID
+  key: String!
+  title: String!
+  region: CloudRegion!
+  organization: Organization!
+  memberCount: Int!
+  storageMb: Float!
+}
+
+type WorkspaceEdge {
+  cursor: String!
+  node: Workspace!
+}
+
+type WorkspaceConnection {
+  edges: [WorkspaceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input workspace_bool_exp {
+  _and: [workspace_bool_exp!]
+  _or: [workspace_bool_exp!]
+  _not: workspace_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  key: String_comparison_exp
+  title: String_comparison_exp
+  memberCount: Int_comparison_exp
+  storageMb: Int_comparison_exp
+}
+
+input workspace_order_by {
+  id: order_by
+  createdAt: order_by
+  key: order_by
+  title: order_by
+  memberCount: order_by
+  storageMb: order_by
+}
+
+type workspace_sum_fields {
+  memberCount: Float
+  storageMb: Float
+}
+
+type workspace_avg_fields {
+  memberCount: Float
+  storageMb: Float
+}
+
+type workspace_aggregate_fields {
+  count: Int!
+  sum: workspace_sum_fields
+  avg: workspace_avg_fields
+}
+
+type workspace_aggregate {
+  aggregate: workspace_aggregate_fields
+  nodes: [Workspace!]!
+}
+
+type User implements Node & Timestamped & Searchable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  searchRank: Float!
+  email: String!
+  fullName: String!
+  role: UserRole!
+  active: Boolean!
+  avatarUrl: URL
+  loginCount: Int!
+  organization: Organization!
+}
+
+type UserEdge {
+  cursor: String!
+  node: User!
+}
+
+type UserConnection {
+  edges: [UserEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input user_bool_exp {
+  _and: [user_bool_exp!]
+  _or: [user_bool_exp!]
+  _not: user_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  email: String_comparison_exp
+  fullName: String_comparison_exp
+  loginCount: Int_comparison_exp
+}
+
+input user_order_by {
+  id: order_by
+  createdAt: order_by
+  email: order_by
+  fullName: order_by
+  loginCount: order_by
+}
+
+type user_sum_fields {
+  loginCount: Float
+}
+
+type user_avg_fields {
+  loginCount: Float
+}
+
+type user_aggregate_fields {
+  count: Int!
+  sum: user_sum_fields
+  avg: user_avg_fields
+}
+
+type user_aggregate {
+  aggregate: user_aggregate_fields
+  nodes: [User!]!
+}
+
+type Project implements Node & Timestamped & Auditable & Searchable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdById: UUID
+  searchRank: Float!
+  code: String!
+  name: String!
+  status: ProjectStatus!
+  budgetCents: Int!
+  spentCents: Int!
+  workspace: Workspace!
+  lead: User
+}
+
+type ProjectEdge {
+  cursor: String!
+  node: Project!
+}
+
+type ProjectConnection {
+  edges: [ProjectEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input project_bool_exp {
+  _and: [project_bool_exp!]
+  _or: [project_bool_exp!]
+  _not: project_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  code: String_comparison_exp
+  name: String_comparison_exp
+  budgetCents: Int_comparison_exp
+  spentCents: Int_comparison_exp
+}
+
+input project_order_by {
+  id: order_by
+  createdAt: order_by
+  code: order_by
+  name: order_by
+  budgetCents: order_by
+  spentCents: order_by
+}
+
+type project_sum_fields {
+  budgetCents: Float
+  spentCents: Float
+}
+
+type project_avg_fields {
+  budgetCents: Float
+  spentCents: Float
+}
+
+type project_aggregate_fields {
+  count: Int!
+  sum: project_sum_fields
+  avg: project_avg_fields
+}
+
+type project_aggregate {
+  aggregate: project_aggregate_fields
+  nodes: [Project!]!
+}
+
+type Product implements Node & Timestamped & Searchable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  searchRank: Float!
+  sku: String!
+  title: String!
+  unitPrice: Decimal!
+  stockCount: Int!
+  category: ProductCategory!
+  attributes: JSON
+}
+
+type ProductEdge {
+  cursor: String!
+  node: Product!
+}
+
+type ProductConnection {
+  edges: [ProductEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input product_bool_exp {
+  _and: [product_bool_exp!]
+  _or: [product_bool_exp!]
+  _not: product_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  sku: String_comparison_exp
+  title: String_comparison_exp
+  stockCount: Int_comparison_exp
+}
+
+input product_order_by {
+  id: order_by
+  createdAt: order_by
+  sku: order_by
+  title: order_by
+  stockCount: order_by
+}
+
+type product_sum_fields {
+  stockCount: Float
+}
+
+type product_avg_fields {
+  stockCount: Float
+}
+
+type product_aggregate_fields {
+  count: Int!
+  sum: product_sum_fields
+  avg: product_avg_fields
+}
+
+type product_aggregate {
+  aggregate: product_aggregate_fields
+  nodes: [Product!]!
+}
+
+type Order implements Node & Timestamped & Auditable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdById: UUID
+  orderNumber: String!
+  status: OrderStatus!
+  totalAmount: Decimal!
+  itemCount: Int!
+  currency: CurrencyCode!
+  customer: User!
+  paymentMethod: PaymentMethod!
+  lines: [OrderLine!]!
+}
+
+type OrderEdge {
+  cursor: String!
+  node: Order!
+}
+
+type OrderConnection {
+  edges: [OrderEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input order_bool_exp {
+  _and: [order_bool_exp!]
+  _or: [order_bool_exp!]
+  _not: order_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  orderNumber: String_comparison_exp
+  itemCount: Int_comparison_exp
+}
+
+input order_order_by {
+  id: order_by
+  createdAt: order_by
+  orderNumber: order_by
+  itemCount: order_by
+}
+
+type order_sum_fields {
+  itemCount: Float
+}
+
+type order_avg_fields {
+  itemCount: Float
+}
+
+type order_aggregate_fields {
+  count: Int!
+  sum: order_sum_fields
+  avg: order_avg_fields
+}
+
+type order_aggregate {
+  aggregate: order_aggregate_fields
+  nodes: [Order!]!
+}
+
+type Invoice implements Node & Timestamped & Auditable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdById: UUID
+  invoiceNumber: String!
+  status: InvoiceStatus!
+  subtotal: Decimal!
+  taxAmount: Decimal!
+  dueAt: DateTime!
+  paidAt: DateTime
+  organization: Organization!
+}
+
+type InvoiceEdge {
+  cursor: String!
+  node: Invoice!
+}
+
+type InvoiceConnection {
+  edges: [InvoiceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input invoice_bool_exp {
+  _and: [invoice_bool_exp!]
+  _or: [invoice_bool_exp!]
+  _not: invoice_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  invoiceNumber: String_comparison_exp
+}
+
+input invoice_order_by {
+  id: order_by
+  createdAt: order_by
+  invoiceNumber: order_by
+}
+
+
+
+type invoice_aggregate_fields {
+  count: Int!
+}
+
+type invoice_aggregate {
+  aggregate: invoice_aggregate_fields
+  nodes: [Invoice!]!
+}
+
+type Shipment implements Node & Timestamped @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  trackingCode: String!
+  carrier: CarrierKind!
+  status: ShipmentStatus!
+  weightGrams: Int!
+  order: Order!
+  estimatedArrival: DateTime
+}
+
+type ShipmentEdge {
+  cursor: String!
+  node: Shipment!
+}
+
+type ShipmentConnection {
+  edges: [ShipmentEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input shipment_bool_exp {
+  _and: [shipment_bool_exp!]
+  _or: [shipment_bool_exp!]
+  _not: shipment_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  trackingCode: String_comparison_exp
+  weightGrams: Int_comparison_exp
+}
+
+input shipment_order_by {
+  id: order_by
+  createdAt: order_by
+  trackingCode: order_by
+  weightGrams: order_by
+}
+
+type shipment_sum_fields {
+  weightGrams: Float
+}
+
+type shipment_avg_fields {
+  weightGrams: Float
+}
+
+type shipment_aggregate_fields {
+  count: Int!
+  sum: shipment_sum_fields
+  avg: shipment_avg_fields
+}
+
+type shipment_aggregate {
+  aggregate: shipment_aggregate_fields
+  nodes: [Shipment!]!
+}
+
+type AuditLog implements Node & Timestamped @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  action: String!
+  resourceType: String!
+  resourceId: UUID!
+  actor: User
+  severity: AuditSeverity!
+  payload: JSON
+  ipAddress: String
+}
+
+type AuditLogEdge {
+  cursor: String!
+  node: AuditLog!
+}
+
+type AuditLogConnection {
+  edges: [AuditLogEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input auditLog_bool_exp {
+  _and: [auditLog_bool_exp!]
+  _or: [auditLog_bool_exp!]
+  _not: auditLog_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  action: String_comparison_exp
+  resourceType: String_comparison_exp
+}
+
+input auditLog_order_by {
+  id: order_by
+  createdAt: order_by
+  action: order_by
+  resourceType: order_by
+}
+
+
+
+type auditLog_aggregate_fields {
+  count: Int!
+}
+
+type auditLog_aggregate {
+  aggregate: auditLog_aggregate_fields
+  nodes: [AuditLog!]!
+}
+
+type Webhook implements Node & Timestamped & Auditable @cacheControl(maxAge: 30) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdById: UUID
+  endpointUrl: URL!
+  secretFingerprint: String!
+  enabled: Boolean!
+  failureCount: Int!
+  subscribedEvents: [WebhookEventType!]!
+  workspace: Workspace!
+}
+
+type WebhookEdge {
+  cursor: String!
+  node: Webhook!
+}
+
+type WebhookConnection {
+  edges: [WebhookEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input webhook_bool_exp {
+  _and: [webhook_bool_exp!]
+  _or: [webhook_bool_exp!]
+  _not: webhook_bool_exp
+  id: UUID_comparison_exp
+  createdAt: DateTime_comparison_exp
+  secretFingerprint: String_comparison_exp
+  failureCount: Int_comparison_exp
+}
+
+input webhook_order_by {
+  id: order_by
+  createdAt: order_by
+  secretFingerprint: order_by
+  failureCount: order_by
+}
+
+type webhook_sum_fields {
+  failureCount: Float
+}
+
+type webhook_avg_fields {
+  failureCount: Float
+}
+
+type webhook_aggregate_fields {
+  count: Int!
+  sum: webhook_sum_fields
+  avg: webhook_avg_fields
+}
+
+type webhook_aggregate {
+  aggregate: webhook_aggregate_fields
+  nodes: [Webhook!]!
+}
+
+type Query {
+  node(id: ID!): Node
+  search(query: String!, limit: Int = 20): [SearchResult!]! @rateLimit(maxRequests: 30)
+  timeline(projectId: ID!, limit: Int = 25): [TimelineEvent!]!
+  organization(id: ID!): Organization
+  organizations(where: organization_bool_exp, order_by: [organization_order_by!], first: Int = 20, after: String): OrganizationConnection!
+  organizations_aggregate(where: organization_bool_exp): organization_aggregate!
+  workspace(id: ID!): Workspace
+  workspaces(where: workspace_bool_exp, order_by: [workspace_order_by!], first: Int = 20, after: String): WorkspaceConnection!
+  workspaces_aggregate(where: workspace_bool_exp): workspace_aggregate!
+  user(id: ID!): User
+  users(where: user_bool_exp, order_by: [user_order_by!], first: Int = 20, after: String): UserConnection!
+  users_aggregate(where: user_bool_exp): user_aggregate!
+  project(id: ID!): Project
+  projects(where: project_bool_exp, order_by: [project_order_by!], first: Int = 20, after: String): ProjectConnection!
+  projects_aggregate(where: project_bool_exp): project_aggregate!
+  product(id: ID!): Product
+  products(where: product_bool_exp, order_by: [product_order_by!], first: Int = 20, after: String): ProductConnection!
+  products_aggregate(where: product_bool_exp): product_aggregate!
+  order(id: ID!): Order
+  orders(where: order_bool_exp, order_by: [order_order_by!], first: Int = 20, after: String): OrderConnection!
+  orders_aggregate(where: order_bool_exp): order_aggregate!
+  invoice(id: ID!): Invoice
+  invoices(where: invoice_bool_exp, order_by: [invoice_order_by!], first: Int = 20, after: String): InvoiceConnection!
+  invoices_aggregate(where: invoice_bool_exp): invoice_aggregate!
+  shipment(id: ID!): Shipment
+  shipments(where: shipment_bool_exp, order_by: [shipment_order_by!], first: Int = 20, after: String): ShipmentConnection!
+  shipments_aggregate(where: shipment_bool_exp): shipment_aggregate!
+  auditLog(id: ID!): AuditLog
+  auditLogs(where: auditLog_bool_exp, order_by: [auditLog_order_by!], first: Int = 20, after: String): AuditLogConnection!
+  auditLogs_aggregate(where: auditLog_bool_exp): auditLog_aggregate!
+  webhook(id: ID!): Webhook
+  webhooks(where: webhook_bool_exp, order_by: [webhook_order_by!], first: Int = 20, after: String): WebhookConnection!
+  webhooks_aggregate(where: webhook_bool_exp): webhook_aggregate!
+}
+
+type Mutation {
+  createProject(input: CreateProjectInput!): Project! @auth(requires: ADMIN)
+  createOrder(input: CreateOrderInput!): Order! @auth(requires: MEMBER)
+  updateOrderStatus(input: UpdateOrderStatusInput!): Order! @auth(requires: ADMIN)
+  createWebhook(input: CreateWebhookInput!): Webhook! @auth(requires: OWNER)
+  markInvoicePaid(input: MarkInvoicePaidInput!): Invoice! @auth(requires: ADMIN)
+  deleteWebhook(id: ID!): Boolean! @auth(requires: OWNER)
+}
+
+type Subscription {
+  orderStatusChanged(orderId: ID): Order!
+  timelineEventAdded(projectId: ID!): TimelineEvent!
+  auditLogStream(severity: AuditSeverity): AuditLog!
+  shipmentTracked(trackingCode: String!): Shipment!
+}

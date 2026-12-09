@@ -284,7 +284,7 @@ pub struct FragmentDefinition {
 }
 
 /// Prints a block string the way `graphql-js` `printBlockString()` does.
-fn print_block_string(value: &str) -> String {
+pub fn print_block_string(value: &str) -> String {
     let escaped = value.replace("\"\"\"", "\\\"\"\"");
     let normalized = escaped.replace("\r\n", "\n").replace('\r', "\n");
     let lines: Vec<&str> = normalized.split('\n').collect();

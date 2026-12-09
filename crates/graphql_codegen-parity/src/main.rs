@@ -171,6 +171,7 @@ enum FixtureMode {
     ReactApollo,
     Resolvers,
     FragmentMatcher,
+    SchemaAst,
     Fullstack,
 }
 
@@ -185,6 +186,7 @@ impl FixtureMode {
             FixtureMode::ReactApollo => "react-apollo",
             FixtureMode::Resolvers => "resolvers",
             FixtureMode::FragmentMatcher => "fragment-matcher",
+            FixtureMode::SchemaAst => "schema-ast",
             FixtureMode::Fullstack => "fullstack",
         }
     }
@@ -270,6 +272,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "react-apollo" => FixtureMode::ReactApollo,
         "resolvers" => FixtureMode::Resolvers,
         "fragment-matcher" => FixtureMode::FragmentMatcher,
+        "schema-ast" => FixtureMode::SchemaAst,
         "fullstack" => FixtureMode::Fullstack,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
     };
@@ -620,6 +623,18 @@ fn generate_fixture(
             out.insert("possibleTypes.ts".to_string(), ts_out);
             Ok(out)
         }
+        FixtureMode::SchemaAst => {
+            let sdl = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::SchemaAst],
+                &inputs.config,
+                Some("schema.graphql"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("schema.graphql".to_string(), sdl);
+            Ok(out)
+        }
         FixtureMode::Fullstack => {
             let documents = parse_documents(&inputs.documents)?;
             let mut res_plugins = inputs.add_plugins.clone();
@@ -890,6 +905,69 @@ fn load_recorded_upstream_versions(manifest: &Manifest) -> BTreeMap<String, Stri
     versions
 }
 
+fn is_ts_file(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+        e.eq_ignore_ascii_case("ts")
+            || e.eq_ignore_ascii_case("tsx")
+            || e.eq_ignore_ascii_case("mts")
+            || e.eq_ignore_ascii_case("cts")
+    })
+}
+
+fn push_path_variants(set: &mut BTreeSet<String>, path: &Path) {
+    for candidate in [Some(path.to_path_buf()), fs::canonicalize(path).ok()]
+        .into_iter()
+        .flatten()
+    {
+        let raw = candidate.to_string_lossy().to_string();
+        if raw.len() > 1 {
+            let trimmed = raw.trim_end_matches(['/', '\\']).to_string();
+            if trimmed.len() > 1 {
+                let fwd = trimmed.replace('\\', "/");
+                set.insert(trimmed);
+                set.insert(fwd);
+            }
+        }
+    }
+}
+
+fn sanitize_host_paths(text: &str, extra_dirs: &[&Path]) -> String {
+    let mut out = text.to_string();
+
+    let mut rel_prefixes = BTreeSet::new();
+    for dir in extra_dirs {
+        push_path_variants(&mut rel_prefixes, dir);
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        push_path_variants(&mut rel_prefixes, &cwd);
+    }
+    let mut rel_sorted: Vec<String> = rel_prefixes.into_iter().collect();
+    rel_sorted.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    for prefix in rel_sorted {
+        out = out.replace(&format!("{prefix}/"), "");
+        out = out.replace(&format!("{prefix}\\"), "");
+        out = out.replace(&prefix, ".");
+    }
+
+    let mut home_prefixes = BTreeSet::new();
+    for var in ["HOME", "USERPROFILE"] {
+        if let Ok(val) = std::env::var(var) {
+            if !val.is_empty() {
+                push_path_variants(&mut home_prefixes, Path::new(&val));
+            }
+        }
+    }
+    let mut home_sorted: Vec<String> = home_prefixes.into_iter().collect();
+    home_sorted.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    for prefix in home_sorted {
+        out = out.replace(&format!("{prefix}/"), "~/");
+        out = out.replace(&format!("{prefix}\\"), "~/");
+        out = out.replace(&prefix, "~");
+    }
+
+    out
+}
+
 fn write_output_map(
     base_dir: &Path,
     outputs: &BTreeMap<String, String>,
@@ -1065,19 +1143,16 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                         && inputs.consumer_path.is_none()
                         && inputs.support_dir.is_none()
                     {
-                        for p in &written {
-                            single_files_for_tsc.push(p.clone());
+                        let ts_written: Vec<PathBuf> =
+                            written.into_iter().filter(|p| is_ts_file(p)).collect();
+                        if !ts_written.is_empty() {
+                            for p in &ts_written {
+                                single_files_for_tsc.push(p.clone());
+                            }
+                            case_single_files.insert(c.id.clone(), ts_written);
                         }
-                        case_single_files.insert(c.id.clone(), written);
                     } else {
-                        let mut file_count = written
-                            .iter()
-                            .filter(|p| {
-                                p.extension()
-                                    .and_then(|e| e.to_str())
-                                    .is_some_and(|e| e == "ts" || e == "tsx")
-                            })
-                            .count();
+                        let mut file_count = written.iter().filter(|p| is_ts_file(p)).count();
                         let canon_dir = fs::canonicalize(&case_rust_dir)?;
                         if let Some(sup_dir) = &inputs.support_dir {
                             for sf in walk_files_sorted(sup_dir)? {
@@ -1090,11 +1165,16 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                             }
                         }
                         if let Some(consumer) = &inputs.consumer_path {
-                            fs::copy(consumer, canon_dir.join("consumer.ts"))?;
-                            file_count += 1;
+                            let dest = canon_dir.join("consumer.ts");
+                            fs::copy(consumer, &dest)?;
+                            if is_ts_file(&dest) {
+                                file_count += 1;
+                            }
                         }
-                        project_dirs_for_tsc.push(canon_dir.clone());
-                        case_project_dir.insert(c.id.clone(), (canon_dir, file_count));
+                        if file_count > 0 {
+                            project_dirs_for_tsc.push(canon_dir.clone());
+                            case_project_dir.insert(c.id.clone(), (canon_dir, file_count));
+                        }
                     }
                     Some(ok)
                 } else {
@@ -1180,7 +1260,11 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                         }
                         None => {
                             all_ok = false;
-                            errs.push(format!("{key}: missing tsc result"));
+                            let name = p
+                                .file_name()
+                                .map(|n| n.to_string_lossy().to_string())
+                                .unwrap_or_else(|| sanitize_host_paths(&key, &[]));
+                            errs.push(format!("{name}: missing tsc result"));
                         }
                     }
                 }
@@ -1215,6 +1299,10 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                 }
             }
         }
+    }
+
+    for r in &mut results {
+        r.detail = sanitize_host_paths(&r.detail, &[&rust_out_dir, &live_out_dir]);
     }
 
     let passed = results.iter().filter(|r| r.passed).count();
@@ -1293,7 +1381,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers`, `fragment-matcher`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 
@@ -1569,4 +1657,37 @@ fn run_check(dirs: &[PathBuf], write: bool) -> Result<(), Box<dyn std::error::Er
         return Err(format!("{failed} fixture(s) diverge").into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_typescript_file_extensions() {
+        assert!(is_ts_file(Path::new("types.ts")));
+        assert!(is_ts_file(Path::new("Component.tsx")));
+        assert!(is_ts_file(Path::new("module.mts")));
+        assert!(is_ts_file(Path::new("common.cts")));
+        assert!(is_ts_file(Path::new("UPPER.TS")));
+        assert!(!is_ts_file(Path::new("schema.graphql")));
+        assert!(!is_ts_file(Path::new("possibleTypes.json")));
+        assert!(!is_ts_file(Path::new("README")));
+    }
+
+    #[test]
+    fn sanitizes_host_paths_from_diagnostics() {
+        let cwd = std::env::current_dir().ok().unwrap_or_default();
+        let fake_tmp = cwd.join("parity/tmp/record-tsc/100_demo");
+        let raw = format!(
+            "error TS18003: No inputs were found in config file '{}/tsconfig.oracle-check.json'.",
+            fake_tmp.display()
+        );
+        let cleaned = sanitize_host_paths(&raw, &[&fake_tmp]);
+        assert_eq!(
+            cleaned,
+            "error TS18003: No inputs were found in config file 'tsconfig.oracle-check.json'."
+        );
+        assert!(!cleaned.contains(&cwd.to_string_lossy().to_string()));
+    }
 }

@@ -1,0 +1,12 @@
+enum shipping_tier {
+  same_day
+  next_day
+  economy_ground
+}
+type shipping_quote_v2 {
+  id: ID!
+  tier: shipping_tier!
+}
+type Query {
+  shipping_quotes(tier: shipping_tier): [shipping_quote_v2!]!
+}

@@ -1,0 +1,12 @@
+enum order_state {
+  in_progress
+  ready_for_pickup
+  completed_v2
+}
+type order_line_item {
+  id: ID!
+  state: order_state!
+}
+type Query {
+  order_items(state: order_state): [order_line_item!]!
+}

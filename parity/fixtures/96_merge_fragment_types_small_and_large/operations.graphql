@@ -1,0 +1,21 @@
+fragment PairSummary on SmallPair {
+  __typename
+  ... on Alpha { id label }
+  ... on Beta { id label }
+}
+fragment EntitySummary on Entity {
+  __typename
+  id
+  label
+  ... on Epsilon {
+    epsilonCode
+  }
+}
+query InspectMerged {
+  pair {
+    ...PairSummary
+  }
+  entities {
+    ...EntitySummary
+  }
+}

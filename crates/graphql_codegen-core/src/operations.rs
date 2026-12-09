@@ -265,6 +265,49 @@ fn format_union(members: &[String]) -> String {
     }
 }
 
+type TypeInfoField = (String, String);
+type SelectionSetParts = (Option<TypeInfoField>, Vec<String>);
+type MergedGroupEntry = (Vec<String>, Vec<TypeInfoField>);
+
+fn sha256_base64_ident(input: &str) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let digest = crate::cache::sha256_bytes(input.as_bytes());
+    let mut out = String::with_capacity(44);
+    for chunk in digest.chunks(3) {
+        let b0 = *chunk.first().unwrap_or(&0) as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        let idx = [
+            ((n >> 18) & 0x3f) as usize,
+            ((n >> 12) & 0x3f) as usize,
+            ((n >> 6) & 0x3f) as usize,
+            (n & 0x3f) as usize,
+        ];
+        let count = match chunk.len() {
+            1 => 2,
+            2 => 3,
+            _ => 4,
+        };
+        for &i in idx.iter().take(count) {
+            if let Some(&ch) = TABLE.get(i) {
+                if ch != b'+' && ch != b'/' {
+                    out.push(ch as char);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn selection_set_string_from_pieces(pieces: &[String]) -> Option<String> {
+    match pieces.len() {
+        0 => None,
+        1 => pieces.first().cloned(),
+        _ => Some(format!("(\n  {}\n)", pieces.join("\n  & "))),
+    }
+}
+
 fn exact_transformer(block: String) -> String {
     if block == "{}" {
         "Exact<{ [key: string]: never; }>".to_string()
@@ -966,25 +1009,37 @@ impl<'a> Ctx<'a> {
             }
         };
         let immutable = self.cfg.immutable_types;
+        let array_coercion = self.cfg.array_input_coercion_enabled();
         let input_suffix = self.nullable_input.as_str();
-        fn wrap(base: &str, ty: &Type, immutable: bool, input_suffix: &str) -> String {
+        fn wrap(
+            base: &str,
+            ty: &Type,
+            immutable: bool,
+            input_suffix: &str,
+            array_coercion: bool,
+        ) -> String {
             let list_wrapper = if immutable { "ReadonlyArray" } else { "Array" };
             match ty {
                 Type::NonNull(inner) => {
-                    let t = wrap(base, inner, immutable, input_suffix);
+                    let t = wrap(base, inner, immutable, input_suffix, array_coercion);
                     match t.strip_suffix(input_suffix) {
                         Some(s) => s.to_string(),
                         None => t,
                     }
                 }
                 Type::List(inner) => {
-                    let i = wrap(base, inner, immutable, input_suffix);
-                    maybe(format!("{list_wrapper}<{i}> | {i}"), input_suffix)
+                    let i = wrap(base, inner, immutable, input_suffix, array_coercion);
+                    let list_ty = if array_coercion {
+                        format!("{list_wrapper}<{i}> | {i}")
+                    } else {
+                        format!("{list_wrapper}<{i}>")
+                    };
+                    maybe(list_ty, input_suffix)
                 }
                 Type::Named(_) => maybe(base.to_string(), input_suffix),
             }
         }
-        let ty = wrap(&base, &v.ty, immutable, input_suffix);
+        let ty = wrap(&base, &v.ty, immutable, input_suffix, array_coercion);
         let ao = self.cfg.avoid_optionals.for_operations();
         let has_default = v.default_value.is_some();
         let non_null = v.ty.is_non_null();
@@ -1448,101 +1503,199 @@ impl<'a> Ctx<'a> {
         Ok((by_type, conditional))
     }
 
-    /// `_buildGroupedSelections` (non-merged, inline fragment types).
+    fn is_root_type(&self, type_name: &str) -> bool {
+        self.schema.query_type.as_deref() == Some(type_name)
+            || self.schema.mutation_type.as_deref() == Some(type_name)
+            || self.schema.subscription_type.as_deref() == Some(type_name)
+    }
+
+    fn should_merge_fragment_types(&self) -> bool {
+        self.cfg.merge_fragment_types && self.cfg.inline_fragment_types != InlineFragmentTypes::Mask
+    }
+
+    /// `_buildGroupedSelections`.
     fn build_grouped(
         &self,
         parent: &'a str,
         set: &SelSet<'a>,
-    ) -> Result<(OrderedMap<&'a str, Vec<Entry>>, bool), CodegenError> {
+    ) -> Result<(OrderedMap<String, Vec<Entry>>, bool), CodegenError> {
         let items = set.items();
         if items.is_empty() {
             return Ok((OrderedMap::new(), true));
         }
         let (by_type, conditional) = self.flatten_selection_set(items, parent, 0)?;
-        let mut grouped: OrderedMap<&'a str, Vec<Entry>> = OrderedMap::new();
-        let mut must_add_empty = false;
         let possible: Vec<&'a str> = self
             .schema
             .possible_types(parent)
             .into_iter()
             .map(|p| self.schema.get(p).map(|t| t.name.as_str()).unwrap_or(""))
             .collect();
-        for type_name in possible {
-            grouped.entry_or_default(type_name);
-            let base_nodes: Vec<Node<'a>> = by_type.get(&type_name).cloned().unwrap_or_default();
-            let set_str = self.build_selection_set(type_name, base_nodes, false)?;
-            match set_str {
-                Some(s) if !s.is_empty() => {
-                    if let Some(list) = grouped.get_mut(&type_name) {
-                        list.push(Entry::Str(s));
+
+        if !self.should_merge_fragment_types() {
+            let mut grouped: OrderedMap<String, Vec<Entry>> = OrderedMap::new();
+            let mut must_add_empty = false;
+            for type_name in possible {
+                let type_key = type_name.to_string();
+                grouped.entry_or_default(type_key.clone());
+                let base_nodes: Vec<Node<'a>> =
+                    by_type.get(&type_name).cloned().unwrap_or_default();
+                let (_, pieces) = self.build_selection_set_parts(type_name, base_nodes, false)?;
+                let set_str = selection_set_string_from_pieces(&pieces);
+                match set_str {
+                    Some(s) if !s.is_empty() => {
+                        if let Some(list) = grouped.get_mut(&type_key) {
+                            list.push(Entry::Str(s));
+                        }
                     }
+                    _ => must_add_empty = true,
                 }
-                _ => must_add_empty = true,
-            }
-            for cond in &conditional {
-                let nodes: Vec<Node<'a>> = cond
-                    .get(&type_name)
-                    .map(|v| {
-                        v.iter()
-                            .filter(|n| n.has_fragment_directives_prop())
-                            .cloned()
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let conditional_found = nodes
-                    .iter()
-                    .any(|n| has_conditional(n.fragment_directives()));
-                let incremental_found = nodes
-                    .iter()
-                    .any(|n| has_incremental(n.fragment_directives()));
-                if conditional_found {
-                    let mut flattened: Vec<Sel<'a>> = Vec::new();
-                    for n in &nodes {
-                        match n {
-                            Node::Field(f) => flattened.push(Sel::Field(f.clone())),
-                            Node::Usage(u) => flattened.extend(u.selection_nodes.iter().cloned()),
-                            Node::Directive(_) => {}
+                for cond in &conditional {
+                    let nodes: Vec<Node<'a>> = cond
+                        .get(&type_name)
+                        .map(|v| {
+                            v.iter()
+                                .filter(|n| n.has_fragment_directives_prop())
+                                .cloned()
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let conditional_found = nodes
+                        .iter()
+                        .any(|n| has_conditional(n.fragment_directives()));
+                    let incremental_found = nodes
+                        .iter()
+                        .any(|n| has_incremental(n.fragment_directives()));
+                    if conditional_found {
+                        let mut flattened: Vec<Sel<'a>> = Vec::new();
+                        for n in &nodes {
+                            if self.cfg.inline_fragment_types == InlineFragmentTypes::Mask
+                                && matches!(n, Node::Usage(_))
+                            {
+                                let (_, partial_pieces) = self.build_selection_set_parts(
+                                    type_name,
+                                    vec![n.clone()],
+                                    false,
+                                )?;
+                                let s = selection_set_string_from_pieces(&partial_pieces)
+                                    .unwrap_or_default();
+                                if let Some(list) = grouped.get_mut(&type_key) {
+                                    list.push(Entry::Str(s));
+                                }
+                                continue;
+                            }
+                            match n {
+                                Node::Field(f) => flattened.push(Sel::Field(f.clone())),
+                                Node::Usage(u) => {
+                                    flattened.extend(u.selection_nodes.iter().cloned())
+                                }
+                                Node::Directive(_) => {}
+                            }
+                        }
+                        let mut direct: Vec<Node<'a>> = Vec::new();
+                        let mut nested: Vec<Sel<'a>> = Vec::new();
+                        for s in flattened {
+                            match s {
+                                Sel::Field(f) => direct.push(Node::Field(f)),
+                                other => nested.push(other),
+                            }
+                        }
+                        if !nested.is_empty() {
+                            let (nested_by_type, _) =
+                                self.flatten_selection_set(nested, type_name, 0)?;
+                            if let Some(v) = nested_by_type.get(&type_name) {
+                                direct.extend(v.iter().cloned());
+                            }
+                        }
+                        let (_, cond_pieces) =
+                            self.build_selection_set_parts(type_name, direct, false)?;
+                        if let Some(s) = selection_set_string_from_pieces(&cond_pieces) {
+                            if !s.is_empty() {
+                                if let Some(list) = grouped.get_mut(&type_key) {
+                                    list.push(Entry::Str(s));
+                                }
+                            }
                         }
                     }
-                    let mut direct: Vec<Node<'a>> = Vec::new();
-                    let mut nested: Vec<Sel<'a>> = Vec::new();
-                    for s in flattened {
-                        match s {
-                            Sel::Field(f) => direct.push(Node::Field(f)),
-                            other => nested.push(other),
-                        }
-                    }
-                    if !nested.is_empty() {
-                        let (nested_by_type, _) =
-                            self.flatten_selection_set(nested, type_name, 0)?;
-                        if let Some(v) = nested_by_type.get(&type_name) {
-                            direct.extend(v.iter().cloned());
-                        }
-                    }
-                    if let Some(s) = self.build_selection_set(type_name, direct, false)? {
-                        if !s.is_empty() {
-                            if let Some(list) = grouped.get_mut(&type_name) {
-                                list.push(Entry::Str(s));
+                    if incremental_found {
+                        for n in &nodes {
+                            if self.cfg.inline_fragment_types == InlineFragmentTypes::Mask
+                                && matches!(n, Node::Usage(_))
+                            {
+                                let (_, inc_pieces) = self.build_selection_set_parts(
+                                    type_name,
+                                    vec![n.clone()],
+                                    true,
+                                )?;
+                                let s = selection_set_string_from_pieces(&inc_pieces)
+                                    .unwrap_or_default();
+                                if let Some(list) = grouped.get_mut(&type_key) {
+                                    list.push(Entry::Str(s));
+                                }
+                                continue;
+                            }
+                            let (_, init_pieces) =
+                                self.build_selection_set_parts(type_name, vec![n.clone()], false)?;
+                            let initial =
+                                selection_set_string_from_pieces(&init_pieces).unwrap_or_default();
+                            let (_, sub_pieces) =
+                                self.build_selection_set_parts(type_name, vec![n.clone()], true)?;
+                            let subsequent =
+                                selection_set_string_from_pieces(&sub_pieces).unwrap_or_default();
+                            if let Some(list) = grouped.get_mut(&type_key) {
+                                list.push(Entry::Union(vec![initial, subsequent]));
                             }
                         }
                     }
                 }
-                if incremental_found {
-                    for n in &nodes {
-                        let initial = self
-                            .build_selection_set(type_name, vec![n.clone()], false)?
-                            .unwrap_or_default();
-                        let subsequent = self
-                            .build_selection_set(type_name, vec![n.clone()], true)?
-                            .unwrap_or_default();
-                        if let Some(list) = grouped.get_mut(&type_name) {
-                            list.push(Entry::Union(vec![initial, subsequent]));
-                        }
-                    }
+            }
+            return Ok((grouped, must_add_empty));
+        }
+
+        // `mergeFragmentTypes: true` (and `inlineFragmentTypes !== 'mask'`)
+        let mut merged_groups: OrderedMap<String, MergedGroupEntry> = OrderedMap::new();
+        for type_name in possible {
+            let base_nodes: Vec<Node<'a>> = by_type.get(&type_name).cloned().unwrap_or_default();
+            let (type_info, pieces) =
+                self.build_selection_set_parts(type_name, base_nodes, false)?;
+            let key =
+                selection_set_string_from_pieces(&pieces).unwrap_or_else(|| "null".to_string());
+            let entry = merged_groups.entry_or_default(key);
+            entry.0 = pieces;
+            entry
+                .1
+                .push(type_info.unwrap_or_else(|| (String::new(), type_name.to_string())));
+        }
+
+        let mut compacted: OrderedMap<String, Vec<Entry>> = OrderedMap::new();
+        for (_, (fields, types)) in merged_groups.iter() {
+            let type_names: Vec<&str> = types.iter().map(|(_, ty)| ty.as_str()).collect();
+            let typename_key = types.first().map(|(k, _)| k.as_str()).unwrap_or("");
+            for chunk in type_names.chunks(20) {
+                let mut all_pieces = fields.clone();
+                if !typename_key.is_empty() {
+                    all_pieces.push(format!("{{ {typename_key}: {} }}", chunk.join(" | ")));
                 }
+                let transformed_set =
+                    selection_set_string_from_pieces(&all_pieces).unwrap_or_default();
+                let compact_key = if chunk.len() <= 3 {
+                    chunk
+                        .iter()
+                        .map(|t| t.replace('\'', ""))
+                        .collect::<Vec<_>>()
+                        .join("_")
+                } else {
+                    let joined = chunk.join(",");
+                    let seed = if !joined.is_empty() {
+                        joined.as_str()
+                    } else {
+                        transformed_set.as_str()
+                    };
+                    sha256_base64_ident(seed)
+                };
+                compacted.set(compact_key, vec![Entry::Str(transformed_set)]);
             }
         }
-        Ok((grouped, must_add_empty))
+        Ok((compacted, false))
     }
 
     /// `mergeSelectionSets` (non-mutating; duplicates preserved like upstream).
@@ -1607,13 +1760,13 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// `buildSelectionSet` -> the merged object string (or `None` when there are no fields).
-    fn build_selection_set(
+    /// `buildSelectionSet` -> `(type_info, pieces)` before combining into a single intersection string.
+    fn build_selection_set_parts(
         &self,
         parent: &'a str,
         nodes: Vec<Node<'a>>,
         unset: bool,
-    ) -> Result<Option<String>, CodegenError> {
+    ) -> Result<SelectionSetParts, CodegenError> {
         self.tick(nodes.len() as u64 + 1)?;
         let mut primitive: OrderedMap<&'a str, FieldSel<'a>> = OrderedMap::new();
         let mut aliased: OrderedMap<&'a str, FieldSel<'a>> = OrderedMap::new();
@@ -1714,18 +1867,31 @@ impl<'a> Ctx<'a> {
         }
 
         let mut parts: Vec<String> = Vec::new();
-        // __typename
-        let typename = if require_typename {
-            Some(self.format_named("__typename", false))
+        // __typename (`buildTypeNameField`)
+        let type_info = if require_typename {
+            Some((
+                self.format_named("__typename", false),
+                format!("'{parent}'"),
+            ))
         } else if conditional_typename {
-            Some(self.format_named("__typename", !self.cfg.non_optional_typename))
+            Some((
+                self.format_named("__typename", !self.cfg.non_optional_typename),
+                format!("'{parent}'"),
+            ))
+        } else if self.is_root_type(parent) && self.cfg.skip_type_name_for_root {
+            None
         } else if self.cfg.non_optional_typename {
-            Some(self.format_named("__typename", false))
+            Some((
+                self.format_named("__typename", false),
+                format!("'{parent}'"),
+            ))
         } else {
             None
         };
-        if let Some(key) = typename {
-            parts.push(format!("{key}: '{parent}'"));
+        if !self.should_merge_fragment_types() {
+            if let Some((ref key, ref ty)) = type_info {
+                parts.push(format!("{key}: {ty}"));
+            }
         }
         // primitive fields
         for (_, f) in primitive.iter() {
@@ -1833,10 +1999,6 @@ impl<'a> Ctx<'a> {
                 InlineFragmentTypes::Inline => {}
             }
         }
-        match pieces.len() {
-            0 => Ok(None),
-            1 => Ok(pieces.into_iter().next()),
-            _ => Ok(Some(format!("(\n  {}\n)", pieces.join("\n  & ")))),
-        }
+        Ok((type_info, pieces))
     }
 }

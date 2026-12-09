@@ -6,11 +6,11 @@
       "operations_bytes": 36122,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 6.8102789999999995,
-      "rust_min_ms": 6.389044,
+      "rust_median_ms": 11.420501,
+      "rust_min_ms": 10.514759999999999,
       "oracle_iters": 3,
-      "upstream_median_ms": 110.98940500000003,
-      "speedup": 16.297335982857682
+      "upstream_median_ms": 166.65761500000008,
+      "speedup": 14.592846233278214
     },
     {
       "fixture": "91_stress_1000_types",
@@ -18,11 +18,11 @@
       "operations_bytes": 156097,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 31.471011,
-      "rust_min_ms": 29.442178,
+      "rust_median_ms": 43.069614,
+      "rust_min_ms": 34.747935,
       "oracle_iters": 3,
-      "upstream_median_ms": 401.17257100000006,
-      "speedup": 12.747368395632414
+      "upstream_median_ms": 369.7289249999999,
+      "speedup": 8.584449468249236
     },
     {
       "fixture": "92_stress_500_vue_ts_files",
@@ -30,11 +30,11 @@
       "operations_bytes": 152869,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 27.225890999999997,
-      "rust_min_ms": 22.160847,
+      "rust_median_ms": 20.926744,
+      "rust_min_ms": 16.671904,
       "oracle_iters": 3,
-      "upstream_median_ms": 1130.4408279999998,
-      "speedup": 41.52080194547168
+      "upstream_median_ms": 1108.0022670000008,
+      "speedup": 52.94671101247288
     },
     {
       "fixture": "60_stress_2000_types_enterprise",
@@ -42,11 +42,11 @@
       "operations_bytes": 272935,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 65.22555,
-      "rust_min_ms": 59.490336,
+      "rust_median_ms": 86.99685699999999,
+      "rust_min_ms": 65.015642,
       "oracle_iters": 3,
-      "upstream_median_ms": 710.3786830000001,
-      "speedup": 10.891110661389597
+      "upstream_median_ms": 677.7618499999999,
+      "speedup": 7.790647540289874
     },
     {
       "fixture": "75_stress_resolvers_500_types",
@@ -54,11 +54,11 @@
       "operations_bytes": 0,
       "resolvers_bytes": 362669,
       "rust_iters": 15,
-      "rust_median_ms": 13.969426,
-      "rust_min_ms": 12.998809,
+      "rust_median_ms": 13.451652999999999,
+      "rust_min_ms": 13.245857999999998,
       "oracle_iters": 3,
-      "upstream_median_ms": 255.17929700000013,
-      "speedup": 18.266985128809168
+      "upstream_median_ms": 195.76524799999993,
+      "speedup": 14.5532484371995
     }
   ]
 }

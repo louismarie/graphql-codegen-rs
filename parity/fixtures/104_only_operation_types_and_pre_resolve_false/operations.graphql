@@ -1,0 +1,17 @@
+fragment TaskRow on Task {
+  id
+  title
+  priority
+}
+fragment TaskRow on Task {
+  id
+  title
+  priority
+}
+query ListTasks($filter: TaskFilter, $ids: [ID!]) {
+  tasks(filter: $filter, ids: $ids) {
+    ...TaskRow
+    createdAt
+    meta
+  }
+}

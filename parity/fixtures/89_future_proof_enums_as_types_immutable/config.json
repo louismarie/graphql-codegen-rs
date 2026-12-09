@@ -1,0 +1,6 @@
+{
+  "futureProofEnums": true,
+  "futureProofUnions": true,
+  "enumsAsTypes": true,
+  "immutableTypes": true
+}

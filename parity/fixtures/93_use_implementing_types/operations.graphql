@@ -1,0 +1,11 @@
+query GetNode($id: ID!) {
+  node(id: $id) {
+    id
+    ... on NamedNode {
+      name
+    }
+    ... on Author {
+      bio
+    }
+  }
+}

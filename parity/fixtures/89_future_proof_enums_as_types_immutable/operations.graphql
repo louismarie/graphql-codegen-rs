@@ -1,0 +1,11 @@
+query ListIncidents($severity: Severity) {
+  incidents(severity: $severity) {
+    id
+    severity
+    channel {
+      __typename
+      ... on EmailAlert { recipient }
+      ... on WebhookAlert { endpoint }
+    }
+  }
+}

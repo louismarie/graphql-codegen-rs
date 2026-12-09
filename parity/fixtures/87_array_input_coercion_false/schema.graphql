@@ -1,0 +1,11 @@
+enum Tag {
+  ALPHA
+  BETA
+}
+input Filter {
+  tags: [Tag!]
+  matrix: [[Int!]]
+}
+type Query {
+  search(ids: [ID!]!, optionalTags: [Tag], matrix: [[String!]], filter: Filter): [String!]!
+}

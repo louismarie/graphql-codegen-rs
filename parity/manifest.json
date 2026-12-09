@@ -508,6 +508,36 @@
       "fixture": "fixtures/84_deep_nesting_dos_guard"
     },
     {
+      "id": "85_skip_typename_for_root",
+      "category": "config",
+      "description": "nonOptionalTypename: true combined with skipTypeNameForRoot: true omits __typename on Query/Mutation/Subscription roots unless explicitly selected.",
+      "fixture": "fixtures/85_skip_typename_for_root"
+    },
+    {
+      "id": "86_strict_scalars_unmapped_error",
+      "category": "scalars",
+      "description": "strictScalars: true rejects an unmapped custom scalar with a clear typed configuration error matching upstream.",
+      "fixture": "fixtures/86_strict_scalars_unmapped_error"
+    },
+    {
+      "id": "87_array_input_coercion_false",
+      "category": "config",
+      "description": "arrayInputCoercion: false disables single-element coercion on list operation variables (including nested lists and immutableTypes).",
+      "fixture": "fixtures/87_array_input_coercion_false"
+    },
+    {
+      "id": "88_future_proof_enums_and_unions",
+      "category": "config",
+      "description": "futureProofEnums: true and futureProofUnions: true emit '%future added value' and { __typename?: \"%other\" } with native enums.",
+      "fixture": "fixtures/88_future_proof_enums_and_unions"
+    },
+    {
+      "id": "89_future_proof_enums_as_types_immutable",
+      "category": "config",
+      "description": "futureProofEnums: true and futureProofUnions: true combined with enumsAsTypes: true and immutableTypes: true.",
+      "fixture": "fixtures/89_future_proof_enums_as_types_immutable"
+    },
+    {
       "id": "90_stress_200_types",
       "category": "stress",
       "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",
@@ -524,6 +554,78 @@
       "category": "stress",
       "description": "500-file TypeScript/TSX/Vue SFC monorepo stress fixture (250 .vue + 250 .ts/.tsx) exercising parallel GraphQL document extraction.",
       "fixture": "fixtures/92_stress_500_vue_ts_files"
+    },
+    {
+      "id": "93_use_implementing_types",
+      "category": "interfaces",
+      "description": "useImplementingTypes: true substitutes interface field references with unions of implementing concrete object types across multi-level interface hierarchies.",
+      "fixture": "fixtures/93_use_implementing_types"
+    },
+    {
+      "id": "94_inline_fragment_types_combine",
+      "category": "fragments",
+      "description": "Standalone inlineFragmentTypes: \"combine\" intersects fragment spread references on polymorphic interfaces and unions.",
+      "fixture": "fixtures/94_inline_fragment_types_combine"
+    },
+    {
+      "id": "95_inline_fragment_types_mask",
+      "category": "fragments",
+      "description": "Standalone inlineFragmentTypes: \"mask\" emits $fragmentName and $fragmentRefs including conditional @include fragment spreads.",
+      "fixture": "fixtures/95_inline_fragment_types_mask"
+    },
+    {
+      "id": "96_merge_fragment_types_small_and_large",
+      "category": "fragments",
+      "description": "mergeFragmentTypes: true collapses identical field sets across both small unions (<=3 types) and 5-member interfaces (SHA-256 base64 compacted keys).",
+      "fixture": "fixtures/96_merge_fragment_types_small_and_large"
+    },
+    {
+      "id": "97_avoid_optionals_full_granular",
+      "category": "config",
+      "description": "Granular avoidOptionals ({ field, inputValue, object, defaultValue, variableValue }) with custom maybeValue, inputMaybeValue, and defaultScalarType.",
+      "fixture": "fixtures/97_avoid_optionals_full_granular"
+    },
+    {
+      "id": "98_naming_convention_granular_underscore",
+      "category": "naming",
+      "description": "Granular namingConvention object ({ typeNames, enumValues, transformUnderscore: false }) on snake_case schema types and enums.",
+      "fixture": "fixtures/98_naming_convention_granular_underscore"
+    },
+    {
+      "id": "99_naming_convention_transform_underscore_true",
+      "category": "naming",
+      "description": "Granular namingConvention with enumValues override and transformUnderscore: true applied to default typeNames.",
+      "fixture": "fixtures/99_naming_convention_transform_underscore_true"
+    },
+    {
+      "id": "100_schema_ast_basic_and_deprecated",
+      "category": "schema-ast",
+      "description": "@graphql-codegen/schema-ast printing merged SDL with descriptions, custom directives, @specifiedBy, @deprecated (default & custom), @oneOf, unions, and defaults.",
+      "fixture": "fixtures/100_schema_ast_basic_and_deprecated"
+    },
+    {
+      "id": "101_schema_ast_include_directives",
+      "category": "schema-ast",
+      "description": "@graphql-codegen/schema-ast with includeDirectives: true preserving custom repeatable directives and explicit schema definition block.",
+      "fixture": "fixtures/101_schema_ast_include_directives"
+    },
+    {
+      "id": "102_schema_ast_introspection_and_federation",
+      "category": "schema-ast",
+      "description": "@graphql-codegen/schema-ast with includeIntrospectionTypes: true and federation: true removing Federation v2 directives/_FieldSet while emitting introspection SDL.",
+      "fixture": "fixtures/102_schema_ast_introspection_and_federation"
+    },
+    {
+      "id": "103_enterprise_mega_schema_multiframework",
+      "category": "enterprise",
+      "description": "135-type enterprise GraphQL mega-schema (Relay Connection/Edge/PageInfo, multi-level interfaces, unions, recursive bool_exp/order_by/aggregate inputs, subscriptions, custom scalars & directives) with 28 operations and 10 shared fragments across .graphql, .ts, .tsx, and .vue SFC files.",
+      "fixture": "fixtures/103_enterprise_mega_schema_multiframework"
+    },
+    {
+      "id": "104_only_operation_types_and_pre_resolve_false",
+      "category": "config",
+      "description": "Combined production frontend config: onlyOperationTypes: true, preResolveTypes: false, dedupeFragments: true, nonOptionalTypename: true, skipTypeNameForRoot: true, arrayInputCoercion: false, defaultScalarType: \"unknown\".",
+      "fixture": "fixtures/104_only_operation_types_and_pre_resolve_false"
     }
   ]
 }

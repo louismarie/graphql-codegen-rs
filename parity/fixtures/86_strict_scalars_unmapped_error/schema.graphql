@@ -1,0 +1,7 @@
+scalar DateTime
+scalar UnmappedMoney
+
+type Query {
+  now: DateTime!
+  price: UnmappedMoney!
+}

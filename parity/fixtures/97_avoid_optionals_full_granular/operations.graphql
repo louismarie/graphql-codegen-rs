@@ -1,0 +1,7 @@
+query ListItems($filter: FilterInput, $limit: Int = 10, $cursor: String) {
+  items(filter: $filter, limit: $limit, cursor: $cursor) {
+    id
+    note
+    blob
+  }
+}

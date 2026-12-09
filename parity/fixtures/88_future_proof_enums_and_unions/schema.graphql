@@ -1,0 +1,21 @@
+enum OrderStatus {
+  PENDING
+  SHIPPED
+  DELIVERED
+}
+type CardPayment {
+  last4: String!
+}
+type BankPayment {
+  iban: String!
+}
+union PaymentMethod = CardPayment | BankPayment
+
+type Order {
+  id: ID!
+  status: OrderStatus!
+  payment: PaymentMethod!
+}
+type Query {
+  order(id: ID!, status: OrderStatus): Order
+}

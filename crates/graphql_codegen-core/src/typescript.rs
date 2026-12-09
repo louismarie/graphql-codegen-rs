@@ -252,6 +252,22 @@ impl TsCtx<'_> {
 
     /// `_getTypeForNode`.
     fn named_type(&self, name: &str, input: bool) -> String {
+        if self.cfg.use_implementing_types {
+            let implementing: Vec<String> = self
+                .schema
+                .types
+                .iter()
+                .filter_map(|t| match &t.def {
+                    TypeDef::Object(o) if o.interfaces.iter().any(|i| i == name) => {
+                        Some(convert_type_name(self.cfg, &t.name))
+                    }
+                    _ => None,
+                })
+                .collect();
+            if !implementing.is_empty() {
+                return implementing.join(" | ");
+            }
+        }
         if self.schema.is_scalar(name) {
             return format!(
                 "Scalars['{name}']['{}']",
@@ -259,7 +275,11 @@ impl TsCtx<'_> {
             );
         }
         if self.schema.is_enum(name) {
-            return convert_enum_type_name(self.cfg, name);
+            let ts = convert_enum_type_name(self.cfg, name);
+            if self.cfg.future_proof_enums && !self.cfg.enums_as_types {
+                return format!("{ts} | '%future added value'");
+            }
+            return ts;
         }
         convert_type_name(self.cfg, name)
     }
@@ -298,7 +318,7 @@ impl TsCtx<'_> {
                 if self.cfg.only_operation_types {
                     return String::new();
                 }
-                let possible = members
+                let mut possible_list: Vec<String> = members
                     .iter()
                     .map(|m| {
                         if self.schema.is_scalar(m) {
@@ -307,8 +327,18 @@ impl TsCtx<'_> {
                             convert_type_name(self.cfg, m)
                         }
                     })
-                    .collect::<Vec<_>>()
-                    .join(" | ");
+                    .collect();
+                if self.cfg.future_proof_unions {
+                    possible_list.push(
+                        if self.cfg.immutable_types {
+                            "{ readonly __typename?: \"%other\" }"
+                        } else {
+                            "{ __typename?: \"%other\" }"
+                        }
+                        .to_string(),
+                    );
+                }
+                let possible = possible_list.join(" | ");
                 Decl::new()
                     .export(!self.cfg.no_export)
                     .kind("type")
@@ -609,7 +639,7 @@ pub fn string_literal_enum_with_map(
     cfg: &CodegenConfig,
     mapped: Option<&BTreeMap<String, crate::config::EnumValueScalar>>,
 ) -> String {
-    let body = values
+    let mut lines: Vec<String> = values
         .iter()
         .map(|v| {
             let (raw_val, is_num) = mapped
@@ -623,8 +653,11 @@ pub fn string_literal_enum_with_map(
                 indent(&format!("| {quoted}"), 1)
             )
         })
-        .collect::<Vec<_>>()
-        .join("\n");
+        .collect();
+    if cfg.future_proof_enums {
+        lines.push(indent("| '%future added value'", 1));
+    }
+    let body = lines.join("\n");
     Decl::new()
         .export(!cfg.no_export)
         .kind("type")

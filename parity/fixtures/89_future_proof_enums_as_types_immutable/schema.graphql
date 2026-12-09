@@ -1,0 +1,21 @@
+enum Severity {
+  LOW
+  HIGH
+  CRITICAL
+}
+type EmailAlert {
+  recipient: String!
+}
+type WebhookAlert {
+  endpoint: String!
+}
+union AlertChannel = EmailAlert | WebhookAlert
+
+type Incident {
+  id: ID!
+  severity: Severity!
+  channel: AlertChannel!
+}
+type Query {
+  incidents(severity: Severity): [Incident!]!
+}

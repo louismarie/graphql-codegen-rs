@@ -1,0 +1,108 @@
+fragment PageInfoFields on PageInfo {
+  hasNextPage
+  hasPreviousPage
+  startCursor
+  endCursor
+}
+
+fragment AuditStamp on Auditable {
+  id
+  createdAt
+  updatedAt
+  createdById
+}
+
+fragment UserBadge on User {
+  id
+  email
+  fullName
+  role
+  avatarUrl
+}
+
+fragment OrganizationSummary on Organization {
+  id
+  slug
+  displayName
+  plan
+  seatLimit
+  activeSeats
+}
+
+fragment ProductSummary on Product {
+  id
+  sku
+  title
+  unitPrice
+  stockCount
+  category
+}
+
+fragment PaymentDetails on PaymentMethod {
+  __typename
+  ... on CardPayment {
+    brand
+    last4
+    expMonth
+    expYear
+  }
+  ... on BankTransferPayment {
+    bankName
+    referenceCode
+    settledAt
+  }
+  ... on CreditBalancePayment {
+    accountId
+    remainingBalance
+  }
+}
+
+fragment TimelineItemFields on TimelineEvent {
+  __typename
+  ... on CommentEvent {
+    id
+    body
+    createdAt
+    author {
+      ...UserBadge
+    }
+  }
+  ... on StatusTransitionEvent {
+    id
+    fromStatus
+    toStatus
+    createdAt
+    actor {
+      ...UserBadge
+    }
+  }
+  ... on SystemNoticeEvent {
+    id
+    code
+    severity
+    createdAt
+  }
+}
+
+fragment SearchHitFields on SearchResult {
+  __typename
+  ... on Organization {
+    ...OrganizationSummary
+    searchRank
+  }
+  ... on User {
+    ...UserBadge
+    searchRank
+  }
+  ... on Project {
+    id
+    code
+    name
+    status
+    searchRank
+  }
+  ... on Product {
+    ...ProductSummary
+    searchRank
+  }
+}

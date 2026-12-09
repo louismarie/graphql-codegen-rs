@@ -1,0 +1,11 @@
+query GetOrder($id: ID!, $status: OrderStatus) {
+  order(id: $id, status: $status) {
+    id
+    status
+    payment {
+      __typename
+      ... on CardPayment { last4 }
+      ... on BankPayment { iban }
+    }
+  }
+}

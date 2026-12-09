@@ -1,0 +1,3 @@
+query SearchItems($ids: [ID!]!, $tags: [Tag], $matrix: [[String!]], $filter: Filter) {
+  search(ids: $ids, optionalTags: $tags, matrix: $matrix, filter: $filter)
+}

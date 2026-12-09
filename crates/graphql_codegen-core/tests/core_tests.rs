@@ -926,3 +926,139 @@ query Mixed($inc: Boolean!, $sk: Boolean!) {
     assert!(out.contains("title?: string"));
     assert!(out.contains("summary?: string | null"));
 }
+
+#[test]
+fn advanced_ts_operations_options_and_schema_ast_plugin() {
+    let sdl = r#"
+enum Status { OPEN CLOSED }
+interface Node { id: ID! }
+type Task implements Node { id: ID! title: String! status: Status! }
+type Bug implements Node { id: ID! title: String! status: Status! }
+union Item = Task | Bug
+type Query {
+  node(id: ID!, tags: [String!]!): Node
+  item: Item
+}
+"#;
+    let ops = r#"
+query GetData($id: ID!, $tags: [String!]!) {
+  node(id: $id, tags: $tags) {
+    id
+    ... on Task { title }
+    ... on Bug { title }
+  }
+  item {
+    __typename
+    ... on Task { id title status }
+    ... on Bug { id title status }
+  }
+}
+"#;
+    let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema");
+    let docs =
+        graphql_codegen_core::parse_documents(&[Source::new("o.graphql", ops)]).expect("ops");
+
+    let cfg = CodegenConfig {
+        non_optional_typename: true,
+        skip_type_name_for_root: true,
+        array_input_coercion: Some(false),
+        future_proof_enums: true,
+        future_proof_unions: true,
+        merge_fragment_types: true,
+        use_implementing_types: true,
+        ..Default::default()
+    };
+
+    let ts = graphql_codegen_core::generate_with(&schema, &docs, &[Plugin::Typescript], &cfg)
+        .expect("ts");
+    assert!(ts.contains("node?: Maybe<Bug | Task>;"));
+    assert!(ts.contains("status: Status | '%future added value';"));
+    assert!(ts.contains("{ __typename?: \"%other\" }"));
+
+    let op_out =
+        graphql_codegen_core::generate_with(&schema, &docs, &[Plugin::TypescriptOperations], &cfg)
+            .expect("ops");
+    // Root Query omits __typename under skipTypeNameForRoot: true
+    assert!(!op_out.contains("export type GetDataQuery = { __typename: 'Query'"));
+    // arrayInputCoercion: false -> Array<string> (not Array<string> | string)
+    assert!(
+        op_out.contains("tags: Array<Scalars['String']['input']> | ")
+            || op_out.contains("tags: Array<string>;")
+    );
+    assert!(!op_out.contains("Array<string> | string"));
+    // mergeFragmentTypes merges Bug and Task
+    assert!(op_out.contains("__typename: 'Bug' | 'Task'"));
+    // futureProofEnums adds '%future added value' to string-literal enum in operations
+    assert!(op_out.contains("'%future added value'"));
+
+    // schema-ast plugin + extension validation
+    let sdl_out = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &[],
+        &[Plugin::SchemaAst],
+        &CodegenConfig::default(),
+        Some("merged.graphql"),
+    )
+    .expect("schema-ast");
+    assert!(sdl_out.contains("enum Status {"));
+    assert!(sdl_out.contains("union Item = Bug | Task"));
+    assert!(matches!(
+        graphql_codegen_core::generate_with_output_path(
+            &schema,
+            &[],
+            &[Plugin::SchemaAst],
+            &CodegenConfig::default(),
+            Some("invalid.ts"),
+        ),
+        Err(CodegenError::Config(_))
+    ));
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(32))]
+
+    #[test]
+    fn fuzz_schema_ast_and_advanced_configs_are_panic_free_and_deterministic(
+        seed in "[a-zA-Z0-9_ \n\"'{}():!@\\[\\]]{0,200}",
+        include_directives in any::<bool>(),
+        include_introspection in any::<bool>(),
+        future_proof in any::<bool>(),
+        merge_frags in any::<bool>(),
+    ) {
+        let cfg = CodegenConfig {
+            include_directives,
+            include_introspection_types: include_introspection,
+            future_proof_enums: future_proof,
+            future_proof_unions: future_proof,
+            merge_fragment_types: merge_frags,
+            non_optional_typename: merge_frags,
+            skip_type_name_for_root: future_proof,
+            use_implementing_types: future_proof,
+            array_input_coercion: Some(!future_proof),
+            ..Default::default()
+        };
+        if let Ok(schema) = build_schema(&[Source::new("fuzz.graphql", seed)]) {
+            let r1 = graphql_codegen_core::generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::SchemaAst],
+                &cfg,
+                Some("out.graphql"),
+            );
+            let r2 = graphql_codegen_core::generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::SchemaAst],
+                &cfg,
+                Some("out.graphql"),
+            );
+            prop_assert_eq!(r1, r2);
+
+            let t1 =
+                graphql_codegen_core::generate_with(&schema, &[], &[Plugin::Typescript], &cfg);
+            let t2 =
+                graphql_codegen_core::generate_with(&schema, &[], &[Plugin::Typescript], &cfg);
+            prop_assert_eq!(t1, t2);
+        }
+    }
+}

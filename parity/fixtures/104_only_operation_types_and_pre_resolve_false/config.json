@@ -1,0 +1,12 @@
+{
+  "onlyOperationTypes": true,
+  "preResolveTypes": false,
+  "dedupeFragments": true,
+  "nonOptionalTypename": true,
+  "skipTypeNameForRoot": true,
+  "arrayInputCoercion": false,
+  "defaultScalarType": "unknown",
+  "scalars": {
+    "DateTime": "string"
+  }
+}

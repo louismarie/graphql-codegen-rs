@@ -1,0 +1,6 @@
+{
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

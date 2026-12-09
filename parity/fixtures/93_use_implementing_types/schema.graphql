@@ -1,0 +1,26 @@
+interface Node {
+  id: ID!
+}
+interface NamedNode implements Node {
+  id: ID!
+  name: String!
+}
+type Author implements Node & NamedNode {
+  id: ID!
+  name: String!
+  bio: String
+}
+type Organization implements Node & NamedNode {
+  id: ID!
+  name: String!
+  domain: String!
+}
+type OrphanInterfaceFieldHolder {
+  node: Node!
+  named: NamedNode
+  nodes: [Node!]!
+}
+type Query {
+  holder: OrphanInterfaceFieldHolder
+  node(id: ID!): Node
+}

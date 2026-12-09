@@ -338,13 +338,12 @@ pub fn convert_name_with_opts(
     use_types_prefix: bool,
     use_types_suffix: bool,
 ) -> String {
+    let joined = format!("{prefix}{input}{suffix}");
     let mut out = String::new();
     if use_types_prefix {
         out.push_str(&cfg.types_prefix);
     }
-    out.push_str(prefix);
-    out.push_str(&apply_naming_convention(cfg, input, false, None));
-    out.push_str(suffix);
+    out.push_str(&apply_naming_convention(cfg, &joined, false, None));
     if use_types_suffix {
         out.push_str(&cfg.types_suffix);
     }

@@ -1,0 +1,20 @@
+schema {
+  query: Query
+}
+
+directive @cacheControl(maxAge: Int!, scope: String = "PUBLIC") on FIELD_DEFINITION | OBJECT
+
+directive @tag(name: String!) repeatable on FIELD_DEFINITION | OBJECT
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+type Product @cacheControl(maxAge: 60) @tag(name: "catalog") @tag(name: "public") {
+  id: ID!
+  legacyCode: String @deprecated(reason: "Use sku")
+  sku: String! @tag(name: "indexed")
+  updatedAt: DateTime!
+}
+
+type Query {
+  product(id: ID!): Product @cacheControl(maxAge: 30, scope: "PRIVATE")
+}

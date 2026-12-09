@@ -1,0 +1,6 @@
+query get_order_items($state: order_state) {
+  order_items(state: $state) {
+    id
+    state
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "namingConvention": {
+    "enumValues": "change-case-all#constantCase",
+    "transformUnderscore": true
+  }
+}

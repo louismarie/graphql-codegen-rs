@@ -513,9 +513,28 @@ pub struct CodegenConfig {
     /// `typescript`: omit `__typename` from object types.
     #[serde(default)]
     pub skip_typename: bool,
+    /// `typescript-operations`: omit `__typename` from root types (Query, Mutation, Subscription)
+    /// unless explicitly queried.
+    #[serde(default)]
+    pub skip_type_name_for_root: bool,
     /// Make `__typename` non-optional (object types and operation results).
     #[serde(default)]
     pub non_optional_typename: bool,
+    /// `typescript-operations`: coerce single-item input variables into arrays (`Array<T> | T`, default: `true`).
+    #[serde(default)]
+    pub array_input_coercion: Option<bool>,
+    /// Append `'%future added value'` to enums for forward compatibility with new server enum values.
+    #[serde(default)]
+    pub future_proof_enums: bool,
+    /// Append `{ __typename?: "%other" }` to union types for forward compatibility with new union members.
+    #[serde(default)]
+    pub future_proof_unions: bool,
+    /// `typescript-operations`: collapse fragment/inline-fragment union branches with identical field sets.
+    #[serde(default)]
+    pub merge_fragment_types: bool,
+    /// `typescript`: replace interface references with a union of implementing concrete object types.
+    #[serde(default)]
+    pub use_implementing_types: bool,
     /// Avoid `?` optional property modifiers (boolean or granular object).
     #[serde(default)]
     pub avoid_optionals: AvoidOptionals,
@@ -727,9 +746,28 @@ pub struct CodegenConfig {
     /// Module format for JS output in `fragment-matcher` (`"es2015"` or `"commonjs"`, default: `"es2015"`).
     #[serde(default)]
     pub module: Option<String>,
+    // -------------------------------------------------------------------------
+    // `schema-ast` plugin options
+    // -------------------------------------------------------------------------
+    /// `schema-ast`: print schema using AST printer including custom directives (default: `false`).
+    #[serde(default)]
+    pub include_directives: bool,
+    /// `schema-ast`: include introspection types (`__Schema`, `__Type`, ...) in printed SDL (default: `false`).
+    #[serde(default)]
+    pub include_introspection_types: bool,
+    /// `schema-ast`: sort the schema lexicographically (default: `false` in plugin runtime).
+    #[serde(default)]
+    pub sort: Option<bool>,
+    /// `schema-ast`: strip all descriptions from the printed schema (default: `false`).
+    #[serde(default)]
+    pub disable_descriptions: bool,
 }
 
 impl CodegenConfig {
+    pub fn array_input_coercion_enabled(&self) -> bool {
+        self.array_input_coercion.unwrap_or(true)
+    }
+
     pub fn enum_prefix_enabled(&self) -> bool {
         self.enum_prefix.unwrap_or(true)
     }

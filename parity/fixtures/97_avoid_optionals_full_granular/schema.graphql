@@ -1,0 +1,15 @@
+scalar CustomBlob
+
+input FilterInput {
+  query: String
+  limit: Int = 25
+  requiredTag: String!
+}
+type Item {
+  id: ID!
+  note: String
+  blob: CustomBlob
+}
+type Query {
+  items(filter: FilterInput, limit: Int = 10, cursor: String): [Item!]!
+}

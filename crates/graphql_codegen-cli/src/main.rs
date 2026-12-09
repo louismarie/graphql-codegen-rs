@@ -7,16 +7,16 @@ mod yaml;
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, fetch_introspection_json, generate_client_preset, generate_near_operation_files,
-    generate_with_output_path, is_http_url, parse_documents_with_warnings, write_if_changed,
-    AddPluginConfig, AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode,
-    NamingConvention, NearOperationFileConfig, Plugin, ScalarMapping, Source, WriteOutcome,
-    WriteStats,
+    generate_with_output_path, is_http_url, parse_documents_with_warnings, validate,
+    write_if_changed, AddPluginConfig, AvoidOptionals, ClientPresetConfig, CodegenConfig,
+    DocumentMode, NamingConvention, NearOperationFileConfig, Plugin, ScalarMapping, Source,
+    WriteOutcome, WriteStats,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::path::{Component, Path, PathBuf};
+use std::process::{Command as ProcessCommand, ExitCode};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
@@ -66,7 +66,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-resolvers`, `fragment-matcher`, `typescript-vue-apollo`, `typescript-react-apollo`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -106,6 +106,30 @@ struct GenerateArgs {
     /// Make `__typename` non-optional on object and operation result types
     #[arg(long)]
     non_optional_typename: bool,
+
+    /// Omit `__typename` on root Query/Mutation/Subscription operation types unless explicitly selected
+    #[arg(long)]
+    skip_type_name_for_root: bool,
+
+    /// Disable array input coercion (`Array<T>` instead of `Array<T> | T`) for operation variables
+    #[arg(long)]
+    no_array_input_coercion: bool,
+
+    /// Append `'%future added value'` to enums for forward compatibility
+    #[arg(long)]
+    future_proof_enums: bool,
+
+    /// Append `{ __typename?: "%other" }` to unions for forward compatibility
+    #[arg(long)]
+    future_proof_unions: bool,
+
+    /// Collapse union/interface selection branches with identical field sets
+    #[arg(long)]
+    merge_fragment_types: bool,
+
+    /// Replace interface references with a union of implementing concrete types
+    #[arg(long)]
+    use_implementing_types: bool,
 
     /// Avoid `?` optional property modifiers on fields, inputs, and variables
     #[arg(long)]
@@ -159,6 +183,26 @@ struct GenerateArgs {
     #[arg(long)]
     check: bool,
 
+    /// Suppress all non-error status output (only print errors)
+    #[arg(long)]
+    errors_only: bool,
+
+    /// Suppress all CLI output (exit code still reflects success/failure)
+    #[arg(long)]
+    silent: bool,
+
+    /// Print per-phase timing breakdown (load schema, scan documents, validate, generate, write)
+    #[arg(long)]
+    profile: bool,
+
+    /// Disable execution of `hooks.afterOneFileWrite` and `hooks.afterAllFileWrite` (safe for untrusted repos)
+    #[arg(long)]
+    no_hooks: bool,
+
+    /// Allow config output paths and glob patterns outside the project root directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
     /// Skip overwriting output files whose SHA-256 content hash is unchanged (reports written vs unchanged)
     #[arg(long)]
     cache: bool,
@@ -188,6 +232,12 @@ enum TargetKind {
     NearOperationFile(NearOperationFileConfig),
 }
 
+#[derive(Debug, Clone, Default)]
+struct HooksConfig {
+    after_one_file_write: Vec<String>,
+    after_all_file_write: Vec<String>,
+}
+
 #[derive(Debug)]
 struct OutputTarget {
     output_path: PathBuf,
@@ -195,6 +245,289 @@ struct OutputTarget {
     document_patterns: Vec<String>,
     kind: TargetKind,
     config: CodegenConfig,
+    overwrite: bool,
+    hooks: HooksConfig,
+}
+
+#[derive(Debug, Default)]
+struct ResolvedRun {
+    base_dir: PathBuf,
+    confine_to_root: bool,
+    targets: Vec<OutputTarget>,
+    global_hooks: HooksConfig,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct ProfileTimings {
+    load_schema: Duration,
+    scan_documents: Duration,
+    validate: Duration,
+    generate: Duration,
+    write: Duration,
+    hooks: Duration,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct LogConfig {
+    silent: bool,
+    errors_only: bool,
+}
+
+impl LogConfig {
+    fn from_args(args: &GenerateArgs) -> Self {
+        Self {
+            silent: args.silent,
+            errors_only: args.errors_only,
+        }
+    }
+
+    fn info(&self, msg: &str) {
+        if !self.silent && !self.errors_only {
+            eprintln!("{msg}");
+        }
+    }
+
+    fn warn(&self, msg: &str) {
+        if !self.silent && !self.errors_only {
+            eprintln!("{msg}");
+        }
+    }
+}
+
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => out.push(p.as_os_str()),
+            Component::RootDir => out.push(comp.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push(comp.as_os_str());
+                }
+            }
+            Component::Normal(s) => out.push(s),
+        }
+    }
+    out
+}
+
+fn canonicalize_with_nonexistent_tail(path: &Path) -> Result<PathBuf, String> {
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map_err(|e| format!("failed to resolve current directory: {e}"))?
+            .join(path)
+    };
+    let lex = normalize_lexical(&abs);
+    let mut existing = lex.clone();
+    let mut tail: Vec<std::ffi::OsString> = Vec::new();
+    while !existing.exists() {
+        let Some(name) = existing.file_name() else {
+            break;
+        };
+        tail.push(name.to_os_string());
+        if !existing.pop() {
+            break;
+        }
+    }
+    let mut resolved = if existing.exists() {
+        fs::canonicalize(&existing)
+            .map_err(|e| format!("failed to canonicalize {}: {e}", existing.display()))?
+    } else {
+        existing
+    };
+    for part in tail.into_iter().rev() {
+        resolved.push(part);
+    }
+    Ok(resolved)
+}
+
+fn ensure_within_root(
+    root: &Path,
+    candidate: &Path,
+    kind: &str,
+    allow_unsafe: bool,
+) -> Result<(), String> {
+    if allow_unsafe {
+        return Ok(());
+    }
+    let canon_root = canonicalize_with_nonexistent_tail(root)?;
+    let canon_candidate = canonicalize_with_nonexistent_tail(candidate)?;
+    if !canon_candidate.starts_with(&canon_root) {
+        return Err(format!(
+            "path confinement error: {kind} \"{}\" resolves outside project root \"{}\" (pass `--allow-unsafe-paths` to override)",
+            candidate.display(),
+            canon_root.display()
+        ));
+    }
+    Ok(())
+}
+
+fn check_pattern_confinement(
+    root: &Path,
+    pattern: &str,
+    kind: &str,
+    allow_unsafe: bool,
+) -> Result<(), String> {
+    if allow_unsafe {
+        return Ok(());
+    }
+    let raw = pattern.strip_prefix('!').unwrap_or(pattern);
+    let normalized = raw.replace('\\', "/");
+    let p = Path::new(&normalized);
+    // Reject absolute patterns or patterns whose static prefix escapes root via `..`.
+    let mut prefix = if p.is_absolute() {
+        PathBuf::from("/")
+    } else {
+        root.to_path_buf()
+    };
+    for comp in p.components() {
+        match comp {
+            Component::RootDir | Component::CurDir => {}
+            Component::Prefix(pr) => prefix.push(pr.as_os_str()),
+            Component::ParentDir => prefix.push(".."),
+            Component::Normal(s) => {
+                let s_str = s.to_string_lossy();
+                if s_str.contains('*') || s_str.contains('?') {
+                    break;
+                }
+                prefix.push(s);
+            }
+        }
+    }
+    ensure_within_root(root, &prefix, kind, false)
+}
+
+fn parse_hooks_value(val: &Value) -> Result<HooksConfig, String> {
+    let obj = val
+        .as_object()
+        .ok_or_else(|| "config `hooks` must be an object".to_string())?;
+    let mut out = HooksConfig::default();
+    if let Some(v) = obj.get("afterOneFileWrite") {
+        out.after_one_file_write = value_to_string_list(v, "hooks.afterOneFileWrite")?;
+    }
+    if let Some(v) = obj.get("afterAllFileWrite") {
+        out.after_all_file_write = value_to_string_list(v, "hooks.afterAllFileWrite")?;
+    }
+    Ok(out)
+}
+
+/// Splits a hook command string into `(program, args)` honoring single and double quotes
+/// without invoking a shell (prevents shell injection via generated file paths).
+fn split_hook_command(cmd: &str) -> Result<(String, Vec<String>), String> {
+    let mut tokens: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    let mut has_token = false;
+
+    for ch in cmd.chars() {
+        if escaped {
+            current.push(ch);
+            escaped = false;
+            has_token = true;
+            continue;
+        }
+        match ch {
+            '\\' if !in_single => {
+                escaped = true;
+                has_token = true;
+            }
+            '\'' if !in_double => {
+                in_single = !in_single;
+                has_token = true;
+            }
+            '"' if !in_single => {
+                in_double = !in_double;
+                has_token = true;
+            }
+            c if c.is_whitespace() && !in_single && !in_double => {
+                if has_token {
+                    tokens.push(std::mem::take(&mut current));
+                    has_token = false;
+                }
+            }
+            c => {
+                current.push(c);
+                has_token = true;
+            }
+        }
+    }
+    if in_single || in_double {
+        return Err(format!("unterminated quote in hook command: \"{cmd}\""));
+    }
+    if has_token {
+        tokens.push(current);
+    }
+    let Some((prog, rest)) = tokens.split_first() else {
+        return Err("hook command must not be empty".to_string());
+    };
+    Ok((prog.clone(), rest.to_vec()))
+}
+
+fn execute_hook_command(
+    base_dir: &Path,
+    cmd: &str,
+    file_paths: &[PathBuf],
+    log: LogConfig,
+) -> Result<(), String> {
+    let (program, cmd_args) = split_hook_command(cmd)?;
+    log.info(&format!(
+        "Running hook `{cmd}` on {} file(s)...",
+        file_paths.len()
+    ));
+    let output = ProcessCommand::new(&program)
+        .args(&cmd_args)
+        .args(file_paths)
+        .current_dir(base_dir)
+        .output()
+        .map_err(|e| format!("failed to execute hook `{cmd}`: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let detail = stderr.trim();
+        return Err(format!(
+            "hook `{cmd}` exited with status {}{}",
+            output.status,
+            if detail.is_empty() {
+                String::new()
+            } else {
+                format!(": {detail}")
+            }
+        ));
+    }
+    Ok(())
+}
+
+fn drift_summary(path: &Path, existing: &str, rendered: &str) -> String {
+    let exp_norm = existing.replace("\r\n", "\n");
+    let act_norm = rendered.replace("\r\n", "\n");
+    let exp_lines: Vec<&str> = exp_norm.lines().collect();
+    let act_lines: Vec<&str> = act_norm.lines().collect();
+    let max_len = exp_lines.len().max(act_lines.len());
+    for i in 0..max_len {
+        let e = exp_lines.get(i).copied();
+        let a = act_lines.get(i).copied();
+        if e != a {
+            return format!(
+                "{} (out of date: disk {} bytes vs generated {} bytes; first diff at line {}: disk={:?}, generated={:?})",
+                path.display(),
+                existing.len(),
+                rendered.len(),
+                i + 1,
+                e.unwrap_or("<EOF>"),
+                a.unwrap_or("<EOF>"),
+            );
+        }
+    }
+    format!(
+        "{} (out of date: disk {} bytes vs generated {} bytes; trailing newline differs)",
+        path.display(),
+        existing.len(),
+        rendered.len(),
+    )
 }
 
 fn parse_header_arg(raw: &str) -> Result<(String, String), String> {
@@ -329,6 +662,24 @@ fn apply_cli_overrides(cfg: &mut CodegenConfig, args: &GenerateArgs) -> Result<(
     }
     if args.non_optional_typename {
         cfg.non_optional_typename = true;
+    }
+    if args.skip_type_name_for_root {
+        cfg.skip_type_name_for_root = true;
+    }
+    if args.no_array_input_coercion {
+        cfg.array_input_coercion = Some(false);
+    }
+    if args.future_proof_enums {
+        cfg.future_proof_enums = true;
+    }
+    if args.future_proof_unions {
+        cfg.future_proof_unions = true;
+    }
+    if args.merge_fragment_types {
+        cfg.merge_fragment_types = true;
+    }
+    if args.use_implementing_types {
+        cfg.use_implementing_types = true;
     }
     if args.avoid_optionals {
         cfg.avoid_optionals = AvoidOptionals::Bool(true);
@@ -537,7 +888,7 @@ fn load_targets_from_config(
     config_path: &Path,
     args: &GenerateArgs,
     cli_headers: &[(String, String)],
-) -> Result<(PathBuf, Vec<OutputTarget>), String> {
+) -> Result<ResolvedRun, String> {
     let raw = fs::read_to_string(config_path)
         .map_err(|e| format!("failed to read config {}: {e}", config_path.display()))?;
     let root = if ts_config::is_ts_or_js_config(config_path) {
@@ -558,6 +909,17 @@ fn load_targets_from_config(
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."))
         .to_path_buf();
+
+    let global_overwrite = match obj.get("overwrite") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("config `overwrite` must be a boolean".to_string()),
+    };
+
+    let global_hooks = match obj.get("hooks") {
+        None | Some(Value::Null) => HooksConfig::default(),
+        Some(v) => parse_hooks_value(v)?,
+    };
 
     let global_schema = if !args.schema.is_empty() {
         schema_entries_from_cli(&args.schema, cli_headers)
@@ -602,6 +964,21 @@ fn load_targets_from_config(
         if let Some(tc) = spec_obj.get("config") {
             target_cfg = merge_config_value(&target_cfg, tc)?;
         }
+
+        let target_overwrite = match spec_obj.get("overwrite") {
+            None | Some(Value::Null) => global_overwrite,
+            Some(Value::Bool(b)) => *b,
+            Some(_) => {
+                return Err(format!(
+                    "generates target `{out_key}` `overwrite` must be a boolean"
+                ));
+            }
+        };
+
+        let target_hooks = match spec_obj.get("hooks") {
+            None | Some(Value::Null) => HooksConfig::default(),
+            Some(v) => parse_hooks_value(v)?,
+        };
 
         let mut kind = if let Some(preset_val) = spec_obj.get("preset") {
             let preset_name = preset_val
@@ -655,6 +1032,14 @@ fn load_targets_from_config(
         } else {
             base_dir.join(out_key)
         };
+        if out_path != Path::new("-") {
+            ensure_within_root(
+                &base_dir,
+                &out_path,
+                &format!("output path `{out_key}`"),
+                args.allow_unsafe_paths,
+            )?;
+        }
 
         targets.push(OutputTarget {
             output_path: out_path,
@@ -662,6 +1047,8 @@ fn load_targets_from_config(
             document_patterns,
             kind,
             config: target_cfg,
+            overwrite: target_overwrite,
+            hooks: target_hooks,
         });
     }
 
@@ -669,10 +1056,20 @@ fn load_targets_from_config(
         return Err("config `generates` has no output targets".to_string());
     }
 
-    Ok((base_dir, targets))
+    Ok(ResolvedRun {
+        base_dir,
+        confine_to_root: true,
+        targets,
+        global_hooks,
+    })
 }
 
-fn load_schema_sources(base_dir: &Path, entries: &[SchemaEntry]) -> Result<Vec<Source>, String> {
+fn load_schema_sources(
+    base_dir: &Path,
+    entries: &[SchemaEntry],
+    confine: bool,
+    allow_unsafe: bool,
+) -> Result<Vec<Source>, String> {
     let mut sources = Vec::new();
     let mut file_patterns = Vec::new();
     for entry in entries {
@@ -680,7 +1077,13 @@ fn load_schema_sources(base_dir: &Path, entries: &[SchemaEntry]) -> Result<Vec<S
             SchemaEntry::Pattern(pat) => file_patterns.push(pat.clone()),
             SchemaEntry::Http { url, headers } => {
                 if !file_patterns.is_empty() {
-                    sources.extend(load_sources(base_dir, &file_patterns)?);
+                    sources.extend(load_sources(
+                        base_dir,
+                        &file_patterns,
+                        confine,
+                        allow_unsafe,
+                        "schema pattern",
+                    )?);
                     file_patterns.clear();
                 }
                 let json = fetch_introspection_json(url, headers).map_err(|e| e.to_string())?;
@@ -689,18 +1092,38 @@ fn load_schema_sources(base_dir: &Path, entries: &[SchemaEntry]) -> Result<Vec<S
         }
     }
     if !file_patterns.is_empty() {
-        sources.extend(load_sources(base_dir, &file_patterns)?);
+        sources.extend(load_sources(
+            base_dir,
+            &file_patterns,
+            confine,
+            allow_unsafe,
+            "schema pattern",
+        )?);
     }
     Ok(sources)
 }
 
-fn load_sources(base_dir: &Path, patterns: &[String]) -> Result<Vec<Source>, String> {
+fn load_sources(
+    base_dir: &Path,
+    patterns: &[String],
+    confine: bool,
+    allow_unsafe: bool,
+    kind: &str,
+) -> Result<Vec<Source>, String> {
     if patterns.is_empty() {
         return Ok(Vec::new());
+    }
+    if confine {
+        for pat in patterns {
+            check_pattern_confinement(base_dir, pat, kind, allow_unsafe)?;
+        }
     }
     let paths = glob::expand_patterns(base_dir, patterns)?;
     let mut sources = Vec::with_capacity(paths.len());
     for p in paths {
+        if confine {
+            ensure_within_root(base_dir, &p, kind, allow_unsafe)?;
+        }
         let body =
             fs::read_to_string(&p).map_err(|e| format!("failed to read {}: {e}", p.display()))?;
         let name = p.to_string_lossy().to_string();
@@ -709,21 +1132,39 @@ fn load_sources(base_dir: &Path, patterns: &[String]) -> Result<Vec<Source>, Str
     Ok(sources)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn write_or_check_file(
+    base_dir: &Path,
     path: &Path,
     rendered: &str,
     check: bool,
     cache: bool,
+    overwrite: bool,
+    confine: bool,
+    allow_unsafe: bool,
+    log: LogConfig,
     stats: &mut WriteStats,
     drift_files: &mut Vec<String>,
+    written_files: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
+    if confine {
+        ensure_within_root(base_dir, path, "output file", allow_unsafe)?;
+    }
+    if !overwrite && path.exists() {
+        if check {
+            log.info(&format!("OK (overwrite: false, kept): {}", path.display()));
+        } else {
+            log.info(&format!("Skipped (overwrite: false): {}", path.display()));
+        }
+        return Ok(());
+    }
     if check {
         match fs::read_to_string(path) {
             Ok(existing) if existing.replace("\r\n", "\n") == rendered.replace("\r\n", "\n") => {
-                eprintln!("OK (up-to-date): {}", path.display());
+                log.info(&format!("OK (up-to-date): {}", path.display()));
             }
-            Ok(_) => {
-                drift_files.push(format!("{} (out of date)", path.display()));
+            Ok(existing) => {
+                drift_files.push(drift_summary(path, &existing, rendered));
             }
             Err(_) => {
                 drift_files.push(format!("{} (missing)", path.display()));
@@ -735,26 +1176,30 @@ fn write_or_check_file(
         stats.record(&outcome);
         match outcome {
             WriteOutcome::Written { bytes, sha256 } => {
+                written_files.push(path.to_path_buf());
                 if cache {
                     let short = &sha256[..12.min(sha256.len())];
-                    eprintln!("Written {} ({bytes} bytes, sha256:{short})", path.display());
+                    log.info(&format!(
+                        "Written {} ({bytes} bytes, sha256:{short})",
+                        path.display()
+                    ));
                 } else {
-                    eprintln!("Generated {} ({bytes} bytes)", path.display());
+                    log.info(&format!("Generated {} ({bytes} bytes)", path.display()));
                 }
             }
             WriteOutcome::Unchanged { bytes, sha256 } => {
                 let short = &sha256[..12.min(sha256.len())];
-                eprintln!(
+                log.info(&format!(
                     "Unchanged {} ({bytes} bytes, sha256:{short})",
                     path.display()
-                );
+                ));
             }
         }
     }
     Ok(())
 }
 
-fn resolve_targets(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>), String> {
+fn resolve_targets(args: &GenerateArgs) -> Result<ResolvedRun, String> {
     let cli_headers: Vec<(String, String)> = args
         .headers
         .iter()
@@ -798,38 +1243,80 @@ fn resolve_targets(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>), 
 
         let output_path = args.output.clone().unwrap_or_else(|| PathBuf::from("-"));
 
-        Ok((
-            PathBuf::from("."),
-            vec![OutputTarget {
+        Ok(ResolvedRun {
+            base_dir: PathBuf::from("."),
+            confine_to_root: false,
+            targets: vec![OutputTarget {
                 output_path,
                 schema_entries: schema_entries_from_cli(&args.schema, &cli_headers),
                 document_patterns: args.documents.clone(),
                 kind,
                 config: cfg,
+                overwrite: true,
+                hooks: HooksConfig::default(),
             }],
-        ))
+            global_hooks: HooksConfig::default(),
+        })
     }
 }
 
 fn run_generate_once(
     args: &GenerateArgs,
 ) -> Result<(PathBuf, Vec<OutputTarget>, WriteStats), String> {
-    let (base_dir, targets) = resolve_targets(args)?;
+    let total_start = Instant::now();
+    let log = LogConfig::from_args(args);
+    let resolved = resolve_targets(args)?;
+    let base_dir = resolved.base_dir;
+    let confine = resolved.confine_to_root;
+    let targets = resolved.targets;
+    let global_hooks = resolved.global_hooks;
+
     let mut drift_files: Vec<String> = Vec::new();
     let mut stats = WriteStats::default();
+    let mut all_written_files: Vec<PathBuf> = Vec::new();
+    let mut timings = ProfileTimings::default();
 
     for target in &targets {
-        let schema_sources = load_schema_sources(&base_dir, &target.schema_entries)?;
-        let doc_sources = load_sources(&base_dir, &target.document_patterns)?;
+        let mut target_written_files: Vec<PathBuf> = Vec::new();
+
+        let t_schema = Instant::now();
+        let schema_sources = load_schema_sources(
+            &base_dir,
+            &target.schema_entries,
+            confine,
+            args.allow_unsafe_paths,
+        )?;
         let schema = build_schema(&schema_sources).map_err(|e| e.to_string())?;
+        timings.load_schema += t_schema.elapsed();
+
+        let t_docs = Instant::now();
+        let doc_sources = load_sources(
+            &base_dir,
+            &target.document_patterns,
+            confine,
+            args.allow_unsafe_paths,
+            "documents pattern",
+        )?;
 
         match &target.kind {
             TargetKind::Plugins(plugins) => {
                 let (documents, warnings) =
                     parse_documents_with_warnings(&doc_sources).map_err(|e| e.to_string())?;
+                timings.scan_documents += t_docs.elapsed();
                 for w in &warnings {
-                    eprintln!("warning: {}:{}: {}", w.source_name, w.line, w.message);
+                    log.warn(&format!(
+                        "warning: {}:{}: {}",
+                        w.source_name, w.line, w.message
+                    ));
                 }
+
+                let t_val = Instant::now();
+                if !documents.is_empty() {
+                    validate::validate_documents(&schema, &documents).map_err(|e| e.to_string())?;
+                }
+                timings.validate += t_val.elapsed();
+
+                let t_gen = Instant::now();
                 let out_path_str = if target.output_path == Path::new("-") {
                     None
                 } else {
@@ -843,7 +1330,9 @@ fn run_generate_once(
                     out_path_str,
                 )
                 .map_err(|e| e.to_string())?;
+                timings.generate += t_gen.elapsed();
 
+                let t_write = Instant::now();
                 if target.output_path == Path::new("-") {
                     if args.check {
                         return Err(
@@ -851,39 +1340,63 @@ fn run_generate_once(
                         );
                     }
                     print!("{rendered}");
+                    timings.write += t_write.elapsed();
                     continue;
                 }
                 write_or_check_file(
+                    &base_dir,
                     &target.output_path,
                     &rendered,
                     args.check,
                     args.cache,
+                    target.overwrite,
+                    confine,
+                    args.allow_unsafe_paths,
+                    log,
                     &mut stats,
                     &mut drift_files,
+                    &mut target_written_files,
                 )?;
+                timings.write += t_write.elapsed();
             }
             TargetKind::ClientPreset(preset_cfg) => {
+                timings.scan_documents += t_docs.elapsed();
                 if target.output_path == Path::new("-") {
                     return Err("`client` preset requires a directory `--output` path".to_string());
                 }
+                let t_gen = Instant::now();
                 let out = generate_client_preset(&schema, &doc_sources, &target.config, preset_cfg)
                     .map_err(|e| e.to_string())?;
+                timings.generate += t_gen.elapsed();
                 for w in &out.warnings {
-                    eprintln!("warning: {}:{}: {}", w.source_name, w.line, w.message);
+                    log.warn(&format!(
+                        "warning: {}:{}: {}",
+                        w.source_name, w.line, w.message
+                    ));
                 }
+                let t_write = Instant::now();
                 for (rel_name, content) in &out.files {
                     let full_path = target.output_path.join(rel_name);
                     write_or_check_file(
+                        &base_dir,
                         &full_path,
                         content,
                         args.check,
                         args.cache,
+                        target.overwrite,
+                        confine,
+                        args.allow_unsafe_paths,
+                        log,
                         &mut stats,
                         &mut drift_files,
+                        &mut target_written_files,
                     )?;
                 }
+                timings.write += t_write.elapsed();
             }
             TargetKind::NearOperationFile(preset_cfg) => {
+                timings.scan_documents += t_docs.elapsed();
+                let t_gen = Instant::now();
                 let base_out_str = target.output_path.to_string_lossy().to_string();
                 let out = generate_near_operation_files(
                     &schema,
@@ -893,21 +1406,59 @@ fn run_generate_once(
                     preset_cfg,
                 )
                 .map_err(|e| e.to_string())?;
+                timings.generate += t_gen.elapsed();
                 for w in &out.warnings {
-                    eprintln!("warning: {}:{}: {}", w.source_name, w.line, w.message);
+                    log.warn(&format!(
+                        "warning: {}:{}: {}",
+                        w.source_name, w.line, w.message
+                    ));
                 }
+                let t_write = Instant::now();
                 for (out_path, content) in &out.files {
                     write_or_check_file(
+                        &base_dir,
                         Path::new(out_path),
                         content,
                         args.check,
                         args.cache,
+                        target.overwrite,
+                        confine,
+                        args.allow_unsafe_paths,
+                        log,
                         &mut stats,
                         &mut drift_files,
+                        &mut target_written_files,
                     )?;
                 }
+                timings.write += t_write.elapsed();
             }
         }
+
+        if !args.check && !args.no_hooks && !target_written_files.is_empty() {
+            let t_hooks = Instant::now();
+            for written_file in &target_written_files {
+                for cmd in global_hooks
+                    .after_one_file_write
+                    .iter()
+                    .chain(target.hooks.after_one_file_write.iter())
+                {
+                    execute_hook_command(&base_dir, cmd, std::slice::from_ref(written_file), log)?;
+                }
+            }
+            for cmd in &target.hooks.after_all_file_write {
+                execute_hook_command(&base_dir, cmd, &target_written_files, log)?;
+            }
+            timings.hooks += t_hooks.elapsed();
+        }
+        all_written_files.extend(target_written_files);
+    }
+
+    if !args.check && !args.no_hooks && !all_written_files.is_empty() {
+        let t_hooks = Instant::now();
+        for cmd in &global_hooks.after_all_file_write {
+            execute_hook_command(&base_dir, cmd, &all_written_files, log)?;
+        }
+        timings.hooks += t_hooks.elapsed();
     }
 
     if !drift_files.is_empty() {
@@ -917,9 +1468,22 @@ fn run_generate_once(
         ));
     }
     if args.cache && !args.check {
-        eprintln!(
+        log.info(&format!(
             "Cache summary: {} written, {} unchanged",
             stats.written, stats.unchanged
+        ));
+    }
+    if args.profile && !args.silent {
+        let total = total_start.elapsed();
+        eprintln!(
+            "Profile breakdown: load_schema={:.2}ms scan_documents={:.2}ms validate={:.2}ms generate={:.2}ms write={:.2}ms hooks={:.2}ms total={:.2}ms",
+            timings.load_schema.as_secs_f64() * 1000.0,
+            timings.scan_documents.as_secs_f64() * 1000.0,
+            timings.validate.as_secs_f64() * 1000.0,
+            timings.generate.as_secs_f64() * 1000.0,
+            timings.write.as_secs_f64() * 1000.0,
+            timings.hooks.as_secs_f64() * 1000.0,
+            total.as_secs_f64() * 1000.0,
         );
     }
     Ok((base_dir, targets, stats))
@@ -995,8 +1559,11 @@ fn run_watch(args: &GenerateArgs) -> Result<(), String> {
             (base_dir, targets)
         }
         Err(err) => {
-            eprintln!("[watch] Initial generation error: {err}");
-            resolve_targets(args)?
+            if !args.silent {
+                eprintln!("[watch] Initial generation error: {err}");
+            }
+            let resolved = resolve_targets(args)?;
+            (resolved.base_dir, resolved.targets)
         }
     };
 
@@ -1064,15 +1631,17 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, --cache)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
     }
 
-    let result = match &cli.command {
-        Some(Command::Generate(args)) => run_generate(args),
-        None if has_direct_generate_args(&cli.direct) => run_generate(&cli.direct),
+    let (silent, result) = match &cli.command {
+        Some(Command::Generate(args)) => (args.silent, run_generate(args)),
+        None if has_direct_generate_args(&cli.direct) => {
+            (cli.direct.silent, run_generate(&cli.direct))
+        }
         None => {
             println!(
                 "graphql-codegen-rs {} — run `graphql-codegen-rs generate --schema schema.graphql --output types.ts` or `graphql-codegen-rs --config codegen.yml`.",
@@ -1085,7 +1654,9 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("error: {err}");
+            if !silent {
+                eprintln!("error: {err}");
+            }
             ExitCode::FAILURE
         }
     }
@@ -1551,6 +2122,236 @@ export default {
             let act = fs::read_to_string(dir.join(out_name)).expect("read actual");
             assert_eq!(act, exp, "mismatch in {out_name}");
         }
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_overwrite_false_preserves_existing_file_and_writes_missing_file() {
+        let dir = temp_dir("overwrite_false");
+        fs::write(dir.join("schema.graphql"), "type Query { ok: Boolean! }\n")
+            .expect("write schema");
+        fs::create_dir_all(dir.join("out")).expect("create out");
+        let existing_path = dir.join("out/existing.ts");
+        let fresh_path = dir.join("out/fresh.ts");
+        fs::write(&existing_path, "// hand-edited do not clobber\n").expect("write existing");
+
+        let cfg_path = dir.join("codegen.yml");
+        fs::write(
+            &cfg_path,
+            r#"
+overwrite: false
+schema: schema.graphql
+generates:
+  out/existing.ts:
+    plugins:
+      - typescript
+  out/fresh.ts:
+    plugins:
+      - typescript
+"#,
+        )
+        .expect("write config");
+
+        let args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            ..GenerateArgs::default()
+        };
+        let (_, _, stats) = run_generate_once(&args).expect("generate with overwrite: false");
+        assert_eq!(stats.written, 1);
+        assert_eq!(
+            fs::read_to_string(&existing_path).expect("read existing"),
+            "// hand-edited do not clobber\n"
+        );
+        assert!(fs::read_to_string(&fresh_path)
+            .expect("read fresh")
+            .contains("ok: Scalars['Boolean']['output'];"));
+
+        let check_args = GenerateArgs {
+            config: Some(cfg_path),
+            check: true,
+            ..GenerateArgs::default()
+        };
+        run_generate(&check_args).expect("check honors overwrite: false");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_hooks_execute_and_respect_no_hooks_and_check_mode() {
+        let dir = temp_dir("hooks");
+        fs::write(dir.join("schema.graphql"), "type Query { ping: String! }\n")
+            .expect("write schema");
+        let log_file = dir.join("hook-log.txt");
+        let cfg_path = dir.join("codegen.json");
+        let cfg_json = serde_json::json!({
+            "schema": "schema.graphql",
+            "hooks": {
+                "afterOneFileWrite": [
+                    format!("node -e \"const fs=require('fs');fs.appendFileSync('{}','one:'+process.argv.slice(1).join(',')+'\\n')\"", log_file.to_string_lossy())
+                ],
+                "afterAllFileWrite": [
+                    format!("node -e \"const fs=require('fs');fs.appendFileSync('{}','all:'+process.argv.slice(1).join(',')+'\\n')\"", log_file.to_string_lossy())
+                ]
+            },
+            "generates": {
+                "out/types.ts": {
+                    "plugins": ["typescript"]
+                }
+            }
+        });
+        fs::write(
+            &cfg_path,
+            serde_json::to_string_pretty(&cfg_json).expect("json"),
+        )
+        .expect("write codegen.json");
+
+        // 1. --no-hooks skips all hooks
+        let no_hooks_args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            no_hooks: true,
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&no_hooks_args).expect("run with --no-hooks");
+        assert!(!log_file.exists(), "--no-hooks must not run hooks");
+
+        // 2. --check never writes or runs hooks
+        let check_args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            check: true,
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&check_args).expect("run with --check");
+        assert!(!log_file.exists(), "--check must not run hooks");
+
+        // 3. Normal run executes afterOneFileWrite + afterAllFileWrite
+        let normal_args = GenerateArgs {
+            config: Some(cfg_path),
+            profile: true,
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&normal_args).expect("run with hooks enabled");
+        let log = fs::read_to_string(&log_file).expect("read hook log");
+        assert!(
+            log.contains("one:"),
+            "expected afterOneFileWrite log: {log}"
+        );
+        assert!(
+            log.contains("all:"),
+            "expected afterAllFileWrite log: {log}"
+        );
+        assert!(
+            log.contains("types.ts"),
+            "expected written file arg in hook log: {log}"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_path_confinement_blocks_traversal_and_allows_explicit_override() {
+        let outer = temp_dir("confinement");
+        let project = outer.join("project");
+        fs::create_dir_all(&project).expect("create project");
+        fs::write(
+            project.join("schema.graphql"),
+            "type Query { ok: Boolean! }\n",
+        )
+        .expect("write schema");
+        fs::write(
+            outer.join("secret.graphql"),
+            "type Query { secret: String! }\n",
+        )
+        .expect("write outer schema");
+
+        // Malicious output traversal `../pwned.ts`
+        let bad_out_cfg = project.join("bad-out.yml");
+        fs::write(
+            &bad_out_cfg,
+            "schema: schema.graphql\ngenerates:\n  ../pwned.ts:\n    plugins:\n      - typescript\n",
+        )
+        .expect("write bad-out.yml");
+        let err = run_generate_once(&GenerateArgs {
+            config: Some(bad_out_cfg.clone()),
+            ..GenerateArgs::default()
+        })
+        .expect_err("traversal output path must be rejected");
+        assert!(
+            err.contains("path confinement error"),
+            "unexpected error: {err}"
+        );
+        assert!(!outer.join("pwned.ts").exists());
+
+        // Malicious schema glob traversal `../*.graphql`
+        let bad_glob_cfg = project.join("bad-glob.yml");
+        fs::write(
+            &bad_glob_cfg,
+            "schema: \"../*.graphql\"\ngenerates:\n  out.ts:\n    plugins:\n      - typescript\n",
+        )
+        .expect("write bad-glob.yml");
+        let glob_err = run_generate_once(&GenerateArgs {
+            config: Some(bad_glob_cfg),
+            ..GenerateArgs::default()
+        })
+        .expect_err("traversal glob pattern must be rejected");
+        assert!(
+            glob_err.contains("path confinement error"),
+            "unexpected glob error: {glob_err}"
+        );
+
+        // Explicit opt-in `--allow-unsafe-paths` permits it
+        run_generate_once(&GenerateArgs {
+            config: Some(bad_out_cfg),
+            allow_unsafe_paths: true,
+            ..GenerateArgs::default()
+        })
+        .expect("explicit --allow-unsafe-paths succeeds");
+        assert!(outer.join("pwned.ts").exists());
+
+        let _ = fs::remove_dir_all(&outer);
+    }
+
+    #[test]
+    fn cli_check_reports_exact_drift_with_zero_disk_writes_and_respects_silent_and_errors_only() {
+        let dir = temp_dir("check_drift");
+        let schema_path = dir.join("schema.graphql");
+        let out_path = dir.join("types.ts");
+        fs::write(&schema_path, "type Query { ok: Boolean! }\n").expect("write schema");
+        let original = "// intentionally drifted\nexport type Stale = number;\n";
+        fs::write(&out_path, original).expect("write drifted file");
+
+        let err = run_generate_once(&GenerateArgs {
+            schema: vec![schema_path.to_string_lossy().to_string()],
+            output: Some(out_path.clone()),
+            check: true,
+            errors_only: true,
+            ..GenerateArgs::default()
+        })
+        .expect_err("--check must fail on drift");
+        assert!(
+            err.contains("first diff at line 1"),
+            "unexpected drift msg: {err}"
+        );
+        assert_eq!(
+            fs::read_to_string(&out_path).expect("read unchanged"),
+            original,
+            "--check must never modify disk"
+        );
+
+        // --silent + --profile + schema-ast plugin
+        let sdl_out = dir.join("printed.graphql");
+        run_generate_once(&GenerateArgs {
+            schema: vec![schema_path.to_string_lossy().to_string()],
+            output: Some(sdl_out.clone()),
+            plugins: vec!["schema-ast".to_string()],
+            silent: true,
+            profile: true,
+            ..GenerateArgs::default()
+        })
+        .expect("schema-ast plugin via CLI");
+        let sdl = fs::read_to_string(&sdl_out).expect("read printed.graphql");
+        assert!(sdl.contains("type Query {"));
+        assert!(sdl.contains("ok: Boolean!"));
 
         let _ = fs::remove_dir_all(&dir);
     }

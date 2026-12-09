@@ -1,0 +1,47 @@
+directive @auth(role: Role = USER) on FIELD_DEFINITION | OBJECT
+
+union Actor = Bot | User
+
+type Bot implements Node {
+  handle: String!
+  id: ID!
+}
+
+"""ISO-8601 timestamp"""
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+input LookupInput @oneOf {
+  byId: ID
+  byName: String
+}
+
+interface Node {
+  id: ID!
+}
+
+input PageInput {
+  limit: Int = 20
+  offset: Int = 0
+}
+
+type Query {
+  actor(
+    """Target lookup selector"""
+    lookup: LookupInput!
+    page: PageInput
+  ): Actor
+}
+
+enum Role {
+  ADMIN
+  ANCIENT @deprecated
+  LEGACY @deprecated(reason: "Use USER instead")
+  USER
+}
+
+type User implements Node {
+  createdAt: DateTime!
+  id: ID!
+  name: String!
+  oldEmail: String @deprecated(reason: "Use email")
+}

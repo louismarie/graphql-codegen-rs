@@ -1,0 +1,14 @@
+fragment ProfileHeader on Profile {
+  id
+  handle
+}
+fragment ProfileExtra on Profile {
+  bio
+  avatarUrl
+}
+query GetProfile($id: ID!, $withExtra: Boolean!) {
+  profile(id: $id) {
+    ...ProfileHeader
+    ...ProfileExtra @include(if: $withExtra)
+  }
+}

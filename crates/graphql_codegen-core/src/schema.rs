@@ -433,6 +433,8 @@ impl Schema {
                         let mut args: Vec<InputValue> =
                             d.arguments.iter().map(convert_input_value).collect();
                         args.sort_by(|a, b| natural_compare(&a.name, &b.name));
+                        let mut locations = d.locations.clone();
+                        locations.sort_by(|a, b| natural_compare(a, b));
                         directive_defs_map.insert(
                             d.name.clone(),
                             DirectiveDef {
@@ -440,7 +442,7 @@ impl Schema {
                                 description: d.description.clone(),
                                 args,
                                 repeatable: d.repeatable,
-                                locations: d.locations.clone(),
+                                locations,
                             },
                         );
                     }

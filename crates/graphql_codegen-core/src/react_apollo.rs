@@ -99,9 +99,14 @@ pub fn react_apollo_plugin(
 
         match op.kind {
             OperationKind::Query => {
-                let fn_name = convert_name_with_opts(cfg, op_name, "use", "Query", false, false);
-                let lazy_fn_name =
-                    convert_name_with_opts(cfg, op_name, "use", "LazyQuery", false, false);
+                let fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "Query", false, false)
+                );
+                let lazy_fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "LazyQuery", false, false)
+                );
                 let hook_res =
                     convert_name_with_opts(cfg, op_name, "", "QueryHookResult", true, true);
                 let lazy_hook_res =
@@ -121,7 +126,10 @@ pub fn react_apollo_plugin(
                 ));
             }
             OperationKind::Mutation => {
-                let fn_name = convert_name_with_opts(cfg, op_name, "use", "Mutation", false, false);
+                let fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "Mutation", false, false)
+                );
                 let mut_fn_type =
                     convert_name_with_opts(cfg, op_name, "", "MutationFn", true, true);
                 let hook_res =
@@ -136,8 +144,10 @@ pub fn react_apollo_plugin(
                 ));
             }
             OperationKind::Subscription => {
-                let fn_name =
-                    convert_name_with_opts(cfg, op_name, "use", "Subscription", false, false);
+                let fn_name = format!(
+                    "use{}",
+                    convert_name_with_opts(cfg, op_name, "", "Subscription", false, false)
+                );
                 let hook_res =
                     convert_name_with_opts(cfg, op_name, "", "SubscriptionHookResult", true, true);
                 let sub_res =

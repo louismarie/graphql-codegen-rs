@@ -1,0 +1,96 @@
+query GetOrganizationOverview($id: ID!) {
+  organization(id: $id) {
+    ...OrganizationSummary
+    websiteUrl
+    metadata
+    createdAt
+  }
+}
+
+query ListWorkspaces($where: workspace_bool_exp, $orderBy: [workspace_order_by!], $first: Int, $after: String) {
+  workspaces(where: $where, order_by: $orderBy, first: $first, after: $after) {
+    totalCount
+    pageInfo {
+      ...PageInfoFields
+    }
+    edges {
+      cursor
+      node {
+        ...AuditStamp
+        key
+        title
+        region
+        memberCount
+        storageMb
+      }
+    }
+  }
+}
+
+query AggregateWorkspaces($where: workspace_bool_exp) {
+  workspaces_aggregate(where: $where) {
+    aggregate {
+      count
+      sum {
+        memberCount
+        storageMb
+      }
+      avg {
+        memberCount
+      }
+    }
+  }
+}
+
+query InspectNode($id: ID!) {
+  node(id: $id) {
+    __typename
+    id
+    ... on User {
+      ...UserBadge
+    }
+    ... on Project {
+      code
+      name
+      projectStatus: status
+    }
+    ... on Invoice {
+      invoiceNumber
+      invoiceStatus: status
+      subtotal
+    }
+  }
+}
+
+mutation CreateEnterpriseProject($input: CreateProjectInput!) {
+  createProject(input: $input) {
+    ...AuditStamp
+    code
+    name
+    status
+    budgetCents
+    workspace {
+      id
+      key
+    }
+  }
+}
+
+mutation DeleteEnterpriseWebhook($id: ID!) {
+  deleteWebhook(id: $id)
+}
+
+subscription WatchAuditLogs($severity: AuditSeverity) {
+  auditLogStream(severity: $severity) {
+    id
+    action
+    resourceType
+    resourceId
+    severity
+    payload
+    createdAt
+    actor {
+      ...UserBadge
+    }
+  }
+}
