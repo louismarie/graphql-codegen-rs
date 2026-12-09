@@ -131,12 +131,14 @@ pub enum InlineFragmentTypes {
     Mask,
 }
 
-/// Document representation emitted by `client-preset`.
+/// Document representation emitted by `typed-document-node` and `client-preset`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DocumentMode {
-    /// Emit JSON GraphQL `DocumentNode` ASTs typed as `TypedDocumentNode<TResult, TVariables>`.
+    /// Emit JSON GraphQL `DocumentNode` ASTs with inlined fragment dependencies (default).
     #[default]
+    DocumentNodeImportFragments,
+    /// Emit JSON GraphQL `DocumentNode` ASTs (inlining fragments in definition order).
     DocumentNode,
     /// Emit `new TypedDocumentString(\`...\`)` wrappers.
     String,
@@ -299,9 +301,66 @@ pub struct CodegenConfig {
     /// Fragment spread typing strategy (`inline`, `combine`, `mask`).
     #[serde(default)]
     pub inline_fragment_types: InlineFragmentTypes,
-    /// Document node representation for `client-preset` (`documentNode` or `string`).
+    /// Document node representation for `typed-document-node` and `client-preset` (`documentNodeImportFragments`, `documentNode`, or `string`).
     #[serde(default)]
     pub document_mode: DocumentMode,
+    /// `typed-document-node`: automatically add `__typename` to nested selection sets in operations.
+    #[serde(default)]
+    pub add_typename_to_selection_sets: bool,
+    /// `typed-document-node`: optimize emitted DocumentNode AST by stripping empty arrays/loc (default: `true`).
+    #[serde(default)]
+    pub optimize_document_node: Option<bool>,
+    /// Prefix for generated document constant names (default: `""`).
+    #[serde(default)]
+    pub document_variable_prefix: String,
+    /// Suffix for generated document constant names (default: `"Document"`).
+    #[serde(default)]
+    pub document_variable_suffix: Option<String>,
+    /// Prefix for generated fragment document constant names (default: `""`).
+    #[serde(default)]
+    pub fragment_variable_prefix: String,
+    /// Suffix for generated fragment document constant names (default: `"FragmentDoc"`).
+    #[serde(default)]
+    pub fragment_variable_suffix: Option<String>,
+    /// Emit `/*#__PURE__*/` before generated document/hook expressions.
+    #[serde(default)]
+    pub pure_magic_comment: bool,
+    /// Omit `export` keyword on generated operation documents.
+    #[serde(default)]
+    pub no_export: bool,
+    /// Omit `Query`/`Mutation`/`Subscription`/`Fragment` suffixes from generated operation/fragment names.
+    #[serde(default)]
+    pub omit_operation_suffix: bool,
+    /// Avoid duplicating operation suffixes when the operation name already ends with them.
+    #[serde(default)]
+    pub dedupe_operation_suffix: bool,
+    /// Optional extra suffix appended to operation result type names.
+    #[serde(default)]
+    pub operation_result_suffix: String,
+    /// Optional namespace from which operation types are imported (emits `Types.*` in `typed-document-node`).
+    #[serde(default)]
+    pub import_operation_types_from: Option<String>,
+    /// Custom `module#ExportName` import specifier for `DocumentNode` (default: `@graphql-typed-document-node/core#TypedDocumentNode`).
+    #[serde(default)]
+    pub document_node_import: Option<String>,
+    /// `typescript-react-apollo`: emit React Apollo hooks (`use*Query`, `use*LazyQuery`, `use*Mutation`, `use*Subscription`, default: `true`).
+    #[serde(default)]
+    pub with_hooks: Option<bool>,
+    /// `typescript-vue-apollo`: emit Vue 3 `@vue/apollo-composable` functions (default: `true`).
+    #[serde(default)]
+    pub with_composition_functions: Option<bool>,
+    /// `typescript-vue-apollo`: module specifier for Vue Apollo composables (default: `"@vue/apollo-composable"`).
+    #[serde(default)]
+    pub vue_apollo_composable_import_from: Option<String>,
+    /// `typescript-vue-apollo`: module specifier for Vue Composition API reactivity types (default: `"vue"`).
+    #[serde(default)]
+    pub vue_composition_api_import_from: Option<String>,
+    /// `typescript-react-apollo`: module specifier for Apollo Client hooks/types (default: `"@apollo/client"`).
+    #[serde(default)]
+    pub apollo_react_common_import_from: Option<String>,
+    /// `typescript-react-apollo`: module specifier for Apollo Client React hooks (default: `"@apollo/client"`).
+    #[serde(default)]
+    pub apollo_react_hooks_import_from: Option<String>,
     /// Optional namespace prefix (e.g. `Types`) for referenced schema types (`near-operation-file`).
     #[serde(default)]
     pub namespaced_import_name: Option<String>,
@@ -317,6 +376,30 @@ impl CodegenConfig {
 
     pub fn enum_suffix_enabled(&self) -> bool {
         self.enum_suffix.unwrap_or(true)
+    }
+
+    pub fn optimize_document_node_enabled(&self) -> bool {
+        self.optimize_document_node.unwrap_or(true)
+    }
+
+    pub fn document_variable_suffix_str(&self) -> &str {
+        self.document_variable_suffix
+            .as_deref()
+            .unwrap_or("Document")
+    }
+
+    pub fn fragment_variable_suffix_str(&self) -> &str {
+        self.fragment_variable_suffix
+            .as_deref()
+            .unwrap_or("FragmentDoc")
+    }
+
+    pub fn with_hooks_enabled(&self) -> bool {
+        self.with_hooks.unwrap_or(true)
+    }
+
+    pub fn with_composition_functions_enabled(&self) -> bool {
+        self.with_composition_functions.unwrap_or(true)
     }
 
     pub fn validate(&self) -> Result<(), CodegenError> {

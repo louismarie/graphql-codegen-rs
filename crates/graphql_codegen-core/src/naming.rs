@@ -329,6 +329,86 @@ pub fn convert_type_name_bare(cfg: &CodegenConfig, input: &str) -> String {
     apply_naming_convention(cfg, input, false, None)
 }
 
+/// Converts a name matching upstream `BaseVisitor.convertName(node, { prefix, suffix, useTypesPrefix, useTypesSuffix })`.
+pub fn convert_name_with_opts(
+    cfg: &CodegenConfig,
+    input: &str,
+    prefix: &str,
+    suffix: &str,
+    use_types_prefix: bool,
+    use_types_suffix: bool,
+) -> String {
+    let mut out = String::new();
+    if use_types_prefix {
+        out.push_str(&cfg.types_prefix);
+    }
+    out.push_str(prefix);
+    out.push_str(&apply_naming_convention(cfg, input, false, None));
+    out.push_str(suffix);
+    if use_types_suffix {
+        out.push_str(&cfg.types_suffix);
+    }
+    out
+}
+
+/// Computes the operation type suffix (`Query`/`Mutation`/`Subscription`, or `""` when omitted/deduped).
+pub fn operation_type_suffix(
+    cfg: &CodegenConfig,
+    op_name: &str,
+    op_pascal: &'static str,
+) -> &'static str {
+    if cfg.omit_operation_suffix
+        || (cfg.dedupe_operation_suffix
+            && op_name
+                .to_ascii_lowercase()
+                .ends_with(&op_pascal.to_ascii_lowercase()))
+    {
+        ""
+    } else {
+        op_pascal
+    }
+}
+
+/// Computes the fragment type suffix (`Fragment`, or `""` when omitted/deduped).
+pub fn fragment_type_suffix(cfg: &CodegenConfig, frag_name: &str) -> &'static str {
+    operation_type_suffix(cfg, frag_name, "Fragment")
+}
+
+/// Computes the fragment document constant name (matching `BaseVisitor.getFragmentVariableName`).
+pub fn fragment_variable_name(cfg: &CodegenConfig, frag_name: &str) -> String {
+    let raw_suffix = cfg.fragment_variable_suffix_str();
+    let suffix = if cfg.omit_operation_suffix {
+        ""
+    } else if cfg.dedupe_operation_suffix
+        && frag_name.to_ascii_lowercase().ends_with("fragment")
+        && raw_suffix.to_ascii_lowercase().starts_with("fragment")
+    {
+        &raw_suffix["fragment".len()..]
+    } else {
+        raw_suffix
+    };
+    convert_name_with_opts(
+        cfg,
+        frag_name,
+        &cfg.fragment_variable_prefix,
+        suffix,
+        false,
+        true,
+    )
+}
+
+/// Computes the operation document constant name (matching `ClientSideBaseVisitor.getOperationVariableName`).
+pub fn operation_variable_name(cfg: &CodegenConfig, op_name: &str) -> String {
+    convert_name_with_opts(
+        cfg,
+        op_name,
+        &cfg.document_variable_prefix,
+        cfg.document_variable_suffix_str(),
+        false,
+        true,
+    )
+}
+
 /// Converts an enum type name using `namingConvention`, `enumPrefix`, and `enumSuffix`.
 pub fn convert_enum_type_name(cfg: &CodegenConfig, input: &str) -> String {
     let core = apply_naming_convention(cfg, input, false, None);

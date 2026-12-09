@@ -1,0 +1,44 @@
+fragment FederatedProductCard on Product {
+  upc
+  sku
+  name
+  price
+  availability
+  shippingEstimate
+}
+
+query CatalogReviews($limit: Int = 10) {
+  recentReviews(limit: $limit) {
+    id
+    rating
+    body
+    publishedAt
+    author {
+      id
+      handle
+    }
+    product {
+      ...FederatedProductCard
+    }
+  }
+}
+
+query ProductLookup($upc: ID!) {
+  product(upc: $upc) {
+    ...FederatedProductCard
+    package
+    createdAt
+  }
+}
+
+mutation PublishProductReview($input: PublishReviewInput!) {
+  publishReview(input: $input) {
+    id
+    rating
+    body
+    product {
+      upc
+      name
+    }
+  }
+}

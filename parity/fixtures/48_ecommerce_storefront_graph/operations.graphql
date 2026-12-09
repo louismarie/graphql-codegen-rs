@@ -1,0 +1,131 @@
+fragment MoneyFields on MoneyV2 {
+  amount
+  currencyCode
+}
+
+fragment CartSummary on Cart {
+  id
+  checkoutUrl
+  totalQuantity
+  buyerIdentity {
+    email
+    countryCode
+  }
+  cost {
+    subtotalAmount {
+      ...MoneyFields
+    }
+    totalAmount {
+      ...MoneyFields
+    }
+    totalTaxAmount {
+      ...MoneyFields
+    }
+  }
+  lines {
+    id
+    quantity
+    merchandise {
+      id
+      sku
+      title
+      price {
+        ...MoneyFields
+      }
+      selectedOptions {
+        name
+        value
+      }
+    }
+    cost {
+      totalAmount {
+        ...MoneyFields
+      }
+    }
+  }
+}
+
+query ProductDetail($handle: String!, $metaKeys: [HasMetafieldsIdentifier!]!) {
+  product(handle: $handle) {
+    id
+    handle
+    title
+    descriptionHtml
+    vendor
+    tags
+    featuredImage {
+      url
+      altText
+      width
+      height
+    }
+    priceRange {
+      minVariantPrice {
+        ...MoneyFields
+      }
+      maxVariantPrice {
+        ...MoneyFields
+      }
+    }
+    metafields(identifiers: $metaKeys) {
+      namespace
+      key
+      value
+      parsedJson
+    }
+    variants(first: 20) {
+      id
+      sku
+      title
+      availableForSale
+      price {
+        ...MoneyFields
+      }
+      compareAtPrice {
+        ...MoneyFields
+      }
+    }
+  }
+}
+
+mutation CreateCartWithItems($lines: [CartLineInput!]!, $country: CountryCode = FR) {
+  cartCreate(lines: $lines, countryCode: $country) {
+    cart {
+      ...CartSummary
+    }
+    userErrors {
+      code
+      field
+      message
+    }
+  }
+}
+
+mutation CompleteCheckout($cartId: ID!, $paymentToken: String!, $discountCode: String) {
+  checkoutComplete(cartId: $cartId, paymentToken: $paymentToken, discountCode: $discountCode) {
+    __typename
+    ... on CheckoutSuccess {
+      orderId
+      orderNumber
+      receiptUrl
+      totalPaid {
+        ...MoneyFields
+      }
+    }
+    ... on InsufficientInventoryError {
+      variantId
+      requested
+      available
+      message
+    }
+    ... on InvalidDiscountCodeError {
+      code
+      message
+    }
+    ... on PaymentDeclinedError {
+      declineCode
+      retryable
+      message
+    }
+  }
+}

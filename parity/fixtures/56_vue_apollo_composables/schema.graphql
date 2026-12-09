@@ -1,0 +1,33 @@
+scalar DateTime
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+input CreateProjectInput {
+  name: String!
+  status: ProjectStatus = DRAFT
+}
+
+type Project {
+  id: ID!
+  name: String!
+  status: ProjectStatus!
+  updatedAt: DateTime!
+}
+
+type Query {
+  projects(status: ProjectStatus): [Project!]!
+  project(id: ID!): Project
+  health: String!
+}
+
+type Mutation {
+  createProject(input: CreateProjectInput!): Project!
+}
+
+type Subscription {
+  projectUpdated(projectId: ID!): Project!
+}

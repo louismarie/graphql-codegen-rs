@@ -1,0 +1,16 @@
+type Author {
+  id: ID!
+  name: String!
+}
+
+type Book {
+  id: ID!
+  isbn: String!
+  title: String!
+  author: Author!
+}
+
+type Query {
+  books: [Book!]!
+  book(id: ID!): Book
+}

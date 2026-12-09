@@ -1,0 +1,20 @@
+scalar DateTime
+
+enum Environment {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+type Release {
+  id: ID!
+  version: String!
+  environment: Environment!
+  sha256: String!
+  deployedAt: DateTime!
+}
+
+type Query {
+  releases(environment: Environment): [Release!]!
+  latestRelease(environment: Environment!): Release
+}

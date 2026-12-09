@@ -1,0 +1,19 @@
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+type Workspace {
+  id: ID!
+  slug: String!
+  tier: PlanTier!
+}
+
+type Query {
+  workspace(slug: String!): Workspace
+}
+
+type Mutation {
+  upgradeWorkspace(id: ID!, tier: PlanTier!): Workspace!
+}

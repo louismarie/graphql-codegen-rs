@@ -475,3 +475,196 @@ fn parallel_multi_file_extraction_is_deterministic() {
     assert!(out.contains("export type Q000Query ="));
     assert!(out.contains("export type Q063Query ="));
 }
+
+#[test]
+fn federation_v2_directives_metadata_and_plugin_names() {
+    let sdl = r#"
+        extend schema
+          @link(url: "https://specs.apollo.dev/federation/v2.6", import: ["@key", "@external", "@requires", "@provides", "@shareable", "@inaccessible", "@override", "@tag"])
+
+        type Product @key(fields: "upc") @key(fields: "sku package") @shareable {
+          upc: ID!
+          sku: String! @tag(name: "catalog")
+          package: String!
+          weight: Int @external
+          shippingEstimate: Int @requires(fields: "weight")
+          name: String! @override(from: "legacy")
+          cost: Float @inaccessible
+        }
+
+        extend type Vendor @key(fields: "id") {
+          id: ID! @external
+          product: Product! @provides(fields: "name")
+        }
+
+        extend type Query {
+          product(upc: ID!): Product
+        }
+    "#;
+    let schema = build_schema(&[Source::new("subgraph.graphql", sdl)]).expect("federation schema");
+    assert!(schema.is_federation_v2());
+    let entities: Vec<&str> = schema
+        .federation_entities()
+        .iter()
+        .map(|t| t.name.as_str())
+        .collect();
+    assert_eq!(entities, vec!["Product", "Vendor"]);
+
+    let product = schema.get("Product").expect("Product exists");
+    assert!(product.is_shareable());
+    assert_eq!(product.federation_keys(), vec!["upc", "sku package"]);
+    assert!(schema
+        .field("Product", "weight")
+        .expect("weight")
+        .is_external());
+    assert_eq!(
+        schema
+            .field("Product", "shippingEstimate")
+            .expect("shippingEstimate")
+            .requires_fields(),
+        Some("weight")
+    );
+    assert_eq!(
+        schema
+            .field("Product", "name")
+            .expect("name")
+            .override_from(),
+        Some("legacy")
+    );
+    assert!(schema
+        .field("Product", "cost")
+        .expect("cost")
+        .is_inaccessible());
+    assert_eq!(
+        schema.field("Product", "sku").expect("sku").tags(),
+        vec!["catalog"]
+    );
+    assert_eq!(
+        schema
+            .field("Vendor", "product")
+            .expect("product")
+            .provides_fields(),
+        Some("name")
+    );
+
+    assert_eq!(
+        Plugin::from_name("typed-document-node").expect("tdn"),
+        Plugin::TypedDocumentNode
+    );
+    assert_eq!(
+        Plugin::from_name("@graphql-codegen/typed-document-node").expect("tdn scoped"),
+        Plugin::TypedDocumentNode
+    );
+    assert_eq!(
+        Plugin::from_name("typescript-vue-apollo").expect("vue"),
+        Plugin::TypescriptVueApollo
+    );
+    assert_eq!(
+        Plugin::from_name("typescript-react-apollo").expect("react"),
+        Plugin::TypescriptReactApollo
+    );
+}
+
+#[test]
+fn typed_document_node_vue_and_react_apollo_plugins_emit_cleanly() {
+    let sdl = r#"
+        type Item { id: ID! title: String! }
+        type Query { items: [Item!]! item(id: ID!): Item }
+        type Mutation { renameItem(id: ID!, title: String!): Item! }
+        type Subscription { itemUpdated(id: ID!): Item! }
+    "#;
+    let ops = r#"
+        fragment ItemFields on Item { id title }
+        query ListItems { items { ...ItemFields } }
+        query GetItem($id: ID!) { item(id: $id) { ...ItemFields } }
+        mutation RenameItem($id: ID!, $title: String!) { renameItem(id: $id, title: $title) { ...ItemFields } }
+        subscription WatchItem($id: ID!) { itemUpdated(id: $id) { ...ItemFields } }
+    "#;
+
+    let tdn = generate(&CodegenRequest {
+        schema: vec![Source::new("s.graphql", sdl)],
+        documents: vec![Source::new("o.graphql", ops)],
+        plugins: vec![Plugin::TypescriptOperations, Plugin::TypedDocumentNode],
+        config: CodegenConfig::default(),
+    })
+    .expect("tdn generates");
+    assert!(tdn.contains("export const ItemFieldsFragmentDoc = {\"kind\":\"Document\""));
+    assert!(tdn.contains("export const ListItemsDocument = {\"kind\":\"Document\""));
+    assert!(tdn.contains("as unknown as DocumentNode<GetItemQuery, GetItemQueryVariables>"));
+
+    let vue = generate(&CodegenRequest {
+        schema: vec![Source::new("s.graphql", sdl)],
+        documents: vec![Source::new("o.graphql", ops)],
+        plugins: vec![Plugin::TypescriptOperations, Plugin::TypescriptVueApollo],
+        config: CodegenConfig::default(),
+    })
+    .expect("vue apollo generates");
+    assert!(vue.contains("export function useListItemsQuery("));
+    assert!(vue.contains("export function useListItemsLazyQuery("));
+    assert!(vue.contains("export function useGetItemQuery(variables:"));
+    assert!(vue.contains("export function useRenameItemMutation("));
+    assert!(vue.contains("export function useWatchItemSubscription("));
+
+    let react = generate(&CodegenRequest {
+        schema: vec![Source::new("s.graphql", sdl)],
+        documents: vec![Source::new("o.graphql", ops)],
+        plugins: vec![Plugin::TypescriptOperations, Plugin::TypescriptReactApollo],
+        config: CodegenConfig::default(),
+    })
+    .expect("react apollo generates");
+    assert!(react.contains("export function useListItemsQuery("));
+    assert!(react.contains("export function useListItemsLazyQuery("));
+    assert!(!react.contains("export function useGetTaskQuery("));
+    assert!(react.contains("export function useGetItemQuery(baseOptions: Apollo.QueryHookOptions<GetItemQuery, GetItemQueryVariables> & ({ variables: GetItemQueryVariables; skip?: boolean; } | { skip: boolean; }))"));
+    assert!(react.contains("export function useRenameItemMutation("));
+    assert!(react.contains("export function useWatchItemSubscription("));
+
+    // Combining typed-document-node + vue/react apollo must NOT duplicate Document constants
+    let combined = generate(&CodegenRequest {
+        schema: vec![Source::new("s.graphql", sdl)],
+        documents: vec![Source::new("o.graphql", ops)],
+        plugins: vec![
+            Plugin::TypescriptOperations,
+            Plugin::TypedDocumentNode,
+            Plugin::TypescriptReactApollo,
+        ],
+        config: CodegenConfig::default(),
+    })
+    .expect("combined tdn + react apollo generates");
+    assert_eq!(
+        combined.matches("export const GetItemDocument =").count(),
+        1
+    );
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+
+    #[test]
+    fn fuzz_new_plugins_and_sha256_are_panic_free_and_deterministic(
+        sdl in graphql_token_strategy(),
+        doc in graphql_token_strategy(),
+        bytes in prop::collection::vec(any::<u8>(), 0..512),
+    ) {
+        let h1 = graphql_codegen_core::sha256_hex(&bytes);
+        let h2 = graphql_codegen_core::sha256_hex(&bytes);
+        prop_assert_eq!(&h1, &h2);
+        prop_assert_eq!(h1.len(), 64);
+
+        for plugin in [
+            Plugin::TypedDocumentNode,
+            Plugin::TypescriptVueApollo,
+            Plugin::TypescriptReactApollo,
+        ] {
+            let req = CodegenRequest {
+                schema: vec![Source::new("s.graphql", sdl.clone())],
+                documents: vec![Source::new("d.graphql", doc.clone())],
+                plugins: vec![plugin],
+                config: CodegenConfig::default(),
+            };
+            let r1 = generate(&req);
+            let r2 = generate(&req);
+            prop_assert_eq!(r1, r2);
+        }
+    }
+}

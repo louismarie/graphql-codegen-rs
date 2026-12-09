@@ -1,0 +1,36 @@
+fragment VideoMeta on Video {
+  durationSec
+  captionsUrl
+}
+
+query LoadFeed($limit: Int = 5, $withDetails: Boolean!, $skipSummary: Boolean!) @cacheControl(maxAge: 60) {
+  feed(limit: $limit) {
+    __typename
+    ... on MediaItem {
+      id
+      title
+    }
+    ... on Video @include(if: $withDetails) {
+      ...VideoMeta
+    }
+    ... on Article {
+      wordCount
+      summary @skip(if: $skipSummary)
+    }
+  }
+}
+
+query LoadMedia($id: ID!, $expanded: Boolean!) {
+  media(id: $id) {
+    id
+    title
+    ... @include(if: $expanded) {
+      ... on Video {
+        durationSec
+      }
+      ... on Article {
+        wordCount
+      }
+    }
+  }
+}

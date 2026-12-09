@@ -1,0 +1,34 @@
+fragment ProjectItem on Project {
+  id
+  name
+  status
+  updatedAt
+}
+
+query HealthCheck {
+  health
+}
+
+query ListProjects($status: ProjectStatus) {
+  projects(status: $status) {
+    ...ProjectItem
+  }
+}
+
+query GetProject($id: ID!) {
+  project(id: $id) {
+    ...ProjectItem
+  }
+}
+
+mutation CreateProject($input: CreateProjectInput!) {
+  createProject(input: $input) {
+    ...ProjectItem
+  }
+}
+
+subscription OnProjectUpdated($projectId: ID!) {
+  projectUpdated(projectId: $projectId) {
+    ...ProjectItem
+  }
+}

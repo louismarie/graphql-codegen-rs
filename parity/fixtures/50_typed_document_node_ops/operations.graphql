@@ -1,0 +1,26 @@
+query ListTickets($filter: TicketFilter = { priorities: [HIGH], minScore: 1.25, includeClosed: false, note: null }, $limit: Int = 10) {
+  items: tickets(filter: $filter, limit: $limit, offset: 0) {
+    id
+    headline: title
+    priority
+    score
+    createdAt
+  }
+}
+
+mutation CreateSupportTicket($title: String!, $priority: Priority = HIGH) {
+  createTicket(title: $title, priority: $priority) {
+    id
+    title
+    priority
+  }
+}
+
+subscription WatchTickets($ids: [ID!]!) {
+  ticketUpdated(ids: $ids) {
+    id
+    title
+    priority
+    createdAt
+  }
+}

@@ -1,0 +1,33 @@
+scalar DateTime
+
+enum TaskState {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+input CreateTaskInput {
+  title: String!
+  state: TaskState = TODO
+}
+
+type Task {
+  id: ID!
+  title: String!
+  state: TaskState!
+  updatedAt: DateTime!
+}
+
+type Query {
+  serverVersion: String!
+  tasks(state: TaskState): [Task!]!
+  task(id: ID!): Task
+}
+
+type Mutation {
+  createTask(input: CreateTaskInput!): Task!
+}
+
+type Subscription {
+  taskChanged(taskId: ID!): Task!
+}

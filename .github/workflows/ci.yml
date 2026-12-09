@@ -44,3 +44,8 @@ jobs:
         run: npm --prefix oracle ci
       - name: Live @graphql-codegen/cli differential oracle & tsc --noEmit --strict
         run: cargo run --locked -p graphql_codegen-parity -- verify --strict --live-oracle
+      - name: Verify npm wrapper CLI launcher
+        run: |
+          cargo build --release -p graphql_codegen-cli
+          node npm/bin/graphql-codegen-rs.js --version
+          node npm/bin/graphql-codegen-rs.js --info

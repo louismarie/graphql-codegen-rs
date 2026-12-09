@@ -5,33 +5,44 @@
       "types_bytes": 52973,
       "operations_bytes": 36122,
       "rust_iters": 15,
-      "rust_median_ms": 7.244391,
-      "rust_min_ms": 6.527944,
+      "rust_median_ms": 6.830557,
+      "rust_min_ms": 6.197776,
       "oracle_iters": 3,
-      "upstream_median_ms": 185.88357499999984,
-      "speedup": 25.658964984082143
+      "upstream_median_ms": 166.444571,
+      "speedup": 24.367642492405817
     },
     {
       "fixture": "91_stress_1000_types",
       "types_bytes": 290931,
       "operations_bytes": 156097,
       "rust_iters": 15,
-      "rust_median_ms": 53.050608,
-      "rust_min_ms": 28.344943,
+      "rust_median_ms": 30.122975999999998,
+      "rust_min_ms": 29.259147,
       "oracle_iters": 3,
-      "upstream_median_ms": 329.31679800000006,
-      "speedup": 6.207597055249585
+      "upstream_median_ms": 369.0392240000001,
+      "speedup": 12.25108780752606
     },
     {
       "fixture": "92_stress_500_vue_ts_files",
       "types_bytes": 2664,
       "operations_bytes": 152869,
       "rust_iters": 15,
-      "rust_median_ms": 18.543951,
-      "rust_min_ms": 15.304412,
+      "rust_median_ms": 23.806995,
+      "rust_min_ms": 20.471637,
       "oracle_iters": 3,
-      "upstream_median_ms": 1076.7790779999996,
-      "speedup": 58.06632459285508
+      "upstream_median_ms": 1048.7028910000004,
+      "speedup": 44.05019999374135
+    },
+    {
+      "fixture": "60_stress_2000_types_enterprise",
+      "types_bytes": 595389,
+      "operations_bytes": 272935,
+      "rust_iters": 15,
+      "rust_median_ms": 62.35313,
+      "rust_min_ms": 59.338131000000004,
+      "oracle_iters": 3,
+      "upstream_median_ms": 676.1138779999997,
+      "speedup": 10.843302942450517
     }
   ]
 }

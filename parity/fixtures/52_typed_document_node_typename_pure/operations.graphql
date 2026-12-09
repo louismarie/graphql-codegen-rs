@@ -1,0 +1,30 @@
+fragment BookCard on Book {
+  id
+  title
+  author {
+    id
+    name
+  }
+}
+
+query CatalogBooks {
+  books {
+    ...BookCard
+    isbn
+    author {
+      name
+    }
+  }
+}
+
+query BookWithExistingTypename($id: ID!) {
+  book(id: $id) {
+    __typename
+    id
+    title
+    author {
+      id
+      name
+    }
+  }
+}

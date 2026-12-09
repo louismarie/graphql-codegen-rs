@@ -1,0 +1,9 @@
+{
+  "documentVariablePrefix": "Gql",
+  "documentVariableSuffix": "Doc",
+  "fragmentVariablePrefix": "Frag",
+  "fragmentVariableSuffix": "Node",
+  "typesPrefix": "Api",
+  "typesSuffix": "Dto",
+  "omitOperationSuffix": true
+}

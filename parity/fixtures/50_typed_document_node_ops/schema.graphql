@@ -1,0 +1,37 @@
+scalar DateTime
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+input TicketFilter {
+  priorities: [Priority!] = [HIGH, CRITICAL]
+  assigneeId: ID
+  minScore: Float = 0.5
+  includeClosed: Boolean = false
+  note: String
+}
+
+type Ticket {
+  id: ID!
+  title: String!
+  priority: Priority!
+  score: Float!
+  createdAt: DateTime!
+}
+
+type Query {
+  tickets(filter: TicketFilter, limit: Int = 25, offset: Int = 0): [Ticket!]!
+  ticket(id: ID!): Ticket
+}
+
+type Mutation {
+  createTicket(title: String!, priority: Priority = MEDIUM): Ticket!
+}
+
+type Subscription {
+  ticketUpdated(ids: [ID!]!): Ticket!
+}

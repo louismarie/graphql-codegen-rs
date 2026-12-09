@@ -1,0 +1,17 @@
+query FindCredential($lookup: CredentialLookup!) {
+  credential(lookup: $lookup) {
+    id
+    prefix
+    state
+    createdAt
+    tokenPreview
+  }
+}
+
+query ListActiveCredentials {
+  credentials(state: ACTIVE) {
+    id
+    prefix
+    state
+  }
+}

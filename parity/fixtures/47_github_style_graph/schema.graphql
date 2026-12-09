@@ -1,0 +1,260 @@
+scalar DateTime
+scalar URI
+
+interface Node {
+  id: ID!
+}
+
+interface Actor {
+  login: String!
+  avatarUrl: URI!
+}
+
+interface Comment {
+  id: ID!
+  author: Actor
+  body: String!
+  createdAt: DateTime!
+}
+
+interface Closable {
+  closed: Boolean!
+  closedAt: DateTime
+}
+
+interface Labelable {
+  labels(first: Int = 10): LabelConnection!
+}
+
+enum SearchType {
+  REPOSITORY
+  ISSUE
+  USER
+}
+
+enum PullRequestState {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+enum ReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  REVIEW_REQUIRED
+}
+
+enum MergeMethod {
+  MERGE
+  SQUASH
+  REBASE
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Label implements Node {
+  id: ID!
+  name: String!
+  color: String!
+}
+
+type LabelEdge {
+  cursor: String!
+  node: Label!
+}
+
+type LabelConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [LabelEdge!]!
+  nodes: [Label!]!
+}
+
+type User implements Node & Actor {
+  id: ID!
+  login: String!
+  name: String
+  avatarUrl: URI!
+  repositories(first: Int = 20, after: String): RepositoryConnection!
+}
+
+type Organization implements Node & Actor {
+  id: ID!
+  login: String!
+  avatarUrl: URI!
+  verified: Boolean!
+}
+
+type Repository implements Node {
+  id: ID!
+  nameWithOwner: String!
+  description: String
+  stargazerCount: Int!
+  isPrivate: Boolean!
+  defaultBranch: String!
+  owner: Actor!
+  pullRequests(states: [PullRequestState!], first: Int = 20, after: String): PullRequestConnection!
+  issues(first: Int = 20, after: String): IssueConnection!
+}
+
+type RepositoryEdge {
+  cursor: String!
+  node: Repository!
+}
+
+type RepositoryConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [RepositoryEdge!]!
+  nodes: [Repository!]!
+}
+
+type Issue implements Node & Closable & Labelable {
+  id: ID!
+  number: Int!
+  title: String!
+  body: String!
+  closed: Boolean!
+  closedAt: DateTime
+  author: Actor
+  labels(first: Int = 10): LabelConnection!
+  timelineItems(first: Int = 25, after: String): TimelineItemConnection!
+}
+
+type IssueEdge {
+  cursor: String!
+  node: Issue!
+}
+
+type IssueConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [IssueEdge!]!
+  nodes: [Issue!]!
+}
+
+type PullRequest implements Node & Closable & Labelable {
+  id: ID!
+  number: Int!
+  title: String!
+  body: String!
+  state: PullRequestState!
+  reviewDecision: ReviewDecision
+  additions: Int!
+  deletions: Int!
+  closed: Boolean!
+  closedAt: DateTime
+  mergedAt: DateTime
+  author: Actor
+  labels(first: Int = 10): LabelConnection!
+  timelineItems(first: Int = 25, after: String): TimelineItemConnection!
+}
+
+type PullRequestEdge {
+  cursor: String!
+  node: PullRequest!
+}
+
+type PullRequestConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [PullRequestEdge!]!
+  nodes: [PullRequest!]!
+}
+
+type CommitComment implements Node & Comment {
+  id: ID!
+  author: Actor
+  body: String!
+  createdAt: DateTime!
+  commitOid: String!
+}
+
+type IssueComment implements Node & Comment {
+  id: ID!
+  author: Actor
+  body: String!
+  createdAt: DateTime!
+  minimized: Boolean!
+}
+
+type CrossReferencedEvent implements Node {
+  id: ID!
+  createdAt: DateTime!
+  actor: Actor
+  source: SearchResultItem!
+}
+
+type MergedEvent implements Node {
+  id: ID!
+  createdAt: DateTime!
+  actor: Actor
+  commitOid: String!
+  mergeRefName: String!
+}
+
+type ReviewDismissedEvent implements Node {
+  id: ID!
+  createdAt: DateTime!
+  actor: Actor
+  dismissalMessage: String
+}
+
+union TimelineItem =
+  | CommitComment
+  | IssueComment
+  | CrossReferencedEvent
+  | MergedEvent
+  | ReviewDismissedEvent
+
+type TimelineItemEdge {
+  cursor: String!
+  node: TimelineItem
+}
+
+type TimelineItemConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [TimelineItemEdge!]!
+}
+
+union SearchResultItem = Repository | Issue | PullRequest | User | Organization
+
+type SearchResultItemEdge {
+  cursor: String!
+  node: SearchResultItem
+}
+
+type SearchResultItemConnection {
+  issueCount: Int!
+  repositoryCount: Int!
+  userCount: Int!
+  pageInfo: PageInfo!
+  edges: [SearchResultItemEdge!]!
+}
+
+input MergePullRequestInput {
+  pullRequestId: ID!
+  mergeMethod: MergeMethod = SQUASH
+  commitHeadline: String
+}
+
+type MergePullRequestPayload {
+  pullRequest: PullRequest
+}
+
+type Query {
+  viewer: User!
+  node(id: ID!): Node
+  repository(owner: String!, name: String!): Repository
+  search(query: String!, type: SearchType!, first: Int = 20, after: String): SearchResultItemConnection!
+}
+
+type Mutation {
+  mergePullRequest(input: MergePullRequestInput!): MergePullRequestPayload
+}

@@ -1,0 +1,17 @@
+fragment WorkspaceInfo on Workspace {
+  id
+  slug
+  tier
+}
+
+query FetchWorkspace($slug: String!) {
+  workspace(slug: $slug) {
+    ...WorkspaceInfo
+  }
+}
+
+mutation UpgradeWorkspaceTier($id: ID!, $tier: PlanTier!) {
+  upgradeWorkspace(id: $id, tier: $tier) {
+    ...WorkspaceInfo
+  }
+}

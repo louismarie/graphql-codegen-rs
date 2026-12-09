@@ -1,0 +1,8689 @@
+fragment TenantCore on Tenant {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WorkspaceCore on Workspace {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RegionCore on Region {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ClusterCore on Cluster {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment NamespaceCore on Namespace {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EnvironmentCore on Environment {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SecretCore on Secret {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CertificateCore on Certificate {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PolicyCore on Policy {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RoleBindingCore on RoleBinding {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ServiceAccountCore on ServiceAccount {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AuditEventCore on AuditEvent {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ComplianceReportCore on ComplianceReport {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RiskAssessmentCore on RiskAssessment {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AccessGrantCore on AccessGrant {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SessionTokenCore on SessionToken {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment IdentityProviderCore on IdentityProvider {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DirectoryGroupCore on DirectoryGroup {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ApiKeyCore on ApiKey {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WebhookEndpointCore on WebhookEndpoint {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WebhookDeliveryCore on WebhookDelivery {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EventStreamCore on EventStream {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EventSubscriptionCore on EventSubscription {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DeadLetterItemCore on DeadLetterItem {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment QueuePartitionCore on QueuePartition {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WorkerPoolCore on WorkerPool {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment JobDefinitionCore on JobDefinition {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment JobExecutionCore on JobExecution {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CronScheduleCore on CronSchedule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WorkflowGraphCore on WorkflowGraph {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WorkflowStepCore on WorkflowStep {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WorkflowRunCore on WorkflowRun {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ArtifactBuildCore on ArtifactBuild {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ContainerImageCore on ContainerImage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReleaseChannelCore on ReleaseChannel {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DeploymentPlanCore on DeploymentPlan {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RolloutStageCore on RolloutStage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CanaryMetricCore on CanaryMetric {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FeatureFlagCore on FeatureFlag {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FlagRuleCore on FlagRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ExperimentArmCore on ExperimentArm {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TelemetrySpanCore on TelemetrySpan {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MetricSeriesCore on MetricSeries {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AlertRuleCore on AlertRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AlertIncidentCore on AlertIncident {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EscalationPolicyCore on EscalationPolicy {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment OnCallShiftCore on OnCallShift {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment StatusPageCore on StatusPage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment StatusComponentCore on StatusComponent {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MaintenanceWindowCore on MaintenanceWindow {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LogArchiveCore on LogArchive {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TraceSampleCore on TraceSample {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DashboardPanelCore on DashboardPanel {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SavedQueryCore on SavedQuery {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DataSourceCore on DataSource {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DataPipelineCore on DataPipeline {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PipelineStageCore on PipelineStage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TransformRuleCore on TransformRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SchemaRegistryCore on SchemaRegistry {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DatasetSnapshotCore on DatasetSnapshot {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PartitionIndexCore on PartitionIndex {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LineageEdgeCore on LineageEdge {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment QualityCheckCore on QualityCheck {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AnomalySignalCore on AnomalySignal {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CatalogAssetCore on CatalogAsset {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment GlossaryTermCore on GlossaryTerm {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment OwnershipTagCore on OwnershipTag {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RetentionPolicyCore on RetentionPolicy {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ExportTaskCore on ExportTask {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ImportBatchCore on ImportBatch {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SyncConnectorCore on SyncConnector {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SyncCursorCore on SyncCursor {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FieldMappingCore on FieldMapping {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ConflictRecordCore on ConflictRecord {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BackupArchiveCore on BackupArchive {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RestorePointCore on RestorePoint {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment StorageBucketCore on StorageBucket {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ObjectVersionCore on ObjectVersion {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LifecycleRuleCore on LifecycleRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReplicationLinkCore on ReplicationLink {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CacheClusterCore on CacheCluster {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CacheKeyCore on CacheKey {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RateLimitBucketCore on RateLimitBucket {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CircuitBreakerCore on CircuitBreaker {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TrafficRouteCore on TrafficRoute {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LoadBalancerCore on LoadBalancer {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment IngressRuleCore on IngressRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FirewallRuleCore on FirewallRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DnsZoneCore on DnsZone {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DnsRecordCore on DnsRecord {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment VpcNetworkCore on VpcNetwork {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SubnetAllocationCore on SubnetAllocation {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment GatewayPeerCore on GatewayPeer {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TunnelEndpointCore on TunnelEndpoint {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ComputeNodeCore on ComputeNode {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment NodePoolCore on NodePool {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment VolumeClaimCore on VolumeClaim {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SnapshotScheduleCore on SnapshotSchedule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment GpuAllocationCore on GpuAllocation {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment QuotaUsageCore on QuotaUsage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BillingAccountCore on BillingAccount {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment UsageMeterCore on UsageMeter {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RateCardCore on RateCard {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TierBracketCore on TierBracket {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InvoiceCycleCore on InvoiceCycle {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InvoiceItemCore on InvoiceItem {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CreditNoteCore on CreditNote {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PaymentMethodCore on PaymentMethod {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PayoutTransferCore on PayoutTransfer {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TaxJurisdictionCore on TaxJurisdiction {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TaxExemptionCore on TaxExemption {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CouponCodeCore on CouponCode {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PricingPlanCore on PricingPlan {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PlanEntitlementCore on PlanEntitlement {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SeatAllocationCore on SeatAllocation {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LicenseKeyCore on LicenseKey {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ContractTermCore on ContractTerm {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RenewalQuoteCore on RenewalQuote {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AccountProfileCore on AccountProfile {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ContactPersonCore on ContactPerson {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MailingAddressCore on MailingAddress {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SupportCaseCore on SupportCase {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CaseMessageCore on CaseMessage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SlaTargetCore on SlaTarget {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment KnowledgeArticleCore on KnowledgeArticle {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ArticleRevisionCore on ArticleRevision {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FeedbackEntryCore on FeedbackEntry {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SurveyResponseCore on SurveyResponse {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AnnouncementPostCore on AnnouncementPost {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ChangelogEntryCore on ChangelogEntry {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment NotificationRuleCore on NotificationRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment NotificationLogCore on NotificationLog {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EmailTemplateCore on EmailTemplate {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SmsDispatchCore on SmsDispatch {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PushDeviceCore on PushDevice {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InboxThreadCore on InboxThread {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ChatChannelCore on ChatChannel {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ChannelMemberCore on ChannelMember {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DirectMessageCore on DirectMessage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReactionBadgeCore on ReactionBadge {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FileAttachmentCore on FileAttachment {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DocumentFolderCore on DocumentFolder {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DocumentPageCore on DocumentPage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PageCommentCore on PageComment {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ApprovalRequestCore on ApprovalRequest {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReviewChecklistCore on ReviewChecklist {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TaskBoardCore on TaskBoard {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BoardColumnCore on BoardColumn {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SprintCycleCore on SprintCycle {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MilestoneGoalCore on MilestoneGoal {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RoadmapItemCore on RoadmapItem {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RequirementSpecCore on RequirementSpec {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DesignAssetCore on DesignAsset {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PrototypeFrameCore on PrototypeFrame {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TestSuiteCore on TestSuite {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TestCaseCore on TestCase {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TestRunCore on TestRun {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DefectReportCore on DefectReport {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PatchSetCore on PatchSet {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CodeRepositoryCore on CodeRepository {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BranchRuleCore on BranchRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CommitRecordCore on CommitRecord {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MergeRequestCore on MergeRequest {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReviewThreadCore on ReviewThread {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PackageVersionCore on PackageVersion {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DependencyAlertCore on DependencyAlert {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BuildPipelineCore on BuildPipeline {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RunnerAgentCore on RunnerAgent {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CatalogProductCore on CatalogProduct {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ProductFamilyCore on ProductFamily {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment VariantOptionCore on VariantOption {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InventoryLotCore on InventoryLot {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment StockLedgerCore on StockLedger {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment WarehouseAisleCore on WarehouseAisle {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BinLocationCore on BinLocation {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FulfillmentOrderCore on FulfillmentOrder {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PickListCore on PickList {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PackingCartonCore on PackingCarton {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CarrierLabelCore on CarrierLabel {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TrackingCheckpointCore on TrackingCheckpoint {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReturnRequestCore on ReturnRequest {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RefundLedgerCore on RefundLedger {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SupplierProfileCore on SupplierProfile {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SupplierCatalogCore on SupplierCatalog {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PurchaseDraftCore on PurchaseDraft {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReceivingDockCore on ReceivingDock {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InspectionLotCore on InspectionLot {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment QualityDefectCore on QualityDefect {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CorrectivePlanCore on CorrectivePlan {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EquipmentAssetCore on EquipmentAsset {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment SensorReadingCore on SensorReading {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MaintenanceLogCore on MaintenanceLog {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CalibrationRecordCore on CalibrationRecord {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FacilityZoneCore on FacilityZone {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FloorPlanCore on FloorPlan {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DeskBookingCore on DeskBooking {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment VisitorPassCore on VisitorPass {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BadgeSwipeCore on BadgeSwipe {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FleetAssetCore on FleetAsset {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RouteManifestCore on RouteManifest {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DispatchStopCore on DispatchStop {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FuelLogCore on FuelLog {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CustomsManifestCore on CustomsManifest {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TariffScheduleCore on TariffSchedule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FreightQuoteCore on FreightQuote {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LedgerBookCore on LedgerBook {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AccountCodeCore on AccountCode {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment JournalBatchCore on JournalBatch {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PostingLineCore on PostingLine {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment FiscalQuarterCore on FiscalQuarter {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BudgetLineCore on BudgetLine {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ForecastScenarioCore on ForecastScenario {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CashPositionCore on CashPosition {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TreasuryTransferCore on TreasuryTransfer {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BankFeedCore on BankFeed {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MatchRuleCore on MatchRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AssetRegisterCore on AssetRegister {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment AmortizationEntryCore on AmortizationEntry {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CostAllocationCore on CostAllocation {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ExpenseReportCore on ExpenseReport {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ReceiptScanCore on ReceiptScan {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PerDiemPolicyCore on PerDiemPolicy {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment StaffMemberCore on StaffMember {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment OrgUnitCore on OrgUnit {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment JobPositionCore on JobPosition {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CompensationBandCore on CompensationBand {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LeaveBalanceCore on LeaveBalance {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TimeSheetCore on TimeSheet {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment TrainingCourseCore on TrainingCourse {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CertificationBadgeCore on CertificationBadge {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PerformanceCycleCore on PerformanceCycle {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment GoalCheckinCore on GoalCheckin {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RecruitingRoleCore on RecruitingRole {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment CandidateProfileCore on CandidateProfile {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InterviewStageCore on InterviewStage {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment OfferLetterCore on OfferLetter {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment OnboardingTaskCore on OnboardingTask {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment PayrollBatchCore on PayrollBatch {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment DeductionRuleCore on DeductionRule {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment BenefitEnrollmentCore on BenefitEnrollment {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ComplianceFilingCore on ComplianceFiling {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment LegalEntityCore on LegalEntity {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment VendorContractCore on VendorContract {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment InsurancePolicyCore on InsurancePolicy {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment IncidentClaimCore on IncidentClaim {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment RiskMitigationCore on RiskMitigation {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment ControlTestCore on ControlTest {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment EvidenceFileCore on EvidenceFile {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+fragment MetricRollupCore on MetricRollup {
+  id
+  publicId
+  code
+  state
+  updatedAt
+  score
+  labels
+}
+
+query ListTenant($filter: TenantFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: tenantConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TenantCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: workspace {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTenant(query: $query) {
+    __typename
+    ... on Tenant {
+      ...TenantCore
+    }
+    ... on TenantEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateTenantState($id: ID!, $state: TenantState!) {
+  event: updateTenantState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...TenantCore
+    }
+  }
+}
+
+subscription OnTenantChanged($ids: [ID!]!) {
+  onTenantChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...TenantCore
+    }
+  }
+}
+
+query ListWorkspace($filter: WorkspaceFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: workspaceConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkspaceCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: region {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWorkspace(query: $query) {
+    __typename
+    ... on Workspace {
+      ...WorkspaceCore
+    }
+    ... on WorkspaceEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWorkspaceState($id: ID!, $state: WorkspaceState!) {
+  event: updateWorkspaceState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WorkspaceCore
+    }
+  }
+}
+
+subscription OnWorkspaceChanged($ids: [ID!]!) {
+  onWorkspaceChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WorkspaceCore
+    }
+  }
+}
+
+query ListRegion($filter: RegionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: regionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RegionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: cluster {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRegion(query: $query) {
+    __typename
+    ... on Region {
+      ...RegionCore
+    }
+    ... on RegionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateRegionState($id: ID!, $state: RegionState!) {
+  event: updateRegionState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...RegionCore
+    }
+  }
+}
+
+subscription OnRegionChanged($ids: [ID!]!) {
+  onRegionChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...RegionCore
+    }
+  }
+}
+
+query ListCluster($filter: ClusterFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: clusterConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ClusterCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: namespace {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCluster(query: $query) {
+    __typename
+    ... on Cluster {
+      ...ClusterCore
+    }
+    ... on ClusterEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateClusterState($id: ID!, $state: ClusterState!) {
+  event: updateClusterState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ClusterCore
+    }
+  }
+}
+
+subscription OnClusterChanged($ids: [ID!]!) {
+  onClusterChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ClusterCore
+    }
+  }
+}
+
+query ListNamespace($filter: NamespaceFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: namespaceConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...NamespaceCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: environment {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findNamespace(query: $query) {
+    __typename
+    ... on Namespace {
+      ...NamespaceCore
+    }
+    ... on NamespaceEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateNamespaceState($id: ID!, $state: NamespaceState!) {
+  event: updateNamespaceState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...NamespaceCore
+    }
+  }
+}
+
+subscription OnNamespaceChanged($ids: [ID!]!) {
+  onNamespaceChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...NamespaceCore
+    }
+  }
+}
+
+query ListEnvironment($filter: EnvironmentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: environmentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...EnvironmentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: secret {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findEnvironment(query: $query) {
+    __typename
+    ... on Environment {
+      ...EnvironmentCore
+    }
+    ... on EnvironmentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateEnvironmentState($id: ID!, $state: EnvironmentState!) {
+  event: updateEnvironmentState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...EnvironmentCore
+    }
+  }
+}
+
+subscription OnEnvironmentChanged($ids: [ID!]!) {
+  onEnvironmentChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...EnvironmentCore
+    }
+  }
+}
+
+query ListSecret($filter: SecretFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: secretConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SecretCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: certificate {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSecret(query: $query) {
+    __typename
+    ... on Secret {
+      ...SecretCore
+    }
+    ... on SecretEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateSecretState($id: ID!, $state: SecretState!) {
+  event: updateSecretState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...SecretCore
+    }
+  }
+}
+
+subscription OnSecretChanged($ids: [ID!]!) {
+  onSecretChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...SecretCore
+    }
+  }
+}
+
+query ListCertificate($filter: CertificateFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: certificateConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CertificateCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: policy {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCertificate(query: $query) {
+    __typename
+    ... on Certificate {
+      ...CertificateCore
+    }
+    ... on CertificateEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateCertificateState($id: ID!, $state: CertificateState!) {
+  event: updateCertificateState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...CertificateCore
+    }
+  }
+}
+
+subscription OnCertificateChanged($ids: [ID!]!) {
+  onCertificateChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...CertificateCore
+    }
+  }
+}
+
+query ListPolicy($filter: PolicyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: policyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PolicyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: roleBinding {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPolicy(query: $query) {
+    __typename
+    ... on Policy {
+      ...PolicyCore
+    }
+    ... on PolicyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdatePolicyState($id: ID!, $state: PolicyState!) {
+  event: updatePolicyState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...PolicyCore
+    }
+  }
+}
+
+subscription OnPolicyChanged($ids: [ID!]!) {
+  onPolicyChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...PolicyCore
+    }
+  }
+}
+
+query ListRoleBinding($filter: RoleBindingFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: roleBindingConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RoleBindingCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: serviceAccount {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRoleBinding(query: $query) {
+    __typename
+    ... on RoleBinding {
+      ...RoleBindingCore
+    }
+    ... on RoleBindingEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateRoleBindingState($id: ID!, $state: RoleBindingState!) {
+  event: updateRoleBindingState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...RoleBindingCore
+    }
+  }
+}
+
+subscription OnRoleBindingChanged($ids: [ID!]!) {
+  onRoleBindingChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...RoleBindingCore
+    }
+  }
+}
+
+query ListServiceAccount($filter: ServiceAccountFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: serviceAccountConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ServiceAccountCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: auditEvent {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findServiceAccount(query: $query) {
+    __typename
+    ... on ServiceAccount {
+      ...ServiceAccountCore
+    }
+    ... on ServiceAccountEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateServiceAccountState($id: ID!, $state: ServiceAccountState!) {
+  event: updateServiceAccountState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ServiceAccountCore
+    }
+  }
+}
+
+subscription OnServiceAccountChanged($ids: [ID!]!) {
+  onServiceAccountChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ServiceAccountCore
+    }
+  }
+}
+
+query ListAuditEvent($filter: AuditEventFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: auditEventConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AuditEventCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: complianceReport {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAuditEvent(query: $query) {
+    __typename
+    ... on AuditEvent {
+      ...AuditEventCore
+    }
+    ... on AuditEventEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateAuditEventState($id: ID!, $state: AuditEventState!) {
+  event: updateAuditEventState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...AuditEventCore
+    }
+  }
+}
+
+subscription OnAuditEventChanged($ids: [ID!]!) {
+  onAuditEventChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...AuditEventCore
+    }
+  }
+}
+
+query ListComplianceReport($filter: ComplianceReportFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: complianceReportConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ComplianceReportCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: riskAssessment {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findComplianceReport(query: $query) {
+    __typename
+    ... on ComplianceReport {
+      ...ComplianceReportCore
+    }
+    ... on ComplianceReportEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateComplianceReportState($id: ID!, $state: ComplianceReportState!) {
+  event: updateComplianceReportState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ComplianceReportCore
+    }
+  }
+}
+
+subscription OnComplianceReportChanged($ids: [ID!]!) {
+  onComplianceReportChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ComplianceReportCore
+    }
+  }
+}
+
+query ListRiskAssessment($filter: RiskAssessmentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: riskAssessmentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RiskAssessmentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: accessGrant {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRiskAssessment(query: $query) {
+    __typename
+    ... on RiskAssessment {
+      ...RiskAssessmentCore
+    }
+    ... on RiskAssessmentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateRiskAssessmentState($id: ID!, $state: RiskAssessmentState!) {
+  event: updateRiskAssessmentState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...RiskAssessmentCore
+    }
+  }
+}
+
+subscription OnRiskAssessmentChanged($ids: [ID!]!) {
+  onRiskAssessmentChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...RiskAssessmentCore
+    }
+  }
+}
+
+query ListAccessGrant($filter: AccessGrantFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: accessGrantConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AccessGrantCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: sessionToken {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAccessGrant(query: $query) {
+    __typename
+    ... on AccessGrant {
+      ...AccessGrantCore
+    }
+    ... on AccessGrantEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateAccessGrantState($id: ID!, $state: AccessGrantState!) {
+  event: updateAccessGrantState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...AccessGrantCore
+    }
+  }
+}
+
+subscription OnAccessGrantChanged($ids: [ID!]!) {
+  onAccessGrantChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...AccessGrantCore
+    }
+  }
+}
+
+query ListSessionToken($filter: SessionTokenFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: sessionTokenConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SessionTokenCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: identityProvider {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSessionToken(query: $query) {
+    __typename
+    ... on SessionToken {
+      ...SessionTokenCore
+    }
+    ... on SessionTokenEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateSessionTokenState($id: ID!, $state: SessionTokenState!) {
+  event: updateSessionTokenState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...SessionTokenCore
+    }
+  }
+}
+
+subscription OnSessionTokenChanged($ids: [ID!]!) {
+  onSessionTokenChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...SessionTokenCore
+    }
+  }
+}
+
+query ListIdentityProvider($filter: IdentityProviderFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: identityProviderConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...IdentityProviderCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: directoryGroup {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findIdentityProvider(query: $query) {
+    __typename
+    ... on IdentityProvider {
+      ...IdentityProviderCore
+    }
+    ... on IdentityProviderEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateIdentityProviderState($id: ID!, $state: IdentityProviderState!) {
+  event: updateIdentityProviderState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...IdentityProviderCore
+    }
+  }
+}
+
+subscription OnIdentityProviderChanged($ids: [ID!]!) {
+  onIdentityProviderChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...IdentityProviderCore
+    }
+  }
+}
+
+query ListDirectoryGroup($filter: DirectoryGroupFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: directoryGroupConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DirectoryGroupCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: apiKey {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDirectoryGroup(query: $query) {
+    __typename
+    ... on DirectoryGroup {
+      ...DirectoryGroupCore
+    }
+    ... on DirectoryGroupEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateDirectoryGroupState($id: ID!, $state: DirectoryGroupState!) {
+  event: updateDirectoryGroupState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...DirectoryGroupCore
+    }
+  }
+}
+
+subscription OnDirectoryGroupChanged($ids: [ID!]!) {
+  onDirectoryGroupChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...DirectoryGroupCore
+    }
+  }
+}
+
+query ListApiKey($filter: ApiKeyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: apiKeyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ApiKeyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: webhookEndpoint {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findApiKey(query: $query) {
+    __typename
+    ... on ApiKey {
+      ...ApiKeyCore
+    }
+    ... on ApiKeyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateApiKeyState($id: ID!, $state: ApiKeyState!) {
+  event: updateApiKeyState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ApiKeyCore
+    }
+  }
+}
+
+subscription OnApiKeyChanged($ids: [ID!]!) {
+  onApiKeyChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ApiKeyCore
+    }
+  }
+}
+
+query ListWebhookEndpoint($filter: WebhookEndpointFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: webhookEndpointConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WebhookEndpointCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: webhookDelivery {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWebhookEndpoint(query: $query) {
+    __typename
+    ... on WebhookEndpoint {
+      ...WebhookEndpointCore
+    }
+    ... on WebhookEndpointEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWebhookEndpointState($id: ID!, $state: WebhookEndpointState!) {
+  event: updateWebhookEndpointState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WebhookEndpointCore
+    }
+  }
+}
+
+subscription OnWebhookEndpointChanged($ids: [ID!]!) {
+  onWebhookEndpointChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WebhookEndpointCore
+    }
+  }
+}
+
+query ListWebhookDelivery($filter: WebhookDeliveryFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: webhookDeliveryConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WebhookDeliveryCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: eventStream {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWebhookDelivery(query: $query) {
+    __typename
+    ... on WebhookDelivery {
+      ...WebhookDeliveryCore
+    }
+    ... on WebhookDeliveryEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWebhookDeliveryState($id: ID!, $state: WebhookDeliveryState!) {
+  event: updateWebhookDeliveryState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WebhookDeliveryCore
+    }
+  }
+}
+
+subscription OnWebhookDeliveryChanged($ids: [ID!]!) {
+  onWebhookDeliveryChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WebhookDeliveryCore
+    }
+  }
+}
+
+query ListEventStream($filter: EventStreamFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: eventStreamConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...EventStreamCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: eventSubscription {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findEventStream(query: $query) {
+    __typename
+    ... on EventStream {
+      ...EventStreamCore
+    }
+    ... on EventStreamEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateEventStreamState($id: ID!, $state: EventStreamState!) {
+  event: updateEventStreamState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...EventStreamCore
+    }
+  }
+}
+
+subscription OnEventStreamChanged($ids: [ID!]!) {
+  onEventStreamChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...EventStreamCore
+    }
+  }
+}
+
+query ListEventSubscription($filter: EventSubscriptionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: eventSubscriptionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...EventSubscriptionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: deadLetterItem {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findEventSubscription(query: $query) {
+    __typename
+    ... on EventSubscription {
+      ...EventSubscriptionCore
+    }
+    ... on EventSubscriptionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateEventSubscriptionState($id: ID!, $state: EventSubscriptionState!) {
+  event: updateEventSubscriptionState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...EventSubscriptionCore
+    }
+  }
+}
+
+subscription OnEventSubscriptionChanged($ids: [ID!]!) {
+  onEventSubscriptionChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...EventSubscriptionCore
+    }
+  }
+}
+
+query ListDeadLetterItem($filter: DeadLetterItemFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: deadLetterItemConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DeadLetterItemCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: queuePartition {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDeadLetterItem(query: $query) {
+    __typename
+    ... on DeadLetterItem {
+      ...DeadLetterItemCore
+    }
+    ... on DeadLetterItemEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateDeadLetterItemState($id: ID!, $state: DeadLetterItemState!) {
+  event: updateDeadLetterItemState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...DeadLetterItemCore
+    }
+  }
+}
+
+subscription OnDeadLetterItemChanged($ids: [ID!]!) {
+  onDeadLetterItemChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...DeadLetterItemCore
+    }
+  }
+}
+
+query ListQueuePartition($filter: QueuePartitionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: queuePartitionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...QueuePartitionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: workerPool {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findQueuePartition(query: $query) {
+    __typename
+    ... on QueuePartition {
+      ...QueuePartitionCore
+    }
+    ... on QueuePartitionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateQueuePartitionState($id: ID!, $state: QueuePartitionState!) {
+  event: updateQueuePartitionState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...QueuePartitionCore
+    }
+  }
+}
+
+subscription OnQueuePartitionChanged($ids: [ID!]!) {
+  onQueuePartitionChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...QueuePartitionCore
+    }
+  }
+}
+
+query ListWorkerPool($filter: WorkerPoolFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: workerPoolConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkerPoolCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: jobDefinition {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWorkerPool(query: $query) {
+    __typename
+    ... on WorkerPool {
+      ...WorkerPoolCore
+    }
+    ... on WorkerPoolEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWorkerPoolState($id: ID!, $state: WorkerPoolState!) {
+  event: updateWorkerPoolState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WorkerPoolCore
+    }
+  }
+}
+
+subscription OnWorkerPoolChanged($ids: [ID!]!) {
+  onWorkerPoolChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WorkerPoolCore
+    }
+  }
+}
+
+query ListJobDefinition($filter: JobDefinitionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: jobDefinitionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...JobDefinitionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: jobExecution {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findJobDefinition(query: $query) {
+    __typename
+    ... on JobDefinition {
+      ...JobDefinitionCore
+    }
+    ... on JobDefinitionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateJobDefinitionState($id: ID!, $state: JobDefinitionState!) {
+  event: updateJobDefinitionState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...JobDefinitionCore
+    }
+  }
+}
+
+subscription OnJobDefinitionChanged($ids: [ID!]!) {
+  onJobDefinitionChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...JobDefinitionCore
+    }
+  }
+}
+
+query ListJobExecution($filter: JobExecutionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: jobExecutionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...JobExecutionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: cronSchedule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findJobExecution(query: $query) {
+    __typename
+    ... on JobExecution {
+      ...JobExecutionCore
+    }
+    ... on JobExecutionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateJobExecutionState($id: ID!, $state: JobExecutionState!) {
+  event: updateJobExecutionState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...JobExecutionCore
+    }
+  }
+}
+
+subscription OnJobExecutionChanged($ids: [ID!]!) {
+  onJobExecutionChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...JobExecutionCore
+    }
+  }
+}
+
+query ListCronSchedule($filter: CronScheduleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: cronScheduleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CronScheduleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: workflowGraph {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCronSchedule(query: $query) {
+    __typename
+    ... on CronSchedule {
+      ...CronScheduleCore
+    }
+    ... on CronScheduleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateCronScheduleState($id: ID!, $state: CronScheduleState!) {
+  event: updateCronScheduleState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...CronScheduleCore
+    }
+  }
+}
+
+subscription OnCronScheduleChanged($ids: [ID!]!) {
+  onCronScheduleChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...CronScheduleCore
+    }
+  }
+}
+
+query ListWorkflowGraph($filter: WorkflowGraphFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: workflowGraphConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkflowGraphCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: workflowStep {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWorkflowGraph(query: $query) {
+    __typename
+    ... on WorkflowGraph {
+      ...WorkflowGraphCore
+    }
+    ... on WorkflowGraphEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWorkflowGraphState($id: ID!, $state: WorkflowGraphState!) {
+  event: updateWorkflowGraphState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WorkflowGraphCore
+    }
+  }
+}
+
+subscription OnWorkflowGraphChanged($ids: [ID!]!) {
+  onWorkflowGraphChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WorkflowGraphCore
+    }
+  }
+}
+
+query ListWorkflowStep($filter: WorkflowStepFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: workflowStepConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkflowStepCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: workflowRun {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWorkflowStep(query: $query) {
+    __typename
+    ... on WorkflowStep {
+      ...WorkflowStepCore
+    }
+    ... on WorkflowStepEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWorkflowStepState($id: ID!, $state: WorkflowStepState!) {
+  event: updateWorkflowStepState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WorkflowStepCore
+    }
+  }
+}
+
+subscription OnWorkflowStepChanged($ids: [ID!]!) {
+  onWorkflowStepChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WorkflowStepCore
+    }
+  }
+}
+
+query ListWorkflowRun($filter: WorkflowRunFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: workflowRunConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkflowRunCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: artifactBuild {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findWorkflowRun(query: $query) {
+    __typename
+    ... on WorkflowRun {
+      ...WorkflowRunCore
+    }
+    ... on WorkflowRunEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateWorkflowRunState($id: ID!, $state: WorkflowRunState!) {
+  event: updateWorkflowRunState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...WorkflowRunCore
+    }
+  }
+}
+
+subscription OnWorkflowRunChanged($ids: [ID!]!) {
+  onWorkflowRunChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...WorkflowRunCore
+    }
+  }
+}
+
+query ListArtifactBuild($filter: ArtifactBuildFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: artifactBuildConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ArtifactBuildCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: containerImage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findArtifactBuild(query: $query) {
+    __typename
+    ... on ArtifactBuild {
+      ...ArtifactBuildCore
+    }
+    ... on ArtifactBuildEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateArtifactBuildState($id: ID!, $state: ArtifactBuildState!) {
+  event: updateArtifactBuildState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ArtifactBuildCore
+    }
+  }
+}
+
+subscription OnArtifactBuildChanged($ids: [ID!]!) {
+  onArtifactBuildChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ArtifactBuildCore
+    }
+  }
+}
+
+query ListContainerImage($filter: ContainerImageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: containerImageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ContainerImageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: releaseChannel {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findContainerImage(query: $query) {
+    __typename
+    ... on ContainerImage {
+      ...ContainerImageCore
+    }
+    ... on ContainerImageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateContainerImageState($id: ID!, $state: ContainerImageState!) {
+  event: updateContainerImageState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ContainerImageCore
+    }
+  }
+}
+
+subscription OnContainerImageChanged($ids: [ID!]!) {
+  onContainerImageChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ContainerImageCore
+    }
+  }
+}
+
+query ListReleaseChannel($filter: ReleaseChannelFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: releaseChannelConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReleaseChannelCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: deploymentPlan {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findReleaseChannel(query: $query) {
+    __typename
+    ... on ReleaseChannel {
+      ...ReleaseChannelCore
+    }
+    ... on ReleaseChannelEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateReleaseChannelState($id: ID!, $state: ReleaseChannelState!) {
+  event: updateReleaseChannelState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...ReleaseChannelCore
+    }
+  }
+}
+
+subscription OnReleaseChannelChanged($ids: [ID!]!) {
+  onReleaseChannelChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...ReleaseChannelCore
+    }
+  }
+}
+
+query ListDeploymentPlan($filter: DeploymentPlanFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: deploymentPlanConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DeploymentPlanCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: rolloutStage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDeploymentPlan(query: $query) {
+    __typename
+    ... on DeploymentPlan {
+      ...DeploymentPlanCore
+    }
+    ... on DeploymentPlanEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateDeploymentPlanState($id: ID!, $state: DeploymentPlanState!) {
+  event: updateDeploymentPlanState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...DeploymentPlanCore
+    }
+  }
+}
+
+subscription OnDeploymentPlanChanged($ids: [ID!]!) {
+  onDeploymentPlanChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...DeploymentPlanCore
+    }
+  }
+}
+
+query ListRolloutStage($filter: RolloutStageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: rolloutStageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RolloutStageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: canaryMetric {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRolloutStage(query: $query) {
+    __typename
+    ... on RolloutStage {
+      ...RolloutStageCore
+    }
+    ... on RolloutStageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateRolloutStageState($id: ID!, $state: RolloutStageState!) {
+  event: updateRolloutStageState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...RolloutStageCore
+    }
+  }
+}
+
+subscription OnRolloutStageChanged($ids: [ID!]!) {
+  onRolloutStageChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...RolloutStageCore
+    }
+  }
+}
+
+query ListCanaryMetric($filter: CanaryMetricFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: canaryMetricConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CanaryMetricCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: featureFlag {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCanaryMetric(query: $query) {
+    __typename
+    ... on CanaryMetric {
+      ...CanaryMetricCore
+    }
+    ... on CanaryMetricEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateCanaryMetricState($id: ID!, $state: CanaryMetricState!) {
+  event: updateCanaryMetricState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...CanaryMetricCore
+    }
+  }
+}
+
+subscription OnCanaryMetricChanged($ids: [ID!]!) {
+  onCanaryMetricChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...CanaryMetricCore
+    }
+  }
+}
+
+query ListFeatureFlag($filter: FeatureFlagFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: featureFlagConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FeatureFlagCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: flagRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findFeatureFlag(query: $query) {
+    __typename
+    ... on FeatureFlag {
+      ...FeatureFlagCore
+    }
+    ... on FeatureFlagEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateFeatureFlagState($id: ID!, $state: FeatureFlagState!) {
+  event: updateFeatureFlagState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...FeatureFlagCore
+    }
+  }
+}
+
+subscription OnFeatureFlagChanged($ids: [ID!]!) {
+  onFeatureFlagChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...FeatureFlagCore
+    }
+  }
+}
+
+query ListFlagRule($filter: FlagRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: flagRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FlagRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: experimentArm {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findFlagRule(query: $query) {
+    __typename
+    ... on FlagRule {
+      ...FlagRuleCore
+    }
+    ... on FlagRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+mutation UpdateFlagRuleState($id: ID!, $state: FlagRuleState!) {
+  event: updateFlagRuleState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    entity {
+      ...FlagRuleCore
+    }
+  }
+}
+
+subscription OnFlagRuleChanged($ids: [ID!]!) {
+  onFlagRuleChanged(ids: $ids) {
+    occurredAt
+    entity {
+      ...FlagRuleCore
+    }
+  }
+}
+
+query ListExperimentArm($filter: ExperimentArmFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: experimentArmConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ExperimentArmCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: telemetrySpan {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findExperimentArm(query: $query) {
+    __typename
+    ... on ExperimentArm {
+      ...ExperimentArmCore
+    }
+    ... on ExperimentArmEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTelemetrySpan($filter: TelemetrySpanFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: telemetrySpanConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TelemetrySpanCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: metricSeries {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTelemetrySpan(query: $query) {
+    __typename
+    ... on TelemetrySpan {
+      ...TelemetrySpanCore
+    }
+    ... on TelemetrySpanEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListMetricSeries($filter: MetricSeriesFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: metricSeriesConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MetricSeriesCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: alertRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findMetricSeries(query: $query) {
+    __typename
+    ... on MetricSeries {
+      ...MetricSeriesCore
+    }
+    ... on MetricSeriesEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListAlertRule($filter: AlertRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: alertRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AlertRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: alertIncident {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAlertRule(query: $query) {
+    __typename
+    ... on AlertRule {
+      ...AlertRuleCore
+    }
+    ... on AlertRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListAlertIncident($filter: AlertIncidentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: alertIncidentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AlertIncidentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: escalationPolicy {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAlertIncident(query: $query) {
+    __typename
+    ... on AlertIncident {
+      ...AlertIncidentCore
+    }
+    ... on AlertIncidentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListEscalationPolicy($filter: EscalationPolicyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: escalationPolicyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...EscalationPolicyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: onCallShift {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findEscalationPolicy(query: $query) {
+    __typename
+    ... on EscalationPolicy {
+      ...EscalationPolicyCore
+    }
+    ... on EscalationPolicyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListOnCallShift($filter: OnCallShiftFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: onCallShiftConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...OnCallShiftCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: statusPage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findOnCallShift(query: $query) {
+    __typename
+    ... on OnCallShift {
+      ...OnCallShiftCore
+    }
+    ... on OnCallShiftEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListStatusPage($filter: StatusPageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: statusPageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StatusPageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: statusComponent {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findStatusPage(query: $query) {
+    __typename
+    ... on StatusPage {
+      ...StatusPageCore
+    }
+    ... on StatusPageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListStatusComponent($filter: StatusComponentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: statusComponentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StatusComponentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: maintenanceWindow {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findStatusComponent(query: $query) {
+    __typename
+    ... on StatusComponent {
+      ...StatusComponentCore
+    }
+    ... on StatusComponentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListMaintenanceWindow($filter: MaintenanceWindowFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: maintenanceWindowConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MaintenanceWindowCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: logArchive {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findMaintenanceWindow(query: $query) {
+    __typename
+    ... on MaintenanceWindow {
+      ...MaintenanceWindowCore
+    }
+    ... on MaintenanceWindowEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListLogArchive($filter: LogArchiveFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: logArchiveConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LogArchiveCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: traceSample {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findLogArchive(query: $query) {
+    __typename
+    ... on LogArchive {
+      ...LogArchiveCore
+    }
+    ... on LogArchiveEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTraceSample($filter: TraceSampleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: traceSampleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TraceSampleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: dashboardPanel {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTraceSample(query: $query) {
+    __typename
+    ... on TraceSample {
+      ...TraceSampleCore
+    }
+    ... on TraceSampleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDashboardPanel($filter: DashboardPanelFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: dashboardPanelConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DashboardPanelCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: savedQuery {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDashboardPanel(query: $query) {
+    __typename
+    ... on DashboardPanel {
+      ...DashboardPanelCore
+    }
+    ... on DashboardPanelEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSavedQuery($filter: SavedQueryFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: savedQueryConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SavedQueryCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: dataSource {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSavedQuery(query: $query) {
+    __typename
+    ... on SavedQuery {
+      ...SavedQueryCore
+    }
+    ... on SavedQueryEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDataSource($filter: DataSourceFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: dataSourceConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DataSourceCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: dataPipeline {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDataSource(query: $query) {
+    __typename
+    ... on DataSource {
+      ...DataSourceCore
+    }
+    ... on DataSourceEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDataPipeline($filter: DataPipelineFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: dataPipelineConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DataPipelineCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: pipelineStage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDataPipeline(query: $query) {
+    __typename
+    ... on DataPipeline {
+      ...DataPipelineCore
+    }
+    ... on DataPipelineEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPipelineStage($filter: PipelineStageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: pipelineStageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PipelineStageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: transformRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPipelineStage(query: $query) {
+    __typename
+    ... on PipelineStage {
+      ...PipelineStageCore
+    }
+    ... on PipelineStageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTransformRule($filter: TransformRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: transformRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TransformRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: schemaRegistry {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTransformRule(query: $query) {
+    __typename
+    ... on TransformRule {
+      ...TransformRuleCore
+    }
+    ... on TransformRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSchemaRegistry($filter: SchemaRegistryFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: schemaRegistryConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SchemaRegistryCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: datasetSnapshot {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSchemaRegistry(query: $query) {
+    __typename
+    ... on SchemaRegistry {
+      ...SchemaRegistryCore
+    }
+    ... on SchemaRegistryEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDatasetSnapshot($filter: DatasetSnapshotFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: datasetSnapshotConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DatasetSnapshotCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: partitionIndex {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDatasetSnapshot(query: $query) {
+    __typename
+    ... on DatasetSnapshot {
+      ...DatasetSnapshotCore
+    }
+    ... on DatasetSnapshotEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPartitionIndex($filter: PartitionIndexFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: partitionIndexConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PartitionIndexCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: lineageEdge {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPartitionIndex(query: $query) {
+    __typename
+    ... on PartitionIndex {
+      ...PartitionIndexCore
+    }
+    ... on PartitionIndexEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListLineageEdge($filter: LineageEdgeFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: lineageEdgeConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LineageEdgeCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: qualityCheck {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findLineageEdge(query: $query) {
+    __typename
+    ... on LineageEdge {
+      ...LineageEdgeCore
+    }
+    ... on LineageEdgeEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListQualityCheck($filter: QualityCheckFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: qualityCheckConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...QualityCheckCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: anomalySignal {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findQualityCheck(query: $query) {
+    __typename
+    ... on QualityCheck {
+      ...QualityCheckCore
+    }
+    ... on QualityCheckEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListAnomalySignal($filter: AnomalySignalFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: anomalySignalConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AnomalySignalCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: catalogAsset {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAnomalySignal(query: $query) {
+    __typename
+    ... on AnomalySignal {
+      ...AnomalySignalCore
+    }
+    ... on AnomalySignalEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCatalogAsset($filter: CatalogAssetFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: catalogAssetConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CatalogAssetCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: glossaryTerm {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCatalogAsset(query: $query) {
+    __typename
+    ... on CatalogAsset {
+      ...CatalogAssetCore
+    }
+    ... on CatalogAssetEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListGlossaryTerm($filter: GlossaryTermFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: glossaryTermConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...GlossaryTermCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: ownershipTag {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findGlossaryTerm(query: $query) {
+    __typename
+    ... on GlossaryTerm {
+      ...GlossaryTermCore
+    }
+    ... on GlossaryTermEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListOwnershipTag($filter: OwnershipTagFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: ownershipTagConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...OwnershipTagCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: retentionPolicy {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findOwnershipTag(query: $query) {
+    __typename
+    ... on OwnershipTag {
+      ...OwnershipTagCore
+    }
+    ... on OwnershipTagEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRetentionPolicy($filter: RetentionPolicyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: retentionPolicyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RetentionPolicyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: exportTask {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRetentionPolicy(query: $query) {
+    __typename
+    ... on RetentionPolicy {
+      ...RetentionPolicyCore
+    }
+    ... on RetentionPolicyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListExportTask($filter: ExportTaskFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: exportTaskConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ExportTaskCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: importBatch {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findExportTask(query: $query) {
+    __typename
+    ... on ExportTask {
+      ...ExportTaskCore
+    }
+    ... on ExportTaskEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListImportBatch($filter: ImportBatchFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: importBatchConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ImportBatchCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: syncConnector {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findImportBatch(query: $query) {
+    __typename
+    ... on ImportBatch {
+      ...ImportBatchCore
+    }
+    ... on ImportBatchEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSyncConnector($filter: SyncConnectorFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: syncConnectorConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SyncConnectorCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: syncCursor {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSyncConnector(query: $query) {
+    __typename
+    ... on SyncConnector {
+      ...SyncConnectorCore
+    }
+    ... on SyncConnectorEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSyncCursor($filter: SyncCursorFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: syncCursorConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SyncCursorCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: fieldMapping {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSyncCursor(query: $query) {
+    __typename
+    ... on SyncCursor {
+      ...SyncCursorCore
+    }
+    ... on SyncCursorEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListFieldMapping($filter: FieldMappingFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: fieldMappingConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FieldMappingCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: conflictRecord {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findFieldMapping(query: $query) {
+    __typename
+    ... on FieldMapping {
+      ...FieldMappingCore
+    }
+    ... on FieldMappingEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListConflictRecord($filter: ConflictRecordFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: conflictRecordConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ConflictRecordCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: backupArchive {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findConflictRecord(query: $query) {
+    __typename
+    ... on ConflictRecord {
+      ...ConflictRecordCore
+    }
+    ... on ConflictRecordEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListBackupArchive($filter: BackupArchiveFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: backupArchiveConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BackupArchiveCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: restorePoint {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findBackupArchive(query: $query) {
+    __typename
+    ... on BackupArchive {
+      ...BackupArchiveCore
+    }
+    ... on BackupArchiveEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRestorePoint($filter: RestorePointFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: restorePointConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RestorePointCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: storageBucket {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRestorePoint(query: $query) {
+    __typename
+    ... on RestorePoint {
+      ...RestorePointCore
+    }
+    ... on RestorePointEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListStorageBucket($filter: StorageBucketFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: storageBucketConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StorageBucketCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: objectVersion {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findStorageBucket(query: $query) {
+    __typename
+    ... on StorageBucket {
+      ...StorageBucketCore
+    }
+    ... on StorageBucketEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListObjectVersion($filter: ObjectVersionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: objectVersionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ObjectVersionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: lifecycleRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findObjectVersion(query: $query) {
+    __typename
+    ... on ObjectVersion {
+      ...ObjectVersionCore
+    }
+    ... on ObjectVersionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListLifecycleRule($filter: LifecycleRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: lifecycleRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LifecycleRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: replicationLink {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findLifecycleRule(query: $query) {
+    __typename
+    ... on LifecycleRule {
+      ...LifecycleRuleCore
+    }
+    ... on LifecycleRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListReplicationLink($filter: ReplicationLinkFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: replicationLinkConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReplicationLinkCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: cacheCluster {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findReplicationLink(query: $query) {
+    __typename
+    ... on ReplicationLink {
+      ...ReplicationLinkCore
+    }
+    ... on ReplicationLinkEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCacheCluster($filter: CacheClusterFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: cacheClusterConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CacheClusterCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: cacheKey {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCacheCluster(query: $query) {
+    __typename
+    ... on CacheCluster {
+      ...CacheClusterCore
+    }
+    ... on CacheClusterEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCacheKey($filter: CacheKeyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: cacheKeyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CacheKeyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: rateLimitBucket {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCacheKey(query: $query) {
+    __typename
+    ... on CacheKey {
+      ...CacheKeyCore
+    }
+    ... on CacheKeyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRateLimitBucket($filter: RateLimitBucketFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: rateLimitBucketConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RateLimitBucketCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: circuitBreaker {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRateLimitBucket(query: $query) {
+    __typename
+    ... on RateLimitBucket {
+      ...RateLimitBucketCore
+    }
+    ... on RateLimitBucketEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCircuitBreaker($filter: CircuitBreakerFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: circuitBreakerConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CircuitBreakerCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: trafficRoute {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCircuitBreaker(query: $query) {
+    __typename
+    ... on CircuitBreaker {
+      ...CircuitBreakerCore
+    }
+    ... on CircuitBreakerEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTrafficRoute($filter: TrafficRouteFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: trafficRouteConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TrafficRouteCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: loadBalancer {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTrafficRoute(query: $query) {
+    __typename
+    ... on TrafficRoute {
+      ...TrafficRouteCore
+    }
+    ... on TrafficRouteEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListLoadBalancer($filter: LoadBalancerFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: loadBalancerConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LoadBalancerCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: ingressRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findLoadBalancer(query: $query) {
+    __typename
+    ... on LoadBalancer {
+      ...LoadBalancerCore
+    }
+    ... on LoadBalancerEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListIngressRule($filter: IngressRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: ingressRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...IngressRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: firewallRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findIngressRule(query: $query) {
+    __typename
+    ... on IngressRule {
+      ...IngressRuleCore
+    }
+    ... on IngressRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListFirewallRule($filter: FirewallRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: firewallRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FirewallRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: dnsZone {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findFirewallRule(query: $query) {
+    __typename
+    ... on FirewallRule {
+      ...FirewallRuleCore
+    }
+    ... on FirewallRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDnsZone($filter: DnsZoneFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: dnsZoneConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DnsZoneCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: dnsRecord {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDnsZone(query: $query) {
+    __typename
+    ... on DnsZone {
+      ...DnsZoneCore
+    }
+    ... on DnsZoneEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDnsRecord($filter: DnsRecordFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: dnsRecordConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DnsRecordCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: vpcNetwork {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDnsRecord(query: $query) {
+    __typename
+    ... on DnsRecord {
+      ...DnsRecordCore
+    }
+    ... on DnsRecordEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListVpcNetwork($filter: VpcNetworkFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: vpcNetworkConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VpcNetworkCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: subnetAllocation {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findVpcNetwork(query: $query) {
+    __typename
+    ... on VpcNetwork {
+      ...VpcNetworkCore
+    }
+    ... on VpcNetworkEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSubnetAllocation($filter: SubnetAllocationFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: subnetAllocationConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SubnetAllocationCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: gatewayPeer {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSubnetAllocation(query: $query) {
+    __typename
+    ... on SubnetAllocation {
+      ...SubnetAllocationCore
+    }
+    ... on SubnetAllocationEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListGatewayPeer($filter: GatewayPeerFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: gatewayPeerConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...GatewayPeerCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: tunnelEndpoint {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findGatewayPeer(query: $query) {
+    __typename
+    ... on GatewayPeer {
+      ...GatewayPeerCore
+    }
+    ... on GatewayPeerEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTunnelEndpoint($filter: TunnelEndpointFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: tunnelEndpointConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TunnelEndpointCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: computeNode {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTunnelEndpoint(query: $query) {
+    __typename
+    ... on TunnelEndpoint {
+      ...TunnelEndpointCore
+    }
+    ... on TunnelEndpointEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListComputeNode($filter: ComputeNodeFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: computeNodeConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ComputeNodeCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: nodePool {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findComputeNode(query: $query) {
+    __typename
+    ... on ComputeNode {
+      ...ComputeNodeCore
+    }
+    ... on ComputeNodeEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListNodePool($filter: NodePoolFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: nodePoolConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...NodePoolCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: volumeClaim {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findNodePool(query: $query) {
+    __typename
+    ... on NodePool {
+      ...NodePoolCore
+    }
+    ... on NodePoolEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListVolumeClaim($filter: VolumeClaimFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: volumeClaimConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VolumeClaimCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: snapshotSchedule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findVolumeClaim(query: $query) {
+    __typename
+    ... on VolumeClaim {
+      ...VolumeClaimCore
+    }
+    ... on VolumeClaimEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSnapshotSchedule($filter: SnapshotScheduleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: snapshotScheduleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SnapshotScheduleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: gpuAllocation {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSnapshotSchedule(query: $query) {
+    __typename
+    ... on SnapshotSchedule {
+      ...SnapshotScheduleCore
+    }
+    ... on SnapshotScheduleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListGpuAllocation($filter: GpuAllocationFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: gpuAllocationConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...GpuAllocationCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: quotaUsage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findGpuAllocation(query: $query) {
+    __typename
+    ... on GpuAllocation {
+      ...GpuAllocationCore
+    }
+    ... on GpuAllocationEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListQuotaUsage($filter: QuotaUsageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: quotaUsageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...QuotaUsageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: billingAccount {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findQuotaUsage(query: $query) {
+    __typename
+    ... on QuotaUsage {
+      ...QuotaUsageCore
+    }
+    ... on QuotaUsageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListBillingAccount($filter: BillingAccountFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: billingAccountConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BillingAccountCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: usageMeter {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findBillingAccount(query: $query) {
+    __typename
+    ... on BillingAccount {
+      ...BillingAccountCore
+    }
+    ... on BillingAccountEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListUsageMeter($filter: UsageMeterFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: usageMeterConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...UsageMeterCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: rateCard {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findUsageMeter(query: $query) {
+    __typename
+    ... on UsageMeter {
+      ...UsageMeterCore
+    }
+    ... on UsageMeterEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRateCard($filter: RateCardFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: rateCardConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RateCardCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: tierBracket {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRateCard(query: $query) {
+    __typename
+    ... on RateCard {
+      ...RateCardCore
+    }
+    ... on RateCardEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTierBracket($filter: TierBracketFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: tierBracketConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TierBracketCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: invoiceCycle {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTierBracket(query: $query) {
+    __typename
+    ... on TierBracket {
+      ...TierBracketCore
+    }
+    ... on TierBracketEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListInvoiceCycle($filter: InvoiceCycleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: invoiceCycleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InvoiceCycleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: invoiceItem {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findInvoiceCycle(query: $query) {
+    __typename
+    ... on InvoiceCycle {
+      ...InvoiceCycleCore
+    }
+    ... on InvoiceCycleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListInvoiceItem($filter: InvoiceItemFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: invoiceItemConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InvoiceItemCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: creditNote {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findInvoiceItem(query: $query) {
+    __typename
+    ... on InvoiceItem {
+      ...InvoiceItemCore
+    }
+    ... on InvoiceItemEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCreditNote($filter: CreditNoteFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: creditNoteConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CreditNoteCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: paymentMethod {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCreditNote(query: $query) {
+    __typename
+    ... on CreditNote {
+      ...CreditNoteCore
+    }
+    ... on CreditNoteEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPaymentMethod($filter: PaymentMethodFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: paymentMethodConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PaymentMethodCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: payoutTransfer {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPaymentMethod(query: $query) {
+    __typename
+    ... on PaymentMethod {
+      ...PaymentMethodCore
+    }
+    ... on PaymentMethodEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPayoutTransfer($filter: PayoutTransferFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: payoutTransferConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PayoutTransferCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: taxJurisdiction {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPayoutTransfer(query: $query) {
+    __typename
+    ... on PayoutTransfer {
+      ...PayoutTransferCore
+    }
+    ... on PayoutTransferEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTaxJurisdiction($filter: TaxJurisdictionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: taxJurisdictionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TaxJurisdictionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: taxExemption {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTaxJurisdiction(query: $query) {
+    __typename
+    ... on TaxJurisdiction {
+      ...TaxJurisdictionCore
+    }
+    ... on TaxJurisdictionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTaxExemption($filter: TaxExemptionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: taxExemptionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TaxExemptionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: couponCode {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTaxExemption(query: $query) {
+    __typename
+    ... on TaxExemption {
+      ...TaxExemptionCore
+    }
+    ... on TaxExemptionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCouponCode($filter: CouponCodeFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: couponCodeConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CouponCodeCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: pricingPlan {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCouponCode(query: $query) {
+    __typename
+    ... on CouponCode {
+      ...CouponCodeCore
+    }
+    ... on CouponCodeEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPricingPlan($filter: PricingPlanFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: pricingPlanConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PricingPlanCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: planEntitlement {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPricingPlan(query: $query) {
+    __typename
+    ... on PricingPlan {
+      ...PricingPlanCore
+    }
+    ... on PricingPlanEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPlanEntitlement($filter: PlanEntitlementFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: planEntitlementConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PlanEntitlementCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: seatAllocation {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPlanEntitlement(query: $query) {
+    __typename
+    ... on PlanEntitlement {
+      ...PlanEntitlementCore
+    }
+    ... on PlanEntitlementEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSeatAllocation($filter: SeatAllocationFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: seatAllocationConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SeatAllocationCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: licenseKey {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSeatAllocation(query: $query) {
+    __typename
+    ... on SeatAllocation {
+      ...SeatAllocationCore
+    }
+    ... on SeatAllocationEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListLicenseKey($filter: LicenseKeyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: licenseKeyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LicenseKeyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: contractTerm {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findLicenseKey(query: $query) {
+    __typename
+    ... on LicenseKey {
+      ...LicenseKeyCore
+    }
+    ... on LicenseKeyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListContractTerm($filter: ContractTermFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: contractTermConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ContractTermCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: renewalQuote {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findContractTerm(query: $query) {
+    __typename
+    ... on ContractTerm {
+      ...ContractTermCore
+    }
+    ... on ContractTermEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRenewalQuote($filter: RenewalQuoteFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: renewalQuoteConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RenewalQuoteCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: accountProfile {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRenewalQuote(query: $query) {
+    __typename
+    ... on RenewalQuote {
+      ...RenewalQuoteCore
+    }
+    ... on RenewalQuoteEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListAccountProfile($filter: AccountProfileFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: accountProfileConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AccountProfileCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: contactPerson {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAccountProfile(query: $query) {
+    __typename
+    ... on AccountProfile {
+      ...AccountProfileCore
+    }
+    ... on AccountProfileEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListContactPerson($filter: ContactPersonFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: contactPersonConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ContactPersonCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: mailingAddress {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findContactPerson(query: $query) {
+    __typename
+    ... on ContactPerson {
+      ...ContactPersonCore
+    }
+    ... on ContactPersonEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListMailingAddress($filter: MailingAddressFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: mailingAddressConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MailingAddressCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: supportCase {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findMailingAddress(query: $query) {
+    __typename
+    ... on MailingAddress {
+      ...MailingAddressCore
+    }
+    ... on MailingAddressEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSupportCase($filter: SupportCaseFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: supportCaseConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SupportCaseCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: caseMessage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSupportCase(query: $query) {
+    __typename
+    ... on SupportCase {
+      ...SupportCaseCore
+    }
+    ... on SupportCaseEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCaseMessage($filter: CaseMessageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: caseMessageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CaseMessageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: slaTarget {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCaseMessage(query: $query) {
+    __typename
+    ... on CaseMessage {
+      ...CaseMessageCore
+    }
+    ... on CaseMessageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSlaTarget($filter: SlaTargetFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: slaTargetConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SlaTargetCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: knowledgeArticle {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSlaTarget(query: $query) {
+    __typename
+    ... on SlaTarget {
+      ...SlaTargetCore
+    }
+    ... on SlaTargetEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListKnowledgeArticle($filter: KnowledgeArticleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: knowledgeArticleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...KnowledgeArticleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: articleRevision {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findKnowledgeArticle(query: $query) {
+    __typename
+    ... on KnowledgeArticle {
+      ...KnowledgeArticleCore
+    }
+    ... on KnowledgeArticleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListArticleRevision($filter: ArticleRevisionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: articleRevisionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ArticleRevisionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: feedbackEntry {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findArticleRevision(query: $query) {
+    __typename
+    ... on ArticleRevision {
+      ...ArticleRevisionCore
+    }
+    ... on ArticleRevisionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListFeedbackEntry($filter: FeedbackEntryFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: feedbackEntryConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FeedbackEntryCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: surveyResponse {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findFeedbackEntry(query: $query) {
+    __typename
+    ... on FeedbackEntry {
+      ...FeedbackEntryCore
+    }
+    ... on FeedbackEntryEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSurveyResponse($filter: SurveyResponseFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: surveyResponseConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SurveyResponseCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: announcementPost {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSurveyResponse(query: $query) {
+    __typename
+    ... on SurveyResponse {
+      ...SurveyResponseCore
+    }
+    ... on SurveyResponseEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListAnnouncementPost($filter: AnnouncementPostFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: announcementPostConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AnnouncementPostCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: changelogEntry {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findAnnouncementPost(query: $query) {
+    __typename
+    ... on AnnouncementPost {
+      ...AnnouncementPostCore
+    }
+    ... on AnnouncementPostEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListChangelogEntry($filter: ChangelogEntryFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: changelogEntryConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ChangelogEntryCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: notificationRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findChangelogEntry(query: $query) {
+    __typename
+    ... on ChangelogEntry {
+      ...ChangelogEntryCore
+    }
+    ... on ChangelogEntryEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListNotificationRule($filter: NotificationRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: notificationRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...NotificationRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: notificationLog {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findNotificationRule(query: $query) {
+    __typename
+    ... on NotificationRule {
+      ...NotificationRuleCore
+    }
+    ... on NotificationRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListNotificationLog($filter: NotificationLogFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: notificationLogConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...NotificationLogCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: emailTemplate {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findNotificationLog(query: $query) {
+    __typename
+    ... on NotificationLog {
+      ...NotificationLogCore
+    }
+    ... on NotificationLogEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListEmailTemplate($filter: EmailTemplateFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: emailTemplateConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...EmailTemplateCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: smsDispatch {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findEmailTemplate(query: $query) {
+    __typename
+    ... on EmailTemplate {
+      ...EmailTemplateCore
+    }
+    ... on EmailTemplateEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSmsDispatch($filter: SmsDispatchFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: smsDispatchConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SmsDispatchCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: pushDevice {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSmsDispatch(query: $query) {
+    __typename
+    ... on SmsDispatch {
+      ...SmsDispatchCore
+    }
+    ... on SmsDispatchEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPushDevice($filter: PushDeviceFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: pushDeviceConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PushDeviceCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: inboxThread {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPushDevice(query: $query) {
+    __typename
+    ... on PushDevice {
+      ...PushDeviceCore
+    }
+    ... on PushDeviceEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListInboxThread($filter: InboxThreadFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: inboxThreadConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InboxThreadCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: chatChannel {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findInboxThread(query: $query) {
+    __typename
+    ... on InboxThread {
+      ...InboxThreadCore
+    }
+    ... on InboxThreadEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListChatChannel($filter: ChatChannelFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: chatChannelConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ChatChannelCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: channelMember {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findChatChannel(query: $query) {
+    __typename
+    ... on ChatChannel {
+      ...ChatChannelCore
+    }
+    ... on ChatChannelEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListChannelMember($filter: ChannelMemberFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: channelMemberConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ChannelMemberCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: directMessage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findChannelMember(query: $query) {
+    __typename
+    ... on ChannelMember {
+      ...ChannelMemberCore
+    }
+    ... on ChannelMemberEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDirectMessage($filter: DirectMessageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: directMessageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DirectMessageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: reactionBadge {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDirectMessage(query: $query) {
+    __typename
+    ... on DirectMessage {
+      ...DirectMessageCore
+    }
+    ... on DirectMessageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListReactionBadge($filter: ReactionBadgeFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: reactionBadgeConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReactionBadgeCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: fileAttachment {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findReactionBadge(query: $query) {
+    __typename
+    ... on ReactionBadge {
+      ...ReactionBadgeCore
+    }
+    ... on ReactionBadgeEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListFileAttachment($filter: FileAttachmentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: fileAttachmentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FileAttachmentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: documentFolder {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findFileAttachment(query: $query) {
+    __typename
+    ... on FileAttachment {
+      ...FileAttachmentCore
+    }
+    ... on FileAttachmentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDocumentFolder($filter: DocumentFolderFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: documentFolderConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DocumentFolderCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: documentPage {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDocumentFolder(query: $query) {
+    __typename
+    ... on DocumentFolder {
+      ...DocumentFolderCore
+    }
+    ... on DocumentFolderEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDocumentPage($filter: DocumentPageFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: documentPageConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DocumentPageCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: pageComment {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDocumentPage(query: $query) {
+    __typename
+    ... on DocumentPage {
+      ...DocumentPageCore
+    }
+    ... on DocumentPageEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPageComment($filter: PageCommentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: pageCommentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PageCommentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: approvalRequest {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPageComment(query: $query) {
+    __typename
+    ... on PageComment {
+      ...PageCommentCore
+    }
+    ... on PageCommentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListApprovalRequest($filter: ApprovalRequestFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: approvalRequestConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ApprovalRequestCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: reviewChecklist {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findApprovalRequest(query: $query) {
+    __typename
+    ... on ApprovalRequest {
+      ...ApprovalRequestCore
+    }
+    ... on ApprovalRequestEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListReviewChecklist($filter: ReviewChecklistFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: reviewChecklistConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReviewChecklistCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: taskBoard {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findReviewChecklist(query: $query) {
+    __typename
+    ... on ReviewChecklist {
+      ...ReviewChecklistCore
+    }
+    ... on ReviewChecklistEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTaskBoard($filter: TaskBoardFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: taskBoardConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TaskBoardCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: boardColumn {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTaskBoard(query: $query) {
+    __typename
+    ... on TaskBoard {
+      ...TaskBoardCore
+    }
+    ... on TaskBoardEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListBoardColumn($filter: BoardColumnFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: boardColumnConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BoardColumnCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: sprintCycle {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findBoardColumn(query: $query) {
+    __typename
+    ... on BoardColumn {
+      ...BoardColumnCore
+    }
+    ... on BoardColumnEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListSprintCycle($filter: SprintCycleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: sprintCycleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SprintCycleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: milestoneGoal {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findSprintCycle(query: $query) {
+    __typename
+    ... on SprintCycle {
+      ...SprintCycleCore
+    }
+    ... on SprintCycleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListMilestoneGoal($filter: MilestoneGoalFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: milestoneGoalConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MilestoneGoalCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: roadmapItem {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findMilestoneGoal(query: $query) {
+    __typename
+    ... on MilestoneGoal {
+      ...MilestoneGoalCore
+    }
+    ... on MilestoneGoalEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRoadmapItem($filter: RoadmapItemFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: roadmapItemConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RoadmapItemCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: requirementSpec {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRoadmapItem(query: $query) {
+    __typename
+    ... on RoadmapItem {
+      ...RoadmapItemCore
+    }
+    ... on RoadmapItemEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRequirementSpec($filter: RequirementSpecFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: requirementSpecConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RequirementSpecCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: designAsset {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRequirementSpec(query: $query) {
+    __typename
+    ... on RequirementSpec {
+      ...RequirementSpecCore
+    }
+    ... on RequirementSpecEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDesignAsset($filter: DesignAssetFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: designAssetConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DesignAssetCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: prototypeFrame {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDesignAsset(query: $query) {
+    __typename
+    ... on DesignAsset {
+      ...DesignAssetCore
+    }
+    ... on DesignAssetEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPrototypeFrame($filter: PrototypeFrameFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: prototypeFrameConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PrototypeFrameCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: testSuite {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPrototypeFrame(query: $query) {
+    __typename
+    ... on PrototypeFrame {
+      ...PrototypeFrameCore
+    }
+    ... on PrototypeFrameEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTestSuite($filter: TestSuiteFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: testSuiteConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TestSuiteCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: testCase {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTestSuite(query: $query) {
+    __typename
+    ... on TestSuite {
+      ...TestSuiteCore
+    }
+    ... on TestSuiteEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTestCase($filter: TestCaseFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: testCaseConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TestCaseCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: testRun {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTestCase(query: $query) {
+    __typename
+    ... on TestCase {
+      ...TestCaseCore
+    }
+    ... on TestCaseEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListTestRun($filter: TestRunFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: testRunConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TestRunCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: defectReport {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findTestRun(query: $query) {
+    __typename
+    ... on TestRun {
+      ...TestRunCore
+    }
+    ... on TestRunEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDefectReport($filter: DefectReportFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: defectReportConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DefectReportCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: patchSet {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDefectReport(query: $query) {
+    __typename
+    ... on DefectReport {
+      ...DefectReportCore
+    }
+    ... on DefectReportEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPatchSet($filter: PatchSetFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: patchSetConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PatchSetCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: codeRepository {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPatchSet(query: $query) {
+    __typename
+    ... on PatchSet {
+      ...PatchSetCore
+    }
+    ... on PatchSetEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCodeRepository($filter: CodeRepositoryFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: codeRepositoryConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CodeRepositoryCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: branchRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCodeRepository(query: $query) {
+    __typename
+    ... on CodeRepository {
+      ...CodeRepositoryCore
+    }
+    ... on CodeRepositoryEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListBranchRule($filter: BranchRuleFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: branchRuleConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BranchRuleCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: commitRecord {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findBranchRule(query: $query) {
+    __typename
+    ... on BranchRule {
+      ...BranchRuleCore
+    }
+    ... on BranchRuleEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCommitRecord($filter: CommitRecordFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: commitRecordConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CommitRecordCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: mergeRequest {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCommitRecord(query: $query) {
+    __typename
+    ... on CommitRecord {
+      ...CommitRecordCore
+    }
+    ... on CommitRecordEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListMergeRequest($filter: MergeRequestFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: mergeRequestConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MergeRequestCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: reviewThread {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findMergeRequest(query: $query) {
+    __typename
+    ... on MergeRequest {
+      ...MergeRequestCore
+    }
+    ... on MergeRequestEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListReviewThread($filter: ReviewThreadFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: reviewThreadConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReviewThreadCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: packageVersion {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findReviewThread(query: $query) {
+    __typename
+    ... on ReviewThread {
+      ...ReviewThreadCore
+    }
+    ... on ReviewThreadEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListPackageVersion($filter: PackageVersionFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: packageVersionConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PackageVersionCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: dependencyAlert {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findPackageVersion(query: $query) {
+    __typename
+    ... on PackageVersion {
+      ...PackageVersionCore
+    }
+    ... on PackageVersionEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListDependencyAlert($filter: DependencyAlertFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: dependencyAlertConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DependencyAlertCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: buildPipeline {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findDependencyAlert(query: $query) {
+    __typename
+    ... on DependencyAlert {
+      ...DependencyAlertCore
+    }
+    ... on DependencyAlertEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListBuildPipeline($filter: BuildPipelineFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: buildPipelineConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BuildPipelineCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: runnerAgent {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findBuildPipeline(query: $query) {
+    __typename
+    ... on BuildPipeline {
+      ...BuildPipelineCore
+    }
+    ... on BuildPipelineEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListRunnerAgent($filter: RunnerAgentFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: runnerAgentConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RunnerAgentCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: catalogProduct {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findRunnerAgent(query: $query) {
+    __typename
+    ... on RunnerAgent {
+      ...RunnerAgentCore
+    }
+    ... on RunnerAgentEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListCatalogProduct($filter: CatalogProductFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: catalogProductConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CatalogProductCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: productFamily {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findCatalogProduct(query: $query) {
+    __typename
+    ... on CatalogProduct {
+      ...CatalogProductCore
+    }
+    ... on CatalogProductEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}
+
+query ListProductFamily($filter: ProductFamilyFilter, $first: Int = 10, $after: String, $query: String!) {
+  page: productFamilyConnection(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ProductFamilyCore
+        latestEntries: entries(first: 2) {
+          summary
+          recordedAt
+        }
+        linked: variantOption {
+          id
+          code
+        }
+      }
+    }
+  }
+  matches: findProductFamily(query: $query) {
+    __typename
+    ... on ProductFamily {
+      ...ProductFamilyCore
+    }
+    ... on ProductFamilyEntry {
+      summary
+      owner {
+        id
+      }
+    }
+  }
+}

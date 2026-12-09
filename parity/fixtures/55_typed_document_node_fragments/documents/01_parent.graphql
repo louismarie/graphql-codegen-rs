@@ -1,0 +1,18 @@
+fragment DeploymentFull on Deployment {
+  ...DeploymentHeader
+  ...DeploymentAudit
+}
+
+fragment DeploymentHeader on Deployment {
+  id
+  environment
+  ...SharedTags
+}
+
+fragment DeploymentAudit on Deployment {
+  commitSha
+  owner {
+    ...OwnerBadge
+  }
+  ...SharedTags
+}

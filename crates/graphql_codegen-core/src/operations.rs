@@ -12,7 +12,9 @@ use crate::ast::{
 };
 use crate::config::{scalar_table, CodegenConfig, InlineFragmentTypes};
 use crate::emit::{indent, node_comment, Decl};
-use crate::naming::{convert_enum_type_name, convert_type_name};
+use crate::naming::{
+    convert_enum_type_name, convert_type_name, fragment_type_suffix, operation_type_suffix,
+};
 use crate::schema::{InputValue, NamedType, Schema, TypeDef, BUILT_IN_SCALARS};
 use crate::typescript::string_literal_enum;
 use crate::{CodegenError, PluginOutput};
@@ -714,12 +716,15 @@ impl<'a> Ctx<'a> {
                 op.kind.as_str()
             ))
         })?;
-        let suffix = op.kind.pascal();
+        let suffix = operation_type_suffix(self.cfg, &raw_name, op.kind.pascal());
         let merged = self.transform_selection_set(root, &SelSet::Ast(&op.selection_set))?;
         let result = Decl::new()
             .export(true)
             .kind("type")
-            .name(convert_type_name(self.cfg, &format!("{raw_name}{suffix}")))
+            .name(convert_type_name(
+                self.cfg,
+                &format!("{raw_name}{suffix}{}", self.cfg.operation_result_suffix),
+            ))
             .content(merged)
             .string();
         let mut vars = Decl::new()
@@ -788,7 +793,8 @@ impl<'a> Ctx<'a> {
     }
 
     fn fragment(&self, f: &'a FragmentDefinition) -> Result<String, CodegenError> {
-        let merged_name = convert_type_name(self.cfg, &format!("{}Fragment", f.name));
+        let frag_suffix = fragment_type_suffix(self.cfg, &f.name);
+        let merged_name = convert_type_name(self.cfg, &format!("{}{frag_suffix}", f.name));
         let (grouped, _) = self.build_grouped(&f.type_condition, &SelSet::Ast(&f.selection_set))?;
         let mut sub_types: Vec<(String, String)> = Vec::new();
         for (type_name, entries) in grouped.iter() {
@@ -797,7 +803,7 @@ impl<'a> Ctx<'a> {
                 continue;
             }
             let decl_name =
-                convert_type_name(self.cfg, &format!("{}_{}_Fragment", f.name, type_name));
+                convert_type_name(self.cfg, &format!("{}_{}_{frag_suffix}", f.name, type_name));
             let content = if possible.len() > 1 {
                 possible
                     .iter()
@@ -1001,11 +1007,15 @@ impl<'a> Ctx<'a> {
                 .collect();
             let possible_types = self.schema.possible_types(&frag.type_condition);
             let single_possible = possible_types.len() == 1;
+            let frag_suffix = fragment_type_suffix(self.cfg, &spread.name);
             for possible in possible_types {
                 let type_name = if single_possible {
-                    convert_type_name(self.cfg, &format!("{}Fragment", spread.name))
+                    convert_type_name(self.cfg, &format!("{}{frag_suffix}", spread.name))
                 } else {
-                    convert_type_name(self.cfg, &format!("{}_{}_Fragment", spread.name, possible))
+                    convert_type_name(
+                        self.cfg,
+                        &format!("{}_{}_{frag_suffix}", spread.name, possible),
+                    )
                 };
                 let usage = Rc::new(Usage {
                     type_name,

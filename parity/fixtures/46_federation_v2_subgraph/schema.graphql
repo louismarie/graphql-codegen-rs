@@ -1,0 +1,73 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.6"
+    import: [
+      "@key"
+      "@external"
+      "@requires"
+      "@provides"
+      "@shareable"
+      "@inaccessible"
+      "@override"
+      "@tag"
+    ]
+  )
+
+scalar DateTime
+scalar Money
+
+enum AvailabilityState {
+  IN_STOCK
+  BACKORDER
+  DISCONTINUED @tag(name: "internal")
+}
+
+type Product @key(fields: "upc") @key(fields: "sku package") @shareable {
+  upc: ID!
+  sku: String! @tag(name: "catalog")
+  package: String!
+  name: String! @override(from: "legacy-catalog")
+  price: Money!
+  availability: AvailabilityState!
+  weightGrams: Int @external
+  shippingEstimate: Money @requires(fields: "weightGrams")
+  internalCostCents: Int @inaccessible
+  createdAt: DateTime!
+}
+
+type Review @key(fields: "id") {
+  id: ID!
+  rating: Int!
+  body: String!
+  product: Product! @provides(fields: "name price")
+  author: Account!
+  publishedAt: DateTime!
+}
+
+extend type Account @key(fields: "id") {
+  id: ID! @external
+  handle: String! @external
+  reviews(limit: Int = 10): [Review!]!
+}
+
+extend type Warehouse @key(fields: "code") {
+  code: ID! @external
+  region: String! @shareable
+  stockedProducts: [Product!]!
+}
+
+input PublishReviewInput {
+  productUpc: ID!
+  rating: Int!
+  body: String!
+}
+
+extend type Query {
+  product(upc: ID!): Product
+  products(upcs: [ID!]!): [Product!]!
+  recentReviews(limit: Int = 20): [Review!]!
+}
+
+extend type Mutation {
+  publishReview(input: PublishReviewInput!): Review!
+}

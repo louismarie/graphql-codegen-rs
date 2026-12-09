@@ -1,0 +1,7 @@
+{
+  "scalars": {
+    "Timestamp": "string"
+  },
+  "immutableTypes": true,
+  "constEnums": true
+}

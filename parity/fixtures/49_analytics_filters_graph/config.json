@@ -1,0 +1,8 @@
+{
+  "scalars": {
+    "Timestamp": "string",
+    "UUID": "string",
+    "Numeric": "string",
+    "JSONB": "Record<string, unknown>"
+  }
+}

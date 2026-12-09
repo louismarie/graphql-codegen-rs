@@ -274,6 +274,96 @@
       "fixture": "fixtures/45_add_banner_and_codegen_ts"
     },
     {
+      "id": "46_federation_v2_subgraph",
+      "category": "federation",
+      "description": "Apollo Federation v2 subgraph with @link, repeatable @key, @shareable, @external, @requires, @provides, @inaccessible, @override, @tag, and extend type entities.",
+      "fixture": "fixtures/46_federation_v2_subgraph"
+    },
+    {
+      "id": "47_github_style_graph",
+      "category": "enterprise",
+      "description": "Developer-platform graph with Relay Node/PageInfo connections, edges, union search results, viewer, pull requests, and polymorphic timeline items.",
+      "fixture": "fixtures/47_github_style_graph"
+    },
+    {
+      "id": "48_ecommerce_storefront_graph",
+      "category": "enterprise",
+      "description": "Storefront commerce graph with MoneyV2, HasMetafields interface, ProductVariant, Cart mutations, CheckoutResult error union, and multi-currency scalars.",
+      "fixture": "fixtures/48_ecommerce_storefront_graph"
+    },
+    {
+      "id": "49_analytics_filters_graph",
+      "category": "enterprise",
+      "description": "Analytics graph with deeply recursive BoolExp (_and/_or/_not/_eq/_in/_ilike), aggregate queries (count/sum/avg/min/max), and on_conflict upsert mutations.",
+      "fixture": "fixtures/49_analytics_filters_graph"
+    },
+    {
+      "id": "50_typed_document_node_ops",
+      "category": "typed-document-node",
+      "description": "typed-document-node byte-for-byte AST JSON parity across queries, mutations, subscriptions, variable defaults, aliases, and literal arguments with strict consumer verification.",
+      "fixture": "fixtures/50_typed_document_node_ops"
+    },
+    {
+      "id": "51_typed_document_node_directives",
+      "category": "typed-document-node",
+      "description": "typed-document-node parity with @include, @skip, custom directives, and union/interface inline fragments (typed and conditionless).",
+      "fixture": "fixtures/51_typed_document_node_directives"
+    },
+    {
+      "id": "52_typed_document_node_typename_pure",
+      "category": "typed-document-node",
+      "description": "typed-document-node parity with addTypenameToSelectionSets, pureMagicComment, and useTypeImports enabled.",
+      "fixture": "fixtures/52_typed_document_node_typename_pure"
+    },
+    {
+      "id": "53_typed_document_node_custom_vars",
+      "category": "typed-document-node",
+      "description": "typed-document-node parity with custom document/fragment variable prefixes & suffixes, typesPrefix/typesSuffix, and omitOperationSuffix.",
+      "fixture": "fixtures/53_typed_document_node_custom_vars"
+    },
+    {
+      "id": "54_typed_document_node_string_mode",
+      "category": "typed-document-node",
+      "description": "typed-document-node parity in documentMode: string (TypedDocumentString<TResult, TVariables>) with strict consumer verification.",
+      "fixture": "fixtures/54_typed_document_node_string_mode"
+    },
+    {
+      "id": "55_typed_document_node_fragments",
+      "category": "typed-document-node",
+      "description": "typed-document-node parity across multi-file (.graphql/.ts/.vue) diamond fragment dependency graphs with dedupeFragments enabled.",
+      "fixture": "fixtures/55_typed_document_node_fragments"
+    },
+    {
+      "id": "56_vue_apollo_composables",
+      "category": "vue-apollo",
+      "description": "typescript-vue-apollo generates Vue 3 @vue/apollo-composable use*Query, use*LazyQuery, use*Mutation, and use*Subscription composables verified with consumer.ts under tsc --noEmit --strict.",
+      "fixture": "fixtures/56_vue_apollo_composables"
+    },
+    {
+      "id": "57_react_apollo_hooks",
+      "category": "react-apollo",
+      "description": "typescript-react-apollo generates Apollo Client use*Query, use*LazyQuery, use*Mutation, and use*Subscription React hooks verified with consumer.ts under tsc --noEmit --strict.",
+      "fixture": "fixtures/57_react_apollo_hooks"
+    },
+    {
+      "id": "58_incremental_cache_noop",
+      "category": "cache",
+      "description": "Incremental SHA-256 content-hash write cache proves zero-write no-op (unchanged mtime) on second run alongside live byte-for-byte oracle parity.",
+      "fixture": "fixtures/58_incremental_cache_noop"
+    },
+    {
+      "id": "59_custom_directives_and_descriptions",
+      "category": "directives",
+      "description": "Multi-line block descriptions, deprecated fields/enum values, repeatable custom directives, @oneOf input, constEnums, and immutableTypes.",
+      "fixture": "fixtures/59_custom_directives_and_descriptions"
+    },
+    {
+      "id": "60_stress_2000_types_enterprise",
+      "category": "stress",
+      "description": "Enterprise platform schema with 2,000 explicitly defined types (1,248 objects, 1 interface, 249 unions, 249 enums, 249 inputs, 4 custom scalars) and 250 complex operations (170 queries, 40 mutations, 40 subscriptions) plus 249 fragments.",
+      "fixture": "fixtures/60_stress_2000_types_enterprise"
+    },
+    {
       "id": "90_stress_200_types",
       "category": "stress",
       "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",

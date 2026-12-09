@@ -58,6 +58,7 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/cli',
   '@graphql-codegen/typescript',
   '@graphql-codegen/typescript-operations',
+  '@graphql-codegen/typed-document-node',
   '@graphql-codegen/client-preset',
   '@graphql-codegen/near-operation-file-preset',
   '@vue/compiler-sfc',
@@ -283,6 +284,37 @@ async function runUpstream(fixtureDir) {
       return result;
     }
 
+    if (fx.mode === 'typed-document-node') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const generates = {
+        [join(fixtureDir, '__oracle_tdn__', 'types.ts')]: {
+          plugins: [...addPlugins, 'typescript'],
+          config: fx.config,
+        },
+        [join(fixtureDir, '__oracle_tdn__', 'documents.ts')]: {
+          plugins: [...addPlugins, 'typescript-operations', 'typed-document-node'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        config.documents = fx.documents;
+      }
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
     const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
     const generates = {
       [join(fixtureDir, '__oracle__', 'types.ts')]: {
@@ -354,6 +386,9 @@ async function runTscProjectDirs(dirs) {
   const tscBin = join(ORACLE_DIR, 'node_modules', '.bin', 'tsc');
   const tdnTypes = join(ORACLE_DIR, 'node_modules', '@graphql-typed-document-node', 'core', 'typings', 'index.d.ts');
   const graphqlTypes = join(ORACLE_DIR, 'node_modules', 'graphql', 'index.d.ts');
+  const vueApolloStub = join(ORACLE_DIR, 'stubs', 'vue-apollo-composable.d.ts');
+  const vueStub = join(ORACLE_DIR, 'stubs', 'vue.d.ts');
+  const apolloClientStub = join(ORACLE_DIR, 'stubs', 'apollo-client.d.ts');
   const results = {};
   await Promise.all(
     dirs.map(async dir => {
@@ -369,6 +404,9 @@ async function runTscProjectDirs(dirs) {
           paths: {
             '@graphql-typed-document-node/core': [tdnTypes],
             graphql: [graphqlTypes],
+            '@vue/apollo-composable': [vueApolloStub],
+            vue: [vueStub],
+            '@apollo/client': [apolloClientStub],
           },
         },
         include: ['**/*.ts'],
@@ -418,7 +456,7 @@ async function cmdRecord(flags, ids) {
 
     let tscSummary = {};
     let ok = true;
-    if (fx.mode === 'standard') {
+    if (fx.mode === 'standard' || fx.mode === 'vue-apollo' || fx.mode === 'react-apollo') {
       const tsc = await runTsc(written);
       tscSummary = Object.fromEntries(
         Object.entries(tsc).map(([file, r]) => [relative(expectedDir, file).replaceAll('\\', '/'), r]),

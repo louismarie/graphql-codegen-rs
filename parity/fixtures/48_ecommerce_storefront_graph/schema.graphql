@@ -1,0 +1,208 @@
+scalar Decimal
+scalar URL
+scalar DateTime
+scalar JSON
+scalar HTML
+
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+  JPY
+  CAD
+}
+
+enum CountryCode {
+  US
+  FR
+  DE
+  GB
+  JP
+  CA
+}
+
+enum WeightUnit {
+  GRAMS
+  KILOGRAMS
+  OUNCES
+  POUNDS
+}
+
+type MoneyV2 {
+  amount: Decimal!
+  currencyCode: CurrencyCode!
+}
+
+type Image {
+  id: ID
+  url: URL!
+  altText: String
+  width: Int
+  height: Int
+}
+
+type Metafield {
+  id: ID!
+  namespace: String!
+  key: String!
+  value: String!
+  type: String!
+  parsedJson: JSON
+}
+
+interface HasMetafields {
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(identifiers: [HasMetafieldsIdentifier!]!): [Metafield]!
+}
+
+input HasMetafieldsIdentifier {
+  namespace: String!
+  key: String!
+}
+
+type SelectedOption {
+  name: String!
+  value: String!
+}
+
+type ProductVariant implements HasMetafields {
+  id: ID!
+  sku: String
+  title: String!
+  availableForSale: Boolean!
+  quantityAvailable: Int
+  price: MoneyV2!
+  compareAtPrice: MoneyV2
+  weight: Float
+  weightUnit: WeightUnit!
+  selectedOptions: [SelectedOption!]!
+  image: Image
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(identifiers: [HasMetafieldsIdentifier!]!): [Metafield]!
+}
+
+type Product implements HasMetafields {
+  id: ID!
+  handle: String!
+  title: String!
+  descriptionHtml: HTML!
+  vendor: String!
+  tags: [String!]!
+  featuredImage: Image
+  priceRange: ProductPriceRange!
+  variants(first: Int = 25): [ProductVariant!]!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(identifiers: [HasMetafieldsIdentifier!]!): [Metafield]!
+  updatedAt: DateTime!
+}
+
+type ProductPriceRange {
+  minVariantPrice: MoneyV2!
+  maxVariantPrice: MoneyV2!
+}
+
+type CartLine {
+  id: ID!
+  quantity: Int!
+  merchandise: ProductVariant!
+  cost: CartLineCost!
+}
+
+type CartLineCost {
+  amountPerQuantity: MoneyV2!
+  subtotalAmount: MoneyV2!
+  totalAmount: MoneyV2!
+}
+
+type CartCost {
+  subtotalAmount: MoneyV2!
+  totalAmount: MoneyV2!
+  totalTaxAmount: MoneyV2
+  totalDutyAmount: MoneyV2
+}
+
+type CartBuyerIdentity {
+  email: String
+  countryCode: CountryCode
+}
+
+type Cart {
+  id: ID!
+  checkoutUrl: URL!
+  totalQuantity: Int!
+  lines: [CartLine!]!
+  cost: CartCost!
+  buyerIdentity: CartBuyerIdentity!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type CartUserError {
+  code: String!
+  field: [String!]
+  message: String!
+}
+
+type CartMutationPayload {
+  cart: Cart
+  userErrors: [CartUserError!]!
+}
+
+type CheckoutSuccess {
+  orderId: ID!
+  orderNumber: String!
+  totalPaid: MoneyV2!
+  receiptUrl: URL!
+}
+
+type InsufficientInventoryError {
+  variantId: ID!
+  requested: Int!
+  available: Int!
+  message: String!
+}
+
+type InvalidDiscountCodeError {
+  code: String!
+  message: String!
+}
+
+type PaymentDeclinedError {
+  declineCode: String!
+  retryable: Boolean!
+  message: String!
+}
+
+union CheckoutResult =
+  | CheckoutSuccess
+  | InsufficientInventoryError
+  | InvalidDiscountCodeError
+  | PaymentDeclinedError
+
+input CartLineInput {
+  merchandiseId: ID!
+  quantity: Int = 1
+}
+
+input CartInput {
+  lines: [CartLineInput!]
+  discountCodes: [String!]
+  countryCode: CountryCode = US
+}
+
+input CartBuyerIdentityInput {
+  email: String
+  countryCode: CountryCode
+}
+
+type Query {
+  product(handle: String!): Product
+  cart(id: ID!): Cart
+}
+
+type Mutation {
+  cartCreate(lines: [CartLineInput!], countryCode: CountryCode = US): CartMutationPayload!
+  cartLinesAdd(cartId: ID!, lines: [CartLineInput!]!): CartMutationPayload!
+  cartBuyerIdentityUpdate(cartId: ID!, buyerIdentity: CartBuyerIdentityInput!): CartMutationPayload!
+  checkoutComplete(cartId: ID!, paymentToken: String!, discountCode: String): CheckoutResult!
+}

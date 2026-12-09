@@ -1,0 +1,28 @@
+directive @cacheControl(maxAge: Int!) on QUERY | FIELD
+directive @client on FIELD
+
+interface MediaItem {
+  id: ID!
+  title: String!
+}
+
+type Video implements MediaItem {
+  id: ID!
+  title: String!
+  durationSec: Int!
+  captionsUrl: String
+}
+
+type Article implements MediaItem {
+  id: ID!
+  title: String!
+  wordCount: Int!
+  summary: String
+}
+
+union FeedEntry = Video | Article
+
+type Query {
+  feed(limit: Int = 10): [FeedEntry!]!
+  media(id: ID!): MediaItem
+}

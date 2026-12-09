@@ -1,0 +1,9 @@
+{
+  "scalars": {
+    "Decimal": "string",
+    "URL": "string",
+    "DateTime": "string",
+    "JSON": "Record<string, unknown>",
+    "HTML": "string"
+  }
+}

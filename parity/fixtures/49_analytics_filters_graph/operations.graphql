@@ -1,0 +1,57 @@
+query RevenueBreakdown($where: EventBoolExp, $limit: Int = 50) {
+  events_aggregate(where: $where, order_by: [{ occurredAt: DESC }], limit: $limit) {
+    aggregate {
+      count(distinct: true)
+      sum {
+        revenue
+        quantity
+      }
+      avg {
+        durationMs
+        revenue
+      }
+      min {
+        occurredAt
+      }
+      max {
+        occurredAt
+      }
+    }
+    nodes {
+      id
+      eventName
+      revenue
+      quantity
+      durationMs
+      occurredAt
+      session {
+        id
+        country
+        campaign
+      }
+    }
+  }
+}
+
+mutation UpsertAnalyticsEvents(
+  $objects: [EventInsertInput!]!
+  $conflictWhere: EventBoolExp
+) {
+  insert_events(
+    objects: $objects
+    on_conflict: {
+      constraint: EVENTS_DEDUPE_KEY
+      update_columns: [REVENUE, QUANTITY, PROPERTIES]
+      where: $conflictWhere
+    }
+  ) {
+    affected_rows
+    returning {
+      id
+      eventName
+      revenue
+      quantity
+      occurredAt
+    }
+  }
+}

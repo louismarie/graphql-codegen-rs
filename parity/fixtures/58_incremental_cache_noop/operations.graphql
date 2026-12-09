@@ -1,0 +1,17 @@
+query ListReleases($environment: Environment) {
+  releases(environment: $environment) {
+    id
+    version
+    environment
+    sha256
+    deployedAt
+  }
+}
+
+query LatestProdRelease {
+  latestRelease(environment: PRODUCTION) {
+    id
+    version
+    sha256
+  }
+}

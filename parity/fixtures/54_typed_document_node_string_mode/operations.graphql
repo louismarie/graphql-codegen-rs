@@ -1,0 +1,14 @@
+fragment PointFields on MetricPoint {
+  ts
+  value
+}
+
+query MetricChart($name: String!, $rangeMinutes: Int = 30) {
+  series(name: $name, rangeMinutes: $rangeMinutes) {
+    name
+    unit
+    points {
+      ...PointFields
+    }
+  }
+}

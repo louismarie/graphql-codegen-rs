@@ -11,6 +11,7 @@
 //! recursion is depth-bounded and selection-set resolution is work-bounded.
 
 pub mod ast;
+pub mod cache;
 pub mod client_preset;
 pub mod config;
 pub mod emit;
@@ -21,10 +22,14 @@ pub mod naming;
 pub mod near_operation_file;
 pub mod operations;
 pub mod parser;
+pub mod react_apollo;
 pub mod schema;
+pub mod typed_document_node;
 pub mod typescript;
 pub mod validate;
+pub mod vue_apollo;
 
+pub use cache::{sha256_bytes, sha256_hex, write_if_changed, WriteOutcome, WriteStats};
 pub use client_preset::{generate_client_preset, ClientPresetConfig, ClientPresetOutput};
 pub use config::{
     AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
@@ -97,6 +102,15 @@ pub enum Plugin {
     /// `@graphql-codegen/typescript-operations`
     #[serde(rename = "typescript-operations")]
     TypescriptOperations,
+    /// `@graphql-codegen/typed-document-node`
+    #[serde(rename = "typed-document-node")]
+    TypedDocumentNode,
+    /// `@graphql-codegen/typescript-vue-apollo` (Vue 3 `@vue/apollo-composable` composables)
+    #[serde(rename = "typescript-vue-apollo")]
+    TypescriptVueApollo,
+    /// `@graphql-codegen/typescript-react-apollo` (Apollo Client React hooks)
+    #[serde(rename = "typescript-react-apollo")]
+    TypescriptReactApollo,
     /// `@graphql-codegen/add`
     #[serde(rename = "add")]
     Add(AddPluginConfig),
@@ -109,12 +123,21 @@ impl Plugin {
             "typescript-operations" | "@graphql-codegen/typescript-operations" => {
                 Ok(Plugin::TypescriptOperations)
             }
+            "typed-document-node" | "@graphql-codegen/typed-document-node" => {
+                Ok(Plugin::TypedDocumentNode)
+            }
+            "typescript-vue-apollo" | "@graphql-codegen/typescript-vue-apollo" => {
+                Ok(Plugin::TypescriptVueApollo)
+            }
+            "typescript-react-apollo" | "@graphql-codegen/typescript-react-apollo" => {
+                Ok(Plugin::TypescriptReactApollo)
+            }
             "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
                 "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -133,6 +156,9 @@ impl Plugin {
         match self {
             Plugin::Typescript => "typescript",
             Plugin::TypescriptOperations => "typescript-operations",
+            Plugin::TypedDocumentNode => "typed-document-node",
+            Plugin::TypescriptVueApollo => "typescript-vue-apollo",
+            Plugin::TypescriptReactApollo => "typescript-react-apollo",
             Plugin::Add(_) => "add",
         }
     }
@@ -391,12 +417,22 @@ pub fn generate_with(
     if !documents.is_empty() {
         validate::validate_documents(schema, documents)?;
     }
+    let has_tdn = plugins.contains(&Plugin::TypedDocumentNode);
     let mut outputs = Vec::with_capacity(plugins.len());
     for plugin in plugins {
         outputs.push(match plugin {
             Plugin::Typescript => typescript::typescript_plugin(schema, config)?,
             Plugin::TypescriptOperations => {
                 operations::operations_plugin(schema, documents, config)?
+            }
+            Plugin::TypedDocumentNode => {
+                typed_document_node::typed_document_node_plugin(schema, documents, config)?
+            }
+            Plugin::TypescriptVueApollo => {
+                vue_apollo::vue_apollo_plugin(schema, documents, config, !has_tdn)?
+            }
+            Plugin::TypescriptReactApollo => {
+                react_apollo::react_apollo_plugin(schema, documents, config, !has_tdn)?
             }
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });

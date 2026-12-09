@@ -7,9 +7,9 @@ mod yaml;
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, fetch_introspection_json, generate_client_preset, generate_near_operation_files,
-    generate_with, is_http_url, parse_documents_with_warnings, AddPluginConfig, AvoidOptionals,
-    ClientPresetConfig, CodegenConfig, DocumentMode, NamingConvention, NearOperationFileConfig,
-    Plugin, ScalarMapping, Source,
+    generate_with, is_http_url, parse_documents_with_warnings, write_if_changed, AddPluginConfig,
+    AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, NamingConvention,
+    NearOperationFileConfig, Plugin, ScalarMapping, Source, WriteOutcome, WriteStats,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -65,7 +65,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -157,6 +157,10 @@ struct GenerateArgs {
     /// Verify generated output matches existing files on disk without writing (exits non-zero on drift)
     #[arg(long)]
     check: bool,
+
+    /// Skip overwriting output files whose SHA-256 content hash is unchanged (reports written vs unchanged)
+    #[arg(long)]
+    cache: bool,
 
     /// Watch schema, documents, and config files and regenerate automatically on changes
     #[arg(short, long)]
@@ -300,12 +304,11 @@ fn parse_scalar_arg(raw: &str) -> Result<(String, ScalarMapping), String> {
 
 fn parse_document_mode(raw: &str) -> Result<DocumentMode, String> {
     match raw {
-        "documentNode" | "document-node" | "documentNodeImportFragments" => {
-            Ok(DocumentMode::DocumentNode)
-        }
+        "documentNodeImportFragments" => Ok(DocumentMode::DocumentNodeImportFragments),
+        "documentNode" | "document-node" => Ok(DocumentMode::DocumentNode),
         "string" => Ok(DocumentMode::String),
         other => Err(format!(
-            "unsupported documentMode \"{other}\" (expected `documentNode` or `string`)"
+            "unsupported documentMode \"{other}\" (expected `documentNodeImportFragments`, `documentNode`, or `string`)"
         )),
     }
 }
@@ -709,6 +712,8 @@ fn write_or_check_file(
     path: &Path,
     rendered: &str,
     check: bool,
+    cache: bool,
+    stats: &mut WriteStats,
     drift_files: &mut Vec<String>,
 ) -> Result<(), String> {
     if check {
@@ -724,15 +729,26 @@ fn write_or_check_file(
             }
         }
     } else {
-        if let Some(parent) = path.parent() {
-            if !parent.as_os_str().is_empty() {
-                fs::create_dir_all(parent)
-                    .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+        let outcome = write_if_changed(path, rendered, cache)
+            .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
+        stats.record(&outcome);
+        match outcome {
+            WriteOutcome::Written { bytes, sha256 } => {
+                if cache {
+                    let short = &sha256[..12.min(sha256.len())];
+                    eprintln!("Written {} ({bytes} bytes, sha256:{short})", path.display());
+                } else {
+                    eprintln!("Generated {} ({bytes} bytes)", path.display());
+                }
+            }
+            WriteOutcome::Unchanged { bytes, sha256 } => {
+                let short = &sha256[..12.min(sha256.len())];
+                eprintln!(
+                    "Unchanged {} ({bytes} bytes, sha256:{short})",
+                    path.display()
+                );
             }
         }
-        fs::write(path, rendered)
-            .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
-        eprintln!("Generated {} ({} bytes)", path.display(), rendered.len());
     }
     Ok(())
 }
@@ -794,9 +810,12 @@ fn resolve_targets(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>), 
     }
 }
 
-fn run_generate_once(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>), String> {
+fn run_generate_once(
+    args: &GenerateArgs,
+) -> Result<(PathBuf, Vec<OutputTarget>, WriteStats), String> {
     let (base_dir, targets) = resolve_targets(args)?;
     let mut drift_files: Vec<String> = Vec::new();
+    let mut stats = WriteStats::default();
 
     for target in &targets {
         let schema_sources = load_schema_sources(&base_dir, &target.schema_entries)?;
@@ -822,7 +841,14 @@ fn run_generate_once(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>)
                     print!("{rendered}");
                     continue;
                 }
-                write_or_check_file(&target.output_path, &rendered, args.check, &mut drift_files)?;
+                write_or_check_file(
+                    &target.output_path,
+                    &rendered,
+                    args.check,
+                    args.cache,
+                    &mut stats,
+                    &mut drift_files,
+                )?;
             }
             TargetKind::ClientPreset(preset_cfg) => {
                 if target.output_path == Path::new("-") {
@@ -835,7 +861,14 @@ fn run_generate_once(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>)
                 }
                 for (rel_name, content) in &out.files {
                     let full_path = target.output_path.join(rel_name);
-                    write_or_check_file(&full_path, content, args.check, &mut drift_files)?;
+                    write_or_check_file(
+                        &full_path,
+                        content,
+                        args.check,
+                        args.cache,
+                        &mut stats,
+                        &mut drift_files,
+                    )?;
                 }
             }
             TargetKind::NearOperationFile(preset_cfg) => {
@@ -856,6 +889,8 @@ fn run_generate_once(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>)
                         Path::new(out_path),
                         content,
                         args.check,
+                        args.cache,
+                        &mut stats,
                         &mut drift_files,
                     )?;
                 }
@@ -869,7 +904,13 @@ fn run_generate_once(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>)
             drift_files.join("\n  - ")
         ));
     }
-    Ok((base_dir, targets))
+    if args.cache && !args.check {
+        eprintln!(
+            "Cache summary: {} written, {} unchanged",
+            stats.written, stats.unchanged
+        );
+    }
+    Ok((base_dir, targets, stats))
 }
 
 /// File modification fingerprint map (`path -> (byte_len, mtime_nanos)`) used by `--watch`.
@@ -934,12 +975,12 @@ fn run_watch(args: &GenerateArgs) -> Result<(), String> {
 
     let t0 = Instant::now();
     let (mut base_dir, mut targets) = match run_generate_once(args) {
-        Ok(res) => {
+        Ok((base_dir, targets, _)) => {
             eprintln!(
                 "[watch] Initial generation complete in {:.2} ms",
                 t0.elapsed().as_secs_f64() * 1000.0
             );
-            res
+            (base_dir, targets)
         }
         Err(err) => {
             eprintln!("[watch] Initial generation error: {err}");
@@ -974,7 +1015,7 @@ fn run_watch(args: &GenerateArgs) -> Result<(), String> {
             );
             let start = Instant::now();
             match run_generate_once(args) {
-                Ok((new_base, new_targets)) => {
+                Ok((new_base, new_targets, _)) => {
                     base_dir = new_base;
                     targets = new_targets;
                     eprintln!(
@@ -1011,7 +1052,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, client-preset, near-operation-file)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, --cache)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -1306,7 +1347,7 @@ export default config;
             config: Some(cfg_path.clone()),
             ..GenerateArgs::default()
         };
-        let (base_dir, targets) = run_generate_once(&args).expect("run codegen.ts");
+        let (base_dir, targets, _) = run_generate_once(&args).expect("run codegen.ts");
         let generated = fs::read_to_string(dir.join("out/types.ts")).expect("read out/types.ts");
         assert!(generated.starts_with("/* eslint-disable */\n"));
         assert!(generated.contains("export type ApiUser ="));
@@ -1430,6 +1471,44 @@ export default {
 
         assert_eq!(act_types, exp_types);
         assert_eq!(act_ops, exp_ops);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_incremental_cache_skips_unchanged_files_and_rewrites_on_change() {
+        let dir = temp_dir("cache");
+        let schema_path = dir.join("schema.graphql");
+        let out_path = dir.join("types.ts");
+        fs::write(&schema_path, "type Query { ping: String! }\n").expect("write schema");
+
+        let args = GenerateArgs {
+            schema: vec![schema_path.to_string_lossy().to_string()],
+            output: Some(out_path.clone()),
+            cache: true,
+            ..GenerateArgs::default()
+        };
+
+        let (_, _, stats1) = run_generate_once(&args).expect("first cached run");
+        assert_eq!(stats1.written, 1);
+        assert_eq!(stats1.unchanged, 0);
+        let mtime1 = fs::metadata(&out_path)
+            .and_then(|m| m.modified())
+            .expect("mtime1");
+
+        let (_, _, stats2) = run_generate_once(&args).expect("second cached run");
+        assert_eq!(stats2.written, 0);
+        assert_eq!(stats2.unchanged, 1);
+        let mtime2 = fs::metadata(&out_path)
+            .and_then(|m| m.modified())
+            .expect("mtime2");
+        assert_eq!(mtime1, mtime2);
+
+        fs::write(&schema_path, "type Query { ping: String! pong: Int! }\n")
+            .expect("update schema");
+        let (_, _, stats3) = run_generate_once(&args).expect("third cached run after edit");
+        assert_eq!(stats3.written, 1);
+        assert_eq!(stats3.unchanged, 0);
 
         let _ = fs::remove_dir_all(&dir);
     }

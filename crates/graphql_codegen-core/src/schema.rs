@@ -12,6 +12,22 @@ use std::collections::{BTreeMap, HashMap};
 
 pub const BUILT_IN_SCALARS: [&str; 5] = ["ID", "String", "Boolean", "Int", "Float"];
 
+/// Apollo Federation v2 directive names supported as first-class schema metadata.
+pub const FEDERATION_V2_DIRECTIVES: [&str; 12] = [
+    "key",
+    "external",
+    "requires",
+    "provides",
+    "shareable",
+    "inaccessible",
+    "override",
+    "tag",
+    "extends",
+    "interfaceObject",
+    "composeDirective",
+    "link",
+];
+
 #[derive(Debug, Clone)]
 pub struct Schema {
     /// All named types (built-in scalars included), sorted by `naturalCompare`.
@@ -20,6 +36,8 @@ pub struct Schema {
     pub query_type: Option<String>,
     pub mutation_type: Option<String>,
     pub subscription_type: Option<String>,
+    /// Schema-level directives (e.g. Apollo Federation v2 `@link`, `@composeDirective`).
+    pub directives: Vec<Directive>,
     /// Abstract type name -> possible object type names (sorted).
     possible: HashMap<String, Vec<String>>,
 }
@@ -29,6 +47,7 @@ pub struct NamedType {
     pub name: String,
     pub description: Option<String>,
     pub built_in: bool,
+    pub directives: Vec<Directive>,
     pub def: TypeDef,
 }
 
@@ -55,6 +74,7 @@ pub struct FieldDef {
     pub args: Vec<InputValue>,
     pub ty: Type,
     pub deprecation: Option<String>,
+    pub directives: Vec<Directive>,
 }
 
 #[derive(Debug, Clone)]
@@ -64,6 +84,7 @@ pub struct InputValue {
     pub ty: Type,
     pub default_value: Option<Value>,
     pub deprecation: Option<String>,
+    pub directives: Vec<Directive>,
 }
 
 #[derive(Debug, Clone)]
@@ -71,6 +92,7 @@ pub struct EnumValue {
     pub name: String,
     pub description: Option<String>,
     pub deprecation: Option<String>,
+    pub directives: Vec<Directive>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -96,6 +118,7 @@ fn convert_input_value(v: &ast::InputValueDefinition) -> InputValue {
         ty: v.ty.clone(),
         default_value: v.default_value.clone(),
         deprecation: deprecation(&v.directives),
+        directives: v.directives.clone(),
     }
 }
 
@@ -106,6 +129,7 @@ fn convert_field(f: &ast::FieldDefinition) -> FieldDef {
         args: f.arguments.iter().map(convert_input_value).collect(),
         ty: f.ty.clone(),
         deprecation: deprecation(&f.directives),
+        directives: f.directives.clone(),
     }
 }
 
@@ -114,6 +138,7 @@ struct Pending {
     name: String,
     description: Option<String>,
     defined: bool,
+    directives: Vec<Directive>,
     def: TypeDef,
 }
 
@@ -123,12 +148,17 @@ fn merge_fields(
     incoming: &[ast::FieldDefinition],
 ) -> Result<(), CodegenError> {
     for f in incoming {
-        if let Some(existing) = target.iter().find(|e| e.name == f.name) {
+        if let Some(existing) = target.iter_mut().find(|e| e.name == f.name) {
             if existing.ty != f.ty {
                 return Err(CodegenError::Schema(format!(
                     "Field \"{type_name}.{}\" already defined with a different type: \"{}\" vs \"{}\".",
                     f.name, existing.ty, f.ty
                 )));
+            }
+            for d in &f.directives {
+                if !existing.directives.contains(d) {
+                    existing.directives.push(d.clone());
+                }
             }
             continue;
         }
@@ -143,12 +173,17 @@ fn merge_input_fields(
     incoming: &[ast::InputValueDefinition],
 ) -> Result<(), CodegenError> {
     for f in incoming {
-        if let Some(existing) = target.iter().find(|e| e.name == f.name) {
+        if let Some(existing) = target.iter_mut().find(|e| e.name == f.name) {
             if existing.ty != f.ty {
                 return Err(CodegenError::Schema(format!(
                     "Input field \"{type_name}.{}\" already defined with a different type.",
                     f.name
                 )));
+            }
+            for d in &f.directives {
+                if !existing.directives.contains(d) {
+                    existing.directives.push(d.clone());
+                }
             }
             continue;
         }
@@ -199,6 +234,7 @@ fn merge_type(
                 name: name.clone(),
                 description: None,
                 defined: false,
+                directives: Vec::new(),
                 def: fresh,
             },
         );
@@ -209,16 +245,17 @@ fn merge_type(
     if !is_extension {
         entry.defined = true;
     }
-    let description = match def {
-        TypeDefinition::Scalar(t) => &t.description,
-        TypeDefinition::Object(t) | TypeDefinition::Interface(t) => &t.description,
-        TypeDefinition::Union(t) => &t.description,
-        TypeDefinition::Enum(t) => &t.description,
-        TypeDefinition::InputObject(t) => &t.description,
+    let (description, src_directives) = match def {
+        TypeDefinition::Scalar(t) => (&t.description, &t.directives),
+        TypeDefinition::Object(t) | TypeDefinition::Interface(t) => (&t.description, &t.directives),
+        TypeDefinition::Union(t) => (&t.description, &t.directives),
+        TypeDefinition::Enum(t) => (&t.description, &t.directives),
+        TypeDefinition::InputObject(t) => (&t.description, &t.directives),
     };
     if entry.description.is_none() {
         entry.description.clone_from(description);
     }
+    entry.directives.extend(src_directives.iter().cloned());
     match (&mut entry.def, def) {
         (TypeDef::Scalar, TypeDefinition::Scalar(_)) => {}
         (TypeDef::Object(target), TypeDefinition::Object(src))
@@ -236,6 +273,7 @@ fn merge_type(
                         name: v.name.clone(),
                         description: v.description.clone(),
                         deprecation: deprecation(&v.directives),
+                        directives: v.directives.clone(),
                     });
                 }
             }
@@ -263,6 +301,7 @@ impl Schema {
         let mut pending: BTreeMap<String, Pending> = BTreeMap::new();
         let mut order: Vec<String> = Vec::new();
         let mut roots: BTreeMap<OperationKind, String> = BTreeMap::new();
+        let mut schema_directives: Vec<Directive> = Vec::new();
         let mut has_schema_definition = false;
 
         for doc in documents {
@@ -274,6 +313,7 @@ impl Schema {
                         if matches!(def, Definition::Schema(_)) {
                             has_schema_definition = true;
                         }
+                        schema_directives.extend(s.directives.iter().cloned());
                         for (kind, name) in &s.operation_types {
                             roots.insert(*kind, name.clone());
                         }
@@ -300,6 +340,7 @@ impl Schema {
                     name: builtin.to_string(),
                     description: None,
                     built_in: true,
+                    directives: Vec::new(),
                     def: TypeDef::Scalar,
                 });
             }
@@ -310,6 +351,7 @@ impl Schema {
                 name: p.name,
                 description: if built_in { None } else { p.description },
                 built_in,
+                directives: p.directives,
                 def: p.def,
             });
         }
@@ -346,6 +388,7 @@ impl Schema {
             query_type: None,
             mutation_type: None,
             subscription_type: None,
+            directives: schema_directives,
             possible: HashMap::new(),
         };
 
@@ -578,5 +621,121 @@ impl Schema {
     /// User-visible named types in emission order (built-in scalars excluded).
     pub fn user_types(&self) -> impl Iterator<Item = &NamedType> {
         self.types.iter().filter(|t| !t.built_in)
+    }
+
+    /// Returns `true` if this schema declares Apollo Federation v2 directives (`@link` referencing
+    /// Federation or any `@key`/`@shareable`/`@external`/`@requires`/`@provides`/`@inaccessible`/`@override`/`@tag`).
+    pub fn is_federation_v2(&self) -> bool {
+        if self.directives.iter().any(|d| d.name == "link") {
+            return true;
+        }
+        self.types.iter().any(|t| {
+            t.directives
+                .iter()
+                .any(|d| FEDERATION_V2_DIRECTIVES.contains(&d.name.as_str()))
+                || match &t.def {
+                    TypeDef::Object(o) | TypeDef::Interface(o) => o.fields.iter().any(|f| {
+                        f.directives
+                            .iter()
+                            .any(|d| FEDERATION_V2_DIRECTIVES.contains(&d.name.as_str()))
+                    }),
+                    _ => false,
+                }
+        })
+    }
+
+    /// Returns all Apollo Federation entity types (objects/interfaces annotated with `@key`).
+    pub fn federation_entities(&self) -> Vec<&NamedType> {
+        self.types
+            .iter()
+            .filter(|t| t.is_federation_entity())
+            .collect()
+    }
+}
+
+fn directive_string_arg<'a>(
+    directives: &'a [Directive],
+    dir_name: &str,
+    arg_name: &str,
+) -> Vec<&'a str> {
+    let mut out = Vec::new();
+    for d in directives {
+        if d.name == dir_name {
+            for a in &d.arguments {
+                if a.name == arg_name {
+                    if let Value::String { value, .. } = &a.value {
+                        out.push(value.as_str());
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+impl NamedType {
+    pub fn has_directive(&self, name: &str) -> bool {
+        self.directives.iter().any(|d| d.name == name)
+    }
+
+    /// All `@key(fields: "...")` field sets declared on this type (repeatable in Federation v2).
+    pub fn federation_keys(&self) -> Vec<&str> {
+        directive_string_arg(&self.directives, "key", "fields")
+    }
+
+    pub fn is_federation_entity(&self) -> bool {
+        self.has_directive("key")
+    }
+
+    pub fn is_shareable(&self) -> bool {
+        self.has_directive("shareable")
+    }
+
+    pub fn is_inaccessible(&self) -> bool {
+        self.has_directive("inaccessible")
+    }
+
+    pub fn tags(&self) -> Vec<&str> {
+        directive_string_arg(&self.directives, "tag", "name")
+    }
+}
+
+impl FieldDef {
+    pub fn has_directive(&self, name: &str) -> bool {
+        self.directives.iter().any(|d| d.name == name)
+    }
+
+    pub fn is_external(&self) -> bool {
+        self.has_directive("external")
+    }
+
+    pub fn is_shareable(&self) -> bool {
+        self.has_directive("shareable")
+    }
+
+    pub fn is_inaccessible(&self) -> bool {
+        self.has_directive("inaccessible")
+    }
+
+    pub fn requires_fields(&self) -> Option<&str> {
+        directive_string_arg(&self.directives, "requires", "fields")
+            .into_iter()
+            .next()
+    }
+
+    pub fn provides_fields(&self) -> Option<&str> {
+        directive_string_arg(&self.directives, "provides", "fields")
+            .into_iter()
+            .next()
+    }
+
+    pub fn override_from(&self) -> Option<&str> {
+        directive_string_arg(&self.directives, "override", "from")
+            .into_iter()
+            .next()
+    }
+
+    pub fn tags(&self) -> Vec<&str> {
+        directive_string_arg(&self.directives, "tag", "name")
     }
 }

@@ -3,8 +3,9 @@
 use clap::{Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, declared_symbols, fetch_introspection_schema, generate_client_preset,
-    generate_near_operation_files, generate_with, parse_documents, AddPluginConfig,
-    ClientPresetConfig, CodegenConfig, NearOperationFileConfig, Plugin, Source,
+    generate_near_operation_files, generate_with, parse_documents, write_if_changed,
+    AddPluginConfig, ClientPresetConfig, CodegenConfig, NearOperationFileConfig, Plugin, Source,
+    WriteOutcome,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -77,6 +78,8 @@ struct FixtureMeta {
     add: Vec<serde_json::Value>,
     #[serde(default)]
     preset_config: serde_json::Value,
+    #[serde(default)]
+    verify_cache_noop: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -150,6 +153,9 @@ enum FixtureMode {
     Standard,
     ClientPreset,
     NearOperationFile,
+    TypedDocumentNode,
+    VueApollo,
+    ReactApollo,
 }
 
 impl FixtureMode {
@@ -158,6 +164,9 @@ impl FixtureMode {
             FixtureMode::Standard => "standard",
             FixtureMode::ClientPreset => "client-preset",
             FixtureMode::NearOperationFile => "near-operation-file",
+            FixtureMode::TypedDocumentNode => "typed-document-node",
+            FixtureMode::VueApollo => "vue-apollo",
+            FixtureMode::ReactApollo => "react-apollo",
         }
     }
 }
@@ -166,6 +175,7 @@ impl FixtureMode {
 struct FixtureInputs {
     mode: FixtureMode,
     http_introspection: bool,
+    verify_cache_noop: bool,
     headers: Vec<(String, String)>,
     add_plugins: Vec<Plugin>,
     preset_config: serde_json::Value,
@@ -234,9 +244,13 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "" | "standard" => FixtureMode::Standard,
         "client-preset" => FixtureMode::ClientPreset,
         "near-operation-file" => FixtureMode::NearOperationFile,
+        "typed-document-node" => FixtureMode::TypedDocumentNode,
+        "vue-apollo" => FixtureMode::VueApollo,
+        "react-apollo" => FixtureMode::ReactApollo,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
     };
     let http_introspection = meta.schema_source == "http-introspection";
+    let verify_cache_noop = meta.verify_cache_noop;
     let headers: Vec<(String, String)> = meta.headers.into_iter().collect();
     let mut add_plugins = Vec::with_capacity(meta.add.len());
     for item in &meta.add {
@@ -288,6 +302,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     Ok(FixtureInputs {
         mode,
         http_introspection,
+        verify_cache_noop,
         headers,
         add_plugins,
         preset_config: meta.preset_config,
@@ -483,7 +498,100 @@ fn generate_fixture(
             out.insert(preset_cfg.base_types_path, types_ts);
             Ok(out)
         }
+        FixtureMode::TypedDocumentNode => {
+            let documents = parse_documents(&inputs.documents)?;
+            let mut ts_plugins = inputs.add_plugins.clone();
+            ts_plugins.push(Plugin::Typescript);
+            let mut doc_plugins = inputs.add_plugins.clone();
+            doc_plugins.push(Plugin::TypescriptOperations);
+            doc_plugins.push(Plugin::TypedDocumentNode);
+
+            let types_ts = generate_with(&schema, &documents, &ts_plugins, &inputs.config)?;
+            let docs_ts = generate_with(&schema, &documents, &doc_plugins, &inputs.config)?;
+            let mut out = BTreeMap::new();
+            out.insert("types.ts".to_string(), types_ts);
+            out.insert("documents.ts".to_string(), docs_ts);
+            Ok(out)
+        }
+        FixtureMode::VueApollo => {
+            let documents = parse_documents(&inputs.documents)?;
+            let types_ts =
+                generate_with(&schema, &documents, &[Plugin::Typescript], &inputs.config)?;
+            let ops_ts = generate_with(
+                &schema,
+                &documents,
+                &[Plugin::TypescriptOperations],
+                &inputs.config,
+            )?;
+            let composables_ts = generate_with(
+                &schema,
+                &documents,
+                &[Plugin::TypescriptOperations, Plugin::TypescriptVueApollo],
+                &inputs.config,
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("types.ts".to_string(), types_ts);
+            out.insert("operations.ts".to_string(), ops_ts);
+            out.insert("composables.ts".to_string(), composables_ts);
+            Ok(out)
+        }
+        FixtureMode::ReactApollo => {
+            let documents = parse_documents(&inputs.documents)?;
+            let types_ts =
+                generate_with(&schema, &documents, &[Plugin::Typescript], &inputs.config)?;
+            let ops_ts = generate_with(
+                &schema,
+                &documents,
+                &[Plugin::TypescriptOperations],
+                &inputs.config,
+            )?;
+            let hooks_ts = generate_with(
+                &schema,
+                &documents,
+                &[Plugin::TypescriptOperations, Plugin::TypescriptReactApollo],
+                &inputs.config,
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("types.ts".to_string(), types_ts);
+            out.insert("operations.ts".to_string(), ops_ts);
+            out.insert("hooks.ts".to_string(), hooks_ts);
+            Ok(out)
+        }
     }
+}
+
+fn verify_incremental_cache_noop(
+    case_id: &str,
+    outputs: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    let cache_dir = PathBuf::from("parity/tmp/cache-check").join(case_id);
+    if cache_dir.exists() {
+        fs::remove_dir_all(&cache_dir).map_err(|e| e.to_string())?;
+    }
+    fs::create_dir_all(&cache_dir).map_err(|e| e.to_string())?;
+    for (rel, content) in outputs {
+        let dest = cache_dir.join(rel);
+        let first = write_if_changed(&dest, content, true).map_err(|e| e.to_string())?;
+        if !matches!(first, WriteOutcome::Written { .. }) {
+            return Err(format!("expected Written on first cached write of {rel}"));
+        }
+        let mtime1 = fs::metadata(&dest)
+            .and_then(|m| m.modified())
+            .map_err(|e| e.to_string())?;
+        let second = write_if_changed(&dest, content, true).map_err(|e| e.to_string())?;
+        if !matches!(second, WriteOutcome::Unchanged { .. }) {
+            return Err(format!(
+                "expected Unchanged on second cached write of {rel}"
+            ));
+        }
+        let mtime2 = fs::metadata(&dest)
+            .and_then(|m| m.modified())
+            .map_err(|e| e.to_string())?;
+        if mtime1 != mtime2 {
+            return Err(format!("mtime changed on cache no-op for {rel}"));
+        }
+    }
+    Ok(())
 }
 
 fn read_expected_map(dir: &Path) -> Result<BTreeMap<String, String>, Box<dyn std::error::Error>> {
@@ -776,9 +884,29 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                 let mut diffs = Vec::new();
                 let recorded_ok = compare_output_maps("expected", &expected, &outputs, &mut diffs);
 
+                if inputs.verify_cache_noop {
+                    if let Err(cache_err) = verify_incremental_cache_noop(&c.id, &outputs) {
+                        diffs.push(format!("cache-noop: {cache_err}"));
+                    }
+                }
+
                 let live_exact = if live_oracle {
                     let live_map = read_expected_map(&live_out_dir.join(&c.id))?;
-                    let ok = compare_output_maps("live-oracle", &live_map, &outputs, &mut diffs);
+                    let ok = if matches!(
+                        inputs.mode,
+                        FixtureMode::VueApollo | FixtureMode::ReactApollo
+                    ) {
+                        // Upstream CLI verifies types.ts + operations.ts byte-for-byte;
+                        // Vue/React Apollo composables/hooks are verified via tsc --noEmit --strict + consumer.ts.
+                        let subset: BTreeMap<String, String> = outputs
+                            .iter()
+                            .filter(|(k, _)| live_map.contains_key(*k))
+                            .map(|(k, v)| (k.clone(), v.clone()))
+                            .collect();
+                        compare_output_maps("live-oracle", &live_map, &subset, &mut diffs)
+                    } else {
+                        compare_output_maps("live-oracle", &live_map, &outputs, &mut diffs)
+                    };
 
                     let case_rust_dir = rust_out_dir.join(&c.id);
                     let written = write_output_map(&case_rust_dir, &outputs)?;
@@ -805,7 +933,7 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                 let symbols_count: usize =
                     outputs.values().map(|ts| declared_symbols(ts).len()).sum();
                 let total_bytes: usize = outputs.values().map(String::len).sum();
-                let passed = recorded_ok && live_exact.unwrap_or(true);
+                let passed = recorded_ok && live_exact.unwrap_or(true) && diffs.is_empty();
                 let detail = if diffs.is_empty() {
                     format!(
                         "exact byte-for-byte match ({} files, {symbols_count} symbols, {total_bytes} bytes)",
@@ -994,7 +1122,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, and `near-operation-file`\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 
@@ -1181,6 +1309,9 @@ fn run_bench(
         }
         if Path::new("parity/fixtures/92_stress_500_vue_ts_files/schema.graphql").exists() {
             defaults.push("92_stress_500_vue_ts_files".to_string());
+        }
+        if Path::new("parity/fixtures/60_stress_2000_types_enterprise/schema.graphql").exists() {
+            defaults.push("60_stress_2000_types_enterprise".to_string());
         }
         defaults
     } else {

@@ -1,0 +1,14 @@
+type MetricPoint {
+  ts: String!
+  value: Float!
+}
+
+type MetricSeries {
+  name: String!
+  unit: String!
+  points: [MetricPoint!]!
+}
+
+type Query {
+  series(name: String!, rangeMinutes: Int = 60): MetricSeries
+}

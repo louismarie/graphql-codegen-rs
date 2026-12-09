@@ -1,0 +1,6 @@
+{
+  "scalars": {
+    "DateTime": "string",
+    "Money": "string"
+  }
+}

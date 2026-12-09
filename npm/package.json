@@ -1,0 +1,39 @@
+{
+  "name": "graphql-codegen-rs",
+  "version": "0.1.0",
+  "description": "Drop-in Rust replacement for @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, client-preset, near-operation-file, Vue/React Apollo hooks, Federation v2).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "graphql-codegen-rs": "bin/graphql-codegen-rs.js"
+  },
+  "files": [
+    "bin/"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "graphql",
+    "graphql-codegen",
+    "typescript",
+    "rust",
+    "typed-document-node",
+    "apollo",
+    "vue",
+    "react",
+    "federation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/louismarie/graphql-codegen-rs.git",
+    "directory": "npm"
+  },
+  "optionalDependencies": {
+    "@graphql-codegen-rs/linux-x64": "0.1.0",
+    "@graphql-codegen-rs/linux-arm64": "0.1.0",
+    "@graphql-codegen-rs/darwin-arm64": "0.1.0",
+    "@graphql-codegen-rs/darwin-x64": "0.1.0",
+    "@graphql-codegen-rs/win32-x64": "0.1.0"
+  }
+}

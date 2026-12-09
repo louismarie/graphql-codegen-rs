@@ -1,0 +1,68 @@
+"""
+Marks a field or type with an access-control policy.
+Supports multiple repeatable policies on the same schema node.
+"""
+directive @auth(requires: [String!]!) repeatable on OBJECT | FIELD_DEFINITION
+
+"""
+Documents rate-limit quotas on query fields.
+"""
+directive @rateLimit(maxRequests: Int!, windowSec: Int = 60) on FIELD_DEFINITION
+
+"""
+ISO-8601 timestamp string in UTC.
+"""
+scalar Timestamp
+
+"""
+Lifecycle states for an API credential.
+"""
+enum CredentialState {
+  """Active and accepted for authentication."""
+  ACTIVE
+  """Scheduled for rotation; still accepted during grace period."""
+  ROTATING
+  """Revoked permanently."""
+  REVOKED
+  """Legacy suspended state."""
+  SUSPENDED @deprecated(reason: "Use REVOKED instead.")
+  LEGACY_PENDING @deprecated
+}
+
+"""
+Polymorphic lookup selector using GraphQL @oneOf.
+Exactly one field must be provided.
+"""
+input CredentialLookup @oneOf {
+  """Lookup by opaque ID."""
+  id: ID
+  """Lookup by public key prefix."""
+  prefix: String
+}
+
+"""
+API credential record with multi-line block descriptions and deprecations.
+"""
+type ApiCredential @auth(requires: ["admin"]) @auth(requires: ["security:read"]) {
+  """Opaque stable identifier."""
+  id: ID!
+  """Public key prefix shown in dashboards."""
+  prefix: String!
+  """Current lifecycle state."""
+  state: CredentialState!
+  """Creation timestamp."""
+  createdAt: Timestamp!
+  """Deprecated raw token preview."""
+  tokenPreview: String @deprecated(reason: "Removed for security compliance.")
+  legacyFlag: Boolean @deprecated
+}
+
+type Query {
+  """
+  Fetch a single credential by ID or prefix.
+  Rate limited per caller.
+  """
+  credential(lookup: CredentialLookup!): ApiCredential @rateLimit(maxRequests: 120)
+  """List all credentials in the workspace."""
+  credentials(state: CredentialState): [ApiCredential!]! @auth(requires: ["security:read"])
+}

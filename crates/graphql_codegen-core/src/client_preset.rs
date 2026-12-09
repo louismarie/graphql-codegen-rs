@@ -7,19 +7,17 @@
 //! - `fragment-masking.ts`: `FragmentType`, `useFragment`, `makeFragmentData`, `isFragmentReady`
 //! - `index.ts`: barrel re-exports
 
-use crate::ast::{
-    print_fragment, print_operation, Argument, Definition, Directive, Document, Field,
-    FragmentDefinition, FragmentSpread, InlineFragment, OperationDefinition, Selection,
-    SelectionSet, Type, Value, VariableDefinition,
-};
+use crate::ast::{Definition, Document, FragmentDefinition};
 use crate::config::{CodegenConfig, DocumentMode, InlineFragmentTypes};
 use crate::extract::ExtractionWarning;
-use crate::naming::{convert_type_name, convert_type_name_bare};
+use crate::naming::{fragment_variable_name, operation_variable_name};
 use crate::operations::operations_plugin;
 use crate::schema::Schema;
+use crate::typed_document_node::{
+    emit_fragment_doc, emit_operation_doc, FragmentDepGraph, TYPED_DOCUMENT_STRING_CLASS,
+};
 use crate::validate::validate_documents;
 use crate::{assemble, CodegenError, PluginOutput, Source};
-use serde_json::{json, Map as JsonMap, Value as JsonValue};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Configuration for the `client` preset (`presetConfig` in `codegen.yml`).
@@ -181,11 +179,11 @@ pub fn generate_client_preset(
 }
 
 fn fragment_var_name(name: &str, cfg: &CodegenConfig) -> String {
-    convert_type_name_bare(cfg, &format!("{name}FragmentDoc"))
+    fragment_variable_name(cfg, name)
 }
 
 fn operation_var_name(name: &str, cfg: &CodegenConfig) -> String {
-    convert_type_name_bare(cfg, &format!("{name}Document"))
+    operation_variable_name(cfg, name)
 }
 
 fn emit_graphql_ts(
@@ -220,11 +218,18 @@ fn emit_graphql_ts(
     }
 
     // Topological order of fragments (dependencies before dependents), matching DepGraph.overallOrder().
-    let topo_frags = topological_fragments(fragment_order, fragments_by_name);
+    let graph = FragmentDepGraph::build(fragment_order, fragments_by_name);
+    let topo_frags = graph.overall_order();
     let mut frag_decls = Vec::new();
     for frag_name in &topo_frags {
         if let Some(frag) = fragments_by_name.get(frag_name) {
-            frag_decls.push(emit_fragment_doc(frag, fragments_by_name, cfg));
+            frag_decls.push(emit_fragment_doc(
+                frag,
+                &graph,
+                fragments_by_name,
+                fragment_order,
+                cfg,
+            ));
         }
     }
     if !frag_decls.is_empty() {
@@ -234,7 +239,9 @@ fn emit_graphql_ts(
     for doc in docs {
         for def in &doc.definitions {
             if let Definition::Operation(op) = def {
-                if let Some(decl) = emit_operation_doc(op, fragments_by_name, fragment_order, cfg) {
+                let decl =
+                    emit_operation_doc(op, &graph, fragments_by_name, fragment_order, cfg, true);
+                if !decl.is_empty() {
                     tdn_parts.push(decl);
                 }
             }
@@ -252,234 +259,6 @@ fn emit_graphql_ts(
         append: Vec::new(),
     };
     Ok(assemble(&[add_out, ops_out, tdn_out]))
-}
-
-fn topological_fragments(
-    order: &[String],
-    map: &HashMap<String, &FragmentDefinition>,
-) -> Vec<String> {
-    let mut visited = HashSet::new();
-    let mut result = Vec::with_capacity(order.len());
-    fn dfs(
-        name: &str,
-        map: &HashMap<String, &FragmentDefinition>,
-        visited: &mut HashSet<String>,
-        result: &mut Vec<String>,
-    ) {
-        if !visited.insert(name.to_string()) {
-            return;
-        }
-        if let Some(frag) = map.get(name) {
-            let mut deps = Vec::new();
-            collect_direct_spreads(&frag.selection_set, &mut deps);
-            for dep in deps {
-                dfs(&dep, map, visited, result);
-            }
-        }
-        result.push(name.to_string());
-    }
-    for name in order {
-        dfs(name, map, &mut visited, &mut result);
-    }
-    result
-}
-
-fn collect_direct_spreads(set: &SelectionSet, out: &mut Vec<String>) {
-    for sel in &set.selections {
-        match sel {
-            Selection::Field(f) => {
-                if let Some(sub) = &f.selection_set {
-                    collect_direct_spreads(sub, out);
-                }
-            }
-            Selection::InlineFragment(i) => collect_direct_spreads(&i.selection_set, out),
-            Selection::FragmentSpread(s) => {
-                if !out.contains(&s.name) {
-                    out.push(s.name.clone());
-                }
-            }
-        }
-    }
-}
-
-fn collect_transitive_spreads(
-    set: &SelectionSet,
-    map: &HashMap<String, &FragmentDefinition>,
-) -> Vec<String> {
-    let mut direct = Vec::new();
-    collect_direct_spreads(set, &mut direct);
-    let mut deps = Vec::new();
-    let mut seen = HashSet::new();
-    fn visit(
-        name: &str,
-        map: &HashMap<String, &FragmentDefinition>,
-        seen: &mut HashSet<String>,
-        out: &mut Vec<String>,
-    ) {
-        if !seen.insert(name.to_string()) {
-            return;
-        }
-        if let Some(frag) = map.get(name) {
-            let mut children = Vec::new();
-            collect_direct_spreads(&frag.selection_set, &mut children);
-            for child in children {
-                visit(&child, map, seen, out);
-            }
-        }
-        out.push(name.to_string());
-    }
-    for d in direct {
-        visit(&d, map, &mut seen, &mut deps);
-    }
-    deps
-}
-
-fn find_deferred_fields(
-    set: &SelectionSet,
-    map: &HashMap<String, &FragmentDefinition>,
-) -> BTreeMap<String, Vec<String>> {
-    let mut out = BTreeMap::new();
-    let mut queue: Vec<&Selection> = set.selections.iter().collect();
-    let mut idx = 0;
-    while idx < queue.len() {
-        let sel = queue[idx];
-        idx += 1;
-        match sel {
-            Selection::FragmentSpread(s) => {
-                if s.directives.iter().any(|d| d.name == "defer") {
-                    if let Some(frag) = map.get(&s.name) {
-                        let fields: Vec<String> = frag
-                            .selection_set
-                            .selections
-                            .iter()
-                            .filter_map(|fs| match fs {
-                                Selection::Field(f) => Some(f.name.clone()),
-                                _ => None,
-                            })
-                            .collect();
-                        out.insert(s.name.clone(), fields);
-                    }
-                }
-            }
-            Selection::Field(f) => {
-                if let Some(sub) = &f.selection_set {
-                    queue.extend(sub.selections.iter());
-                }
-            }
-            Selection::InlineFragment(i) => {
-                queue.extend(i.selection_set.selections.iter());
-            }
-        }
-    }
-    out
-}
-
-fn escape_template_body(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('`', "\\`")
-        .replace("${", "\\${")
-}
-
-fn emit_fragment_doc(
-    frag: &FragmentDefinition,
-    fragments_by_name: &HashMap<String, &FragmentDefinition>,
-    cfg: &CodegenConfig,
-) -> String {
-    let var_name = fragment_var_name(&frag.name, cfg);
-    let type_name = convert_type_name(cfg, &format!("{}Fragment", frag.name));
-    if cfg.document_mode == DocumentMode::String {
-        let printed = escape_template_body(&print_fragment(frag));
-        let doc = format!("\n    {printed}\n    ");
-        let mut meta = JsonMap::new();
-        meta.insert(
-            "fragmentName".to_string(),
-            JsonValue::String(frag.name.clone()),
-        );
-        let deferred = find_deferred_fields(&frag.selection_set, fragments_by_name);
-        if !deferred.is_empty() {
-            meta.insert("deferredFields".to_string(), json!(deferred));
-        }
-        let meta_str = JsonValue::Object(meta).to_string();
-        format!(
-            "export const {var_name} = new TypedDocumentString(`{doc}`, {meta_str}) as unknown as TypedDocumentString<{type_name}, unknown>;"
-        )
-    } else {
-        let mut defs = vec![fragment_to_json_str(frag)];
-        let dep_names = collect_transitive_spreads(&frag.selection_set, fragments_by_name);
-        for dep in dep_names {
-            if dep != frag.name {
-                if let Some(dep_frag) = fragments_by_name.get(&dep) {
-                    defs.push(fragment_to_json_str(dep_frag));
-                }
-            }
-        }
-        let doc_json = format!(
-            "{{\"kind\":\"Document\",\"definitions\":[{}]}}",
-            defs.join(",")
-        );
-        format!(
-            "export const {var_name} = {doc_json} as unknown as DocumentNode<{type_name}, unknown>;"
-        )
-    }
-}
-
-fn emit_operation_doc(
-    op: &OperationDefinition,
-    fragments_by_name: &HashMap<String, &FragmentDefinition>,
-    fragment_order: &[String],
-    cfg: &CodegenConfig,
-) -> Option<String> {
-    let op_name = op.name.as_deref()?;
-    let var_name = operation_var_name(op_name, cfg);
-    let suffix = op.kind.pascal();
-    let result_type = convert_type_name(cfg, &format!("{op_name}{suffix}"));
-    let vars_type = convert_type_name(cfg, &format!("{op_name}{suffix}Variables"));
-
-    let dep_names = collect_transitive_spreads(&op.selection_set, fragments_by_name);
-    let dep_set: HashSet<&str> = dep_names.iter().map(String::as_str).collect();
-
-    if cfg.document_mode == DocumentMode::String {
-        let printed_op = escape_template_body(&print_operation(op));
-        let included_frags: Vec<String> = fragment_order
-            .iter()
-            .filter(|name| dep_set.contains(name.as_str()))
-            .filter_map(|name| fragments_by_name.get(name))
-            .map(|f| escape_template_body(&print_fragment(f)))
-            .collect();
-        let doc = if included_frags.is_empty() {
-            format!("\n    {printed_op}\n    ")
-        } else {
-            format!("\n    {printed_op}\n    {}", included_frags.join("\n"))
-        };
-        let deferred = find_deferred_fields(&op.selection_set, fragments_by_name);
-        let expr = if !deferred.is_empty() {
-            let meta_str = json!({ "deferredFields": deferred }).to_string();
-            format!("new TypedDocumentString(`{doc}`, {meta_str})")
-        } else {
-            format!("new TypedDocumentString(`{doc}`)")
-        };
-        Some(format!(
-            "export const {var_name} = {expr} as unknown as TypedDocumentString<{result_type}, {vars_type}>;"
-        ))
-    } else {
-        let mut defs = vec![operation_to_json_str(op)];
-        for dep in &dep_names {
-            if let Some(dep_frag) = fragments_by_name.get(dep) {
-                defs.push(fragment_to_json_str(dep_frag));
-            }
-        }
-        let defs_str = format!("[{}]", defs.join(","));
-        let deferred = find_deferred_fields(&op.selection_set, fragments_by_name);
-        let doc_str = if !deferred.is_empty() {
-            let meta_str = json!({ "deferredFields": deferred }).to_string();
-            format!("{{\"__meta__\":{meta_str},\"kind\":\"Document\",\"definitions\":{defs_str}}}")
-        } else {
-            format!("{{\"kind\":\"Document\",\"definitions\":{defs_str}}}")
-        };
-        Some(format!(
-            "export const {var_name} = {doc_str} as unknown as DocumentNode<{result_type}, {vars_type}>;"
-        ))
-    }
 }
 
 fn emit_gql_ts(
@@ -729,260 +508,3 @@ const IS_FRAGMENT_READY_DOC_NODE: &str = "export function isFragmentReady<TQuery
   return fields.length > 0 && fields.every(field => data && field in data);
 }
 ";
-
-const TYPED_DOCUMENT_STRING_CLASS: &str = "export class TypedDocumentString<TResult, TVariables>
-  extends String
-  implements DocumentTypeDecoration<TResult, TVariables>
-{
-  __apiType?: NonNullable<DocumentTypeDecoration<TResult, TVariables>['__apiType']>;
-  private value: string;
-  public __meta__?: Record<string, any> | undefined;
-
-  constructor(value: string, __meta__?: Record<string, any> | undefined) {
-    super(value);
-    this.value = value;
-    this.__meta__ = __meta__;
-  }
-
-  override toString(): string & DocumentTypeDecoration<TResult, TVariables> {
-    return this.value;
-  }
-}";
-
-// ---------------------------------------------------------------------------------------------
-// GraphQL AST -> graphql-js DocumentNode JSON serializer (preserving exact graphql-js property
-// insertion order, omitting empty optional arrays just like @graphql-tools/optimize).
-// ---------------------------------------------------------------------------------------------
-
-fn jstr(value: &str) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
-}
-
-fn name_json_str(value: &str) -> String {
-    format!("{{\"kind\":\"Name\",\"value\":{}}}", jstr(value))
-}
-
-fn join_json_array<T>(items: &[T], f: impl Fn(&T) -> String) -> String {
-    let parts: Vec<String> = items.iter().map(f).collect();
-    format!("[{}]", parts.join(","))
-}
-
-fn operation_to_json_str(op: &OperationDefinition) -> String {
-    let mut fields = vec![
-        "\"kind\":\"OperationDefinition\"".to_string(),
-        format!("\"operation\":{}", jstr(op.kind.as_str())),
-    ];
-    if let Some(name) = &op.name {
-        fields.push(format!("\"name\":{}", name_json_str(name)));
-    }
-    if !op.variable_definitions.is_empty() {
-        fields.push(format!(
-            "\"variableDefinitions\":{}",
-            join_json_array(&op.variable_definitions, variable_def_to_json_str)
-        ));
-    }
-    if !op.directives.is_empty() {
-        fields.push(format!(
-            "\"directives\":{}",
-            join_json_array(&op.directives, directive_to_json_str)
-        ));
-    }
-    fields.push(format!(
-        "\"selectionSet\":{}",
-        selection_set_to_json_str(&op.selection_set)
-    ));
-    format!("{{{}}}", fields.join(","))
-}
-
-fn fragment_to_json_str(frag: &FragmentDefinition) -> String {
-    let mut fields = vec![
-        "\"kind\":\"FragmentDefinition\"".to_string(),
-        format!("\"name\":{}", name_json_str(&frag.name)),
-        format!(
-            "\"typeCondition\":{{\"kind\":\"NamedType\",\"name\":{}}}",
-            name_json_str(&frag.type_condition)
-        ),
-    ];
-    if !frag.directives.is_empty() {
-        fields.push(format!(
-            "\"directives\":{}",
-            join_json_array(&frag.directives, directive_to_json_str)
-        ));
-    }
-    fields.push(format!(
-        "\"selectionSet\":{}",
-        selection_set_to_json_str(&frag.selection_set)
-    ));
-    format!("{{{}}}", fields.join(","))
-}
-
-fn variable_def_to_json_str(v: &VariableDefinition) -> String {
-    let mut fields = vec![
-        "\"kind\":\"VariableDefinition\"".to_string(),
-        format!(
-            "\"variable\":{{\"kind\":\"Variable\",\"name\":{}}}",
-            name_json_str(&v.name)
-        ),
-        format!("\"type\":{}", type_to_json_str(&v.ty)),
-    ];
-    if let Some(def) = &v.default_value {
-        fields.push(format!("\"defaultValue\":{}", value_to_json_str(def)));
-    }
-    if !v.directives.is_empty() {
-        fields.push(format!(
-            "\"directives\":{}",
-            join_json_array(&v.directives, directive_to_json_str)
-        ));
-    }
-    format!("{{{}}}", fields.join(","))
-}
-
-fn type_to_json_str(ty: &Type) -> String {
-    match ty {
-        Type::Named(n) => format!("{{\"kind\":\"NamedType\",\"name\":{}}}", name_json_str(n)),
-        Type::List(inner) => format!(
-            "{{\"kind\":\"ListType\",\"type\":{}}}",
-            type_to_json_str(inner)
-        ),
-        Type::NonNull(inner) => format!(
-            "{{\"kind\":\"NonNullType\",\"type\":{}}}",
-            type_to_json_str(inner)
-        ),
-    }
-}
-
-fn selection_set_to_json_str(set: &SelectionSet) -> String {
-    format!(
-        "{{\"kind\":\"SelectionSet\",\"selections\":{}}}",
-        join_json_array(&set.selections, selection_to_json_str)
-    )
-}
-
-fn selection_to_json_str(sel: &Selection) -> String {
-    match sel {
-        Selection::Field(f) => field_to_json_str(f),
-        Selection::FragmentSpread(s) => spread_to_json_str(s),
-        Selection::InlineFragment(i) => inline_fragment_to_json_str(i),
-    }
-}
-
-fn field_to_json_str(f: &Field) -> String {
-    let mut fields = vec!["\"kind\":\"Field\"".to_string()];
-    if let Some(alias) = &f.alias {
-        fields.push(format!("\"alias\":{}", name_json_str(alias)));
-    }
-    fields.push(format!("\"name\":{}", name_json_str(&f.name)));
-    if !f.arguments.is_empty() {
-        fields.push(format!(
-            "\"arguments\":{}",
-            join_json_array(&f.arguments, argument_to_json_str)
-        ));
-    }
-    if !f.directives.is_empty() {
-        fields.push(format!(
-            "\"directives\":{}",
-            join_json_array(&f.directives, directive_to_json_str)
-        ));
-    }
-    if let Some(sub) = &f.selection_set {
-        fields.push(format!(
-            "\"selectionSet\":{}",
-            selection_set_to_json_str(sub)
-        ));
-    }
-    format!("{{{}}}", fields.join(","))
-}
-
-fn spread_to_json_str(s: &FragmentSpread) -> String {
-    let mut fields = vec![
-        "\"kind\":\"FragmentSpread\"".to_string(),
-        format!("\"name\":{}", name_json_str(&s.name)),
-    ];
-    if !s.directives.is_empty() {
-        fields.push(format!(
-            "\"directives\":{}",
-            join_json_array(&s.directives, directive_to_json_str)
-        ));
-    }
-    format!("{{{}}}", fields.join(","))
-}
-
-fn inline_fragment_to_json_str(i: &InlineFragment) -> String {
-    let mut fields = vec!["\"kind\":\"InlineFragment\"".to_string()];
-    if let Some(tc) = &i.type_condition {
-        fields.push(format!(
-            "\"typeCondition\":{{\"kind\":\"NamedType\",\"name\":{}}}",
-            name_json_str(tc)
-        ));
-    }
-    if !i.directives.is_empty() {
-        fields.push(format!(
-            "\"directives\":{}",
-            join_json_array(&i.directives, directive_to_json_str)
-        ));
-    }
-    fields.push(format!(
-        "\"selectionSet\":{}",
-        selection_set_to_json_str(&i.selection_set)
-    ));
-    format!("{{{}}}", fields.join(","))
-}
-
-fn argument_to_json_str(a: &Argument) -> String {
-    format!(
-        "{{\"kind\":\"Argument\",\"name\":{},\"value\":{}}}",
-        name_json_str(&a.name),
-        value_to_json_str(&a.value)
-    )
-}
-
-fn directive_to_json_str(d: &Directive) -> String {
-    let mut fields = vec![
-        "\"kind\":\"Directive\"".to_string(),
-        format!("\"name\":{}", name_json_str(&d.name)),
-    ];
-    if !d.arguments.is_empty() {
-        fields.push(format!(
-            "\"arguments\":{}",
-            join_json_array(&d.arguments, argument_to_json_str)
-        ));
-    }
-    format!("{{{}}}", fields.join(","))
-}
-
-fn value_to_json_str(v: &Value) -> String {
-    match v {
-        Value::Variable(name) => {
-            format!("{{\"kind\":\"Variable\",\"name\":{}}}", name_json_str(name))
-        }
-        Value::Int(s) => format!("{{\"kind\":\"IntValue\",\"value\":{}}}", jstr(s)),
-        Value::Float(s) => format!("{{\"kind\":\"FloatValue\",\"value\":{}}}", jstr(s)),
-        Value::String { value, block } => format!(
-            "{{\"kind\":\"StringValue\",\"value\":{},\"block\":{block}}}",
-            jstr(value)
-        ),
-        Value::Boolean(b) => format!("{{\"kind\":\"BooleanValue\",\"value\":{b}}}"),
-        Value::Null => "{\"kind\":\"NullValue\"}".to_string(),
-        Value::Enum(s) => format!("{{\"kind\":\"EnumValue\",\"value\":{}}}", jstr(s)),
-        Value::List(items) => format!(
-            "{{\"kind\":\"ListValue\",\"values\":{}}}",
-            join_json_array(items, value_to_json_str)
-        ),
-        Value::Object(fields) => {
-            let parts: Vec<String> = fields
-                .iter()
-                .map(|(k, val)| {
-                    format!(
-                        "{{\"kind\":\"ObjectField\",\"name\":{},\"value\":{}}}",
-                        name_json_str(k),
-                        value_to_json_str(val)
-                    )
-                })
-                .collect();
-            format!(
-                "{{\"kind\":\"ObjectValue\",\"fields\":[{}]}}",
-                parts.join(",")
-            )
-        }
-    }
-}

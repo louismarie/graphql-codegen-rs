@@ -1,0 +1,196 @@
+scalar Timestamp
+scalar UUID
+scalar Numeric
+scalar JSONB
+
+enum OrderBy {
+  ASC
+  ASC_NULLS_FIRST
+  ASC_NULLS_LAST
+  DESC
+  DESC_NULLS_FIRST
+  DESC_NULLS_LAST
+}
+
+enum EventSelectColumn {
+  ID
+  SESSION_ID
+  EVENT_NAME
+  REVENUE
+  QUANTITY
+  DURATION_MS
+  OCCURRED_AT
+}
+
+enum EventUpdateColumn {
+  EVENT_NAME
+  REVENUE
+  QUANTITY
+  DURATION_MS
+  PROPERTIES
+}
+
+enum EventConstraint {
+  EVENTS_PKEY
+  EVENTS_DEDUPE_KEY
+}
+
+input StringComparisonExp {
+  _eq: String
+  _neq: String
+  _in: [String!]
+  _nin: [String!]
+  _like: String
+  _ilike: String
+  _is_null: Boolean
+}
+
+input IntComparisonExp {
+  _eq: Int
+  _neq: Int
+  _in: [Int!]
+  _gt: Int
+  _gte: Int
+  _lt: Int
+  _lte: Int
+  _is_null: Boolean
+}
+
+input NumericComparisonExp {
+  _eq: Numeric
+  _gt: Numeric
+  _gte: Numeric
+  _lt: Numeric
+  _lte: Numeric
+  _is_null: Boolean
+}
+
+input TimestampComparisonExp {
+  _eq: Timestamp
+  _gt: Timestamp
+  _gte: Timestamp
+  _lt: Timestamp
+  _lte: Timestamp
+  _is_null: Boolean
+}
+
+input SessionBoolExp {
+  _and: [SessionBoolExp!]
+  _or: [SessionBoolExp!]
+  _not: SessionBoolExp
+  country: StringComparisonExp
+  campaign: StringComparisonExp
+  startedAt: TimestampComparisonExp
+  events: EventBoolExp
+}
+
+input EventBoolExp {
+  _and: [EventBoolExp!]
+  _or: [EventBoolExp!]
+  _not: EventBoolExp
+  eventName: StringComparisonExp
+  revenue: NumericComparisonExp
+  quantity: IntComparisonExp
+  durationMs: IntComparisonExp
+  occurredAt: TimestampComparisonExp
+  session: SessionBoolExp
+}
+
+input EventOrderBy {
+  occurredAt: OrderBy
+  revenue: OrderBy
+  durationMs: OrderBy
+}
+
+input EventInsertInput {
+  id: UUID
+  sessionId: UUID!
+  eventName: String!
+  revenue: Numeric = "0"
+  quantity: Int = 1
+  durationMs: Int
+  properties: JSONB
+  occurredAt: Timestamp
+}
+
+input EventOnConflict {
+  constraint: EventConstraint!
+  update_columns: [EventUpdateColumn!]!
+  where: EventBoolExp
+}
+
+type Session {
+  id: UUID!
+  country: String!
+  campaign: String
+  startedAt: Timestamp!
+}
+
+type AnalyticsEvent {
+  id: UUID!
+  sessionId: UUID!
+  eventName: String!
+  revenue: Numeric!
+  quantity: Int!
+  durationMs: Int
+  properties: JSONB
+  occurredAt: Timestamp!
+  session: Session!
+}
+
+type EventSumFields {
+  revenue: Numeric
+  quantity: Int
+  durationMs: Int
+}
+
+type EventAvgFields {
+  revenue: Float
+  quantity: Float
+  durationMs: Float
+}
+
+type EventMinMaxFields {
+  occurredAt: Timestamp
+  revenue: Numeric
+}
+
+type EventAggregateFields {
+  count(columns: [EventSelectColumn!], distinct: Boolean = false): Int!
+  sum: EventSumFields
+  avg: EventAvgFields
+  min: EventMinMaxFields
+  max: EventMinMaxFields
+}
+
+type EventAggregate {
+  aggregate: EventAggregateFields
+  nodes: [AnalyticsEvent!]!
+}
+
+type EventMutationResponse {
+  affected_rows: Int!
+  returning: [AnalyticsEvent!]!
+}
+
+type Query {
+  events(
+    where: EventBoolExp
+    order_by: [EventOrderBy!]
+    limit: Int = 100
+    offset: Int = 0
+  ): [AnalyticsEvent!]!
+  events_aggregate(
+    where: EventBoolExp
+    order_by: [EventOrderBy!]
+    limit: Int
+    offset: Int
+  ): EventAggregate!
+}
+
+type Mutation {
+  insert_events(
+    objects: [EventInsertInput!]!
+    on_conflict: EventOnConflict
+  ): EventMutationResponse
+}

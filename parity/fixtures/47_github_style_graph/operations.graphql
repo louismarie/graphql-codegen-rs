@@ -1,0 +1,148 @@
+fragment ActorBrief on Actor {
+  login
+  avatarUrl
+  ... on Organization {
+    verified
+  }
+}
+
+fragment PageCursor on PageInfo {
+  hasNextPage
+  endCursor
+}
+
+query ViewerDashboard($first: Int = 10) {
+  viewer {
+    id
+    login
+    name
+    repositories(first: $first) {
+      totalCount
+      pageInfo {
+        ...PageCursor
+      }
+      edges {
+        cursor
+        node {
+          id
+          nameWithOwner
+          stargazerCount
+          defaultBranch
+          owner {
+            ...ActorBrief
+          }
+        }
+      }
+    }
+  }
+}
+
+query GlobalSearch($query: String!, $type: SearchType!, $first: Int = 15, $after: String) {
+  search(query: $query, type: $type, first: $first, after: $after) {
+    repositoryCount
+    issueCount
+    userCount
+    pageInfo {
+      ...PageCursor
+    }
+    edges {
+      cursor
+      node {
+        __typename
+        ... on Repository {
+          id
+          nameWithOwner
+          stargazerCount
+        }
+        ... on PullRequest {
+          id
+          number
+          title
+          state
+          reviewDecision
+          author {
+            ...ActorBrief
+          }
+        }
+        ... on Issue {
+          id
+          number
+          title
+          closed
+        }
+        ... on Actor {
+          ...ActorBrief
+        }
+      }
+    }
+  }
+}
+
+query PullRequestTimeline($owner: String!, $name: String!, $first: Int = 20) {
+  repository(owner: $owner, name: $name) {
+    id
+    pullRequests(states: [OPEN, MERGED], first: $first) {
+      nodes {
+        id
+        number
+        title
+        additions
+        deletions
+        labels(first: 5) {
+          nodes {
+            name
+            color
+          }
+        }
+        timelineItems(first: 30) {
+          edges {
+            node {
+              __typename
+              ... on Comment {
+                id
+                body
+                createdAt
+                author {
+                  ...ActorBrief
+                }
+              }
+              ... on MergedEvent {
+                id
+                commitOid
+                mergeRefName
+              }
+              ... on ReviewDismissedEvent {
+                id
+                dismissalMessage
+              }
+              ... on CrossReferencedEvent {
+                id
+                source {
+                  __typename
+                  ... on Issue {
+                    number
+                    title
+                  }
+                  ... on PullRequest {
+                    number
+                    title
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation MergePr($input: MergePullRequestInput!) {
+  mergePullRequest(input: $input) {
+    pullRequest {
+      id
+      state
+      mergedAt
+    }
+  }
+}

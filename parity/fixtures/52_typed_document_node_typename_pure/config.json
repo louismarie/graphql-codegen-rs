@@ -1,0 +1,5 @@
+{
+  "addTypenameToSelectionSets": true,
+  "pureMagicComment": true,
+  "useTypeImports": true
+}

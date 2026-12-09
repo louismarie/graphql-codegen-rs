@@ -1,0 +1,23 @@
+type Tag {
+  id: ID!
+  label: String!
+}
+
+type Owner {
+  id: ID!
+  displayName: String!
+  avatarUrl: String
+}
+
+type Deployment {
+  id: ID!
+  environment: String!
+  commitSha: String!
+  owner: Owner!
+  tags: [Tag!]!
+}
+
+type Query {
+  deployment(id: ID!): Deployment
+  deployments: [Deployment!]!
+}
