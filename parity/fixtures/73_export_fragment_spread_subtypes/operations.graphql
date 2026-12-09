@@ -1,0 +1,19 @@
+fragment MediaCard on MediaItem {
+  __typename
+  ... on Book {
+    id
+    title
+    isbn
+  }
+  ... on Podcast {
+    id
+    title
+    episodeCount
+  }
+}
+
+query Catalog {
+  catalog {
+    ...MediaCard
+  }
+}

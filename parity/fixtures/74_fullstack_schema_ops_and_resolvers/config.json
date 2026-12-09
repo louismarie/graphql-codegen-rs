@@ -1,0 +1,8 @@
+{
+  "contextType": "./context#FullstackContext",
+  "deterministic": true,
+  "scalars": {
+    "DateTime": "string"
+  },
+  "useTypeImports": true
+}

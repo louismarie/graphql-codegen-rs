@@ -1,0 +1,21 @@
+interface Entity {
+  id: ID!
+}
+
+type Book implements Entity {
+  id: ID!
+  title: String!
+}
+
+type Magazine implements Entity {
+  id: ID!
+  issueNumber: Int!
+}
+
+type Query {
+  entity(id: ID!): Entity
+}
+
+type Mutation {
+  renameBook(id: ID!, title: String!): Book!
+}

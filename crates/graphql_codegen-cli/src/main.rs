@@ -7,9 +7,10 @@ mod yaml;
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, fetch_introspection_json, generate_client_preset, generate_near_operation_files,
-    generate_with, is_http_url, parse_documents_with_warnings, write_if_changed, AddPluginConfig,
-    AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, NamingConvention,
-    NearOperationFileConfig, Plugin, ScalarMapping, Source, WriteOutcome, WriteStats,
+    generate_with_output_path, is_http_url, parse_documents_with_warnings, write_if_changed,
+    AddPluginConfig, AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode,
+    NamingConvention, NearOperationFileConfig, Plugin, ScalarMapping, Source, WriteOutcome,
+    WriteStats,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -65,7 +66,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-vue-apollo`, `typescript-react-apollo`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-resolvers`, `fragment-matcher`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -394,14 +395,14 @@ fn merge_config_value(base: &CodegenConfig, overlay: &Value) -> Result<CodegenCo
     let mut base_val = serde_json::to_value(base).map_err(|e| e.to_string())?;
     if let (Some(base_obj), Some(over_obj)) = (base_val.as_object_mut(), overlay.as_object()) {
         for (k, v) in over_obj {
-            if k == "scalars" {
-                if let Some(new_scalars) = v.as_object() {
+            if k == "scalars" || k == "mappers" {
+                if let Some(new_map) = v.as_object() {
                     let entry = base_obj
-                        .entry("scalars".to_string())
+                        .entry(k.clone())
                         .or_insert_with(|| Value::Object(serde_json::Map::new()));
-                    if let Some(existing_scalars) = entry.as_object_mut() {
-                        for (sk, sv) in new_scalars {
-                            existing_scalars.insert(sk.clone(), sv.clone());
+                    if let Some(existing) = entry.as_object_mut() {
+                        for (sk, sv) in new_map {
+                            existing.insert(sk.clone(), sv.clone());
                         }
                     }
                     continue;
@@ -829,8 +830,19 @@ fn run_generate_once(
                 for w in &warnings {
                     eprintln!("warning: {}:{}: {}", w.source_name, w.line, w.message);
                 }
-                let rendered = generate_with(&schema, &documents, plugins, &target.config)
-                    .map_err(|e| e.to_string())?;
+                let out_path_str = if target.output_path == Path::new("-") {
+                    None
+                } else {
+                    target.output_path.to_str()
+                };
+                let rendered = generate_with_output_path(
+                    &schema,
+                    &documents,
+                    plugins,
+                    &target.config,
+                    out_path_str,
+                )
+                .map_err(|e| e.to_string())?;
 
                 if target.output_path == Path::new("-") {
                     if args.check {
@@ -1052,7 +1064,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, --cache)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, --cache)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -1509,6 +1521,36 @@ export default {
         let (_, _, stats3) = run_generate_once(&args).expect("third cached run after edit");
         assert_eq!(stats3.written, 1);
         assert_eq!(stats3.unchanged, 0);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_fixture_74_fullstack_codegen_yml_matches_expected_byte_for_byte() {
+        let fixture_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fixtures/74_fullstack_schema_ops_and_resolvers");
+        let dir = temp_dir("fixture74");
+        for name in ["schema.graphql", "operations.graphql", "codegen.yml"] {
+            fs::copy(fixture_dir.join(name), dir.join(name)).expect("copy fixture file");
+        }
+
+        let args = GenerateArgs {
+            config: Some(dir.join("codegen.yml")),
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&args).expect("run fixture 74 fullstack codegen.yml");
+
+        for out_name in [
+            "resolvers.ts",
+            "operations.ts",
+            "possibleTypes.ts",
+            "possibleTypes.json",
+        ] {
+            let exp = fs::read_to_string(fixture_dir.join("expected").join(out_name))
+                .expect("read expected");
+            let act = fs::read_to_string(dir.join(out_name)).expect("read actual");
+            assert_eq!(act, exp, "mismatch in {out_name}");
+        }
 
         let _ = fs::remove_dir_all(&dir);
     }

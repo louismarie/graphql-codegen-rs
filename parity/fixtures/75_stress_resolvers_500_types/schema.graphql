@@ -1,0 +1,2681 @@
+scalar DateTime
+scalar JSON
+scalar UUID
+scalar Decimal
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+type AuditMeta {
+  createdAt: DateTime!
+  updatedAt: DateTime
+  actorId: UUID
+}
+type BatchStats {
+  processed: Int!
+  failed: Int!
+  durationMs: Float!
+}
+type HealthCheck {
+  ok: Boolean!
+  version: String!
+  meta: JSON
+}
+
+enum Domain01Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain01CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain01Status = ACTIVE
+}
+input Domain01FilterInput {
+  status: Domain01Status
+  search: String
+  limit: Int = 25
+}
+type Domain01Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain01Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain01Edge {
+  cursor: String!
+  node: Domain01Entity!
+}
+type Domain01Connection {
+  edges: [Domain01Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain01Event {
+  id: UUID!
+  entity: Domain01Entity!
+  emittedAt: DateTime!
+}
+union Domain01Result = Domain01Entity | Domain01Event
+
+enum Domain02Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain02CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain02Status = ACTIVE
+}
+input Domain02FilterInput {
+  status: Domain02Status
+  search: String
+  limit: Int = 25
+}
+type Domain02Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain02Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain02Edge {
+  cursor: String!
+  node: Domain02Entity!
+}
+type Domain02Connection {
+  edges: [Domain02Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain02Event {
+  id: UUID!
+  entity: Domain02Entity!
+  emittedAt: DateTime!
+}
+union Domain02Result = Domain02Entity | Domain02Event
+
+enum Domain03Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain03CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain03Status = ACTIVE
+}
+input Domain03FilterInput {
+  status: Domain03Status
+  search: String
+  limit: Int = 25
+}
+type Domain03Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain03Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain03Edge {
+  cursor: String!
+  node: Domain03Entity!
+}
+type Domain03Connection {
+  edges: [Domain03Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain03Event {
+  id: UUID!
+  entity: Domain03Entity!
+  emittedAt: DateTime!
+}
+union Domain03Result = Domain03Entity | Domain03Event
+
+enum Domain04Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain04CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain04Status = ACTIVE
+}
+input Domain04FilterInput {
+  status: Domain04Status
+  search: String
+  limit: Int = 25
+}
+type Domain04Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain04Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain04Edge {
+  cursor: String!
+  node: Domain04Entity!
+}
+type Domain04Connection {
+  edges: [Domain04Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain04Event {
+  id: UUID!
+  entity: Domain04Entity!
+  emittedAt: DateTime!
+}
+union Domain04Result = Domain04Entity | Domain04Event
+
+enum Domain05Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain05CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain05Status = ACTIVE
+}
+input Domain05FilterInput {
+  status: Domain05Status
+  search: String
+  limit: Int = 25
+}
+type Domain05Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain05Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain05Edge {
+  cursor: String!
+  node: Domain05Entity!
+}
+type Domain05Connection {
+  edges: [Domain05Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain05Event {
+  id: UUID!
+  entity: Domain05Entity!
+  emittedAt: DateTime!
+}
+union Domain05Result = Domain05Entity | Domain05Event
+
+enum Domain06Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain06CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain06Status = ACTIVE
+}
+input Domain06FilterInput {
+  status: Domain06Status
+  search: String
+  limit: Int = 25
+}
+type Domain06Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain06Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain06Edge {
+  cursor: String!
+  node: Domain06Entity!
+}
+type Domain06Connection {
+  edges: [Domain06Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain06Event {
+  id: UUID!
+  entity: Domain06Entity!
+  emittedAt: DateTime!
+}
+union Domain06Result = Domain06Entity | Domain06Event
+
+enum Domain07Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain07CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain07Status = ACTIVE
+}
+input Domain07FilterInput {
+  status: Domain07Status
+  search: String
+  limit: Int = 25
+}
+type Domain07Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain07Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain07Edge {
+  cursor: String!
+  node: Domain07Entity!
+}
+type Domain07Connection {
+  edges: [Domain07Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain07Event {
+  id: UUID!
+  entity: Domain07Entity!
+  emittedAt: DateTime!
+}
+union Domain07Result = Domain07Entity | Domain07Event
+
+enum Domain08Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain08CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain08Status = ACTIVE
+}
+input Domain08FilterInput {
+  status: Domain08Status
+  search: String
+  limit: Int = 25
+}
+type Domain08Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain08Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain08Edge {
+  cursor: String!
+  node: Domain08Entity!
+}
+type Domain08Connection {
+  edges: [Domain08Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain08Event {
+  id: UUID!
+  entity: Domain08Entity!
+  emittedAt: DateTime!
+}
+union Domain08Result = Domain08Entity | Domain08Event
+
+enum Domain09Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain09CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain09Status = ACTIVE
+}
+input Domain09FilterInput {
+  status: Domain09Status
+  search: String
+  limit: Int = 25
+}
+type Domain09Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain09Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain09Edge {
+  cursor: String!
+  node: Domain09Entity!
+}
+type Domain09Connection {
+  edges: [Domain09Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain09Event {
+  id: UUID!
+  entity: Domain09Entity!
+  emittedAt: DateTime!
+}
+union Domain09Result = Domain09Entity | Domain09Event
+
+enum Domain10Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain10CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain10Status = ACTIVE
+}
+input Domain10FilterInput {
+  status: Domain10Status
+  search: String
+  limit: Int = 25
+}
+type Domain10Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain10Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain10Edge {
+  cursor: String!
+  node: Domain10Entity!
+}
+type Domain10Connection {
+  edges: [Domain10Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain10Event {
+  id: UUID!
+  entity: Domain10Entity!
+  emittedAt: DateTime!
+}
+union Domain10Result = Domain10Entity | Domain10Event
+
+enum Domain11Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain11CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain11Status = ACTIVE
+}
+input Domain11FilterInput {
+  status: Domain11Status
+  search: String
+  limit: Int = 25
+}
+type Domain11Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain11Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain11Edge {
+  cursor: String!
+  node: Domain11Entity!
+}
+type Domain11Connection {
+  edges: [Domain11Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain11Event {
+  id: UUID!
+  entity: Domain11Entity!
+  emittedAt: DateTime!
+}
+union Domain11Result = Domain11Entity | Domain11Event
+
+enum Domain12Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain12CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain12Status = ACTIVE
+}
+input Domain12FilterInput {
+  status: Domain12Status
+  search: String
+  limit: Int = 25
+}
+type Domain12Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain12Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain12Edge {
+  cursor: String!
+  node: Domain12Entity!
+}
+type Domain12Connection {
+  edges: [Domain12Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain12Event {
+  id: UUID!
+  entity: Domain12Entity!
+  emittedAt: DateTime!
+}
+union Domain12Result = Domain12Entity | Domain12Event
+
+enum Domain13Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain13CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain13Status = ACTIVE
+}
+input Domain13FilterInput {
+  status: Domain13Status
+  search: String
+  limit: Int = 25
+}
+type Domain13Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain13Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain13Edge {
+  cursor: String!
+  node: Domain13Entity!
+}
+type Domain13Connection {
+  edges: [Domain13Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain13Event {
+  id: UUID!
+  entity: Domain13Entity!
+  emittedAt: DateTime!
+}
+union Domain13Result = Domain13Entity | Domain13Event
+
+enum Domain14Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain14CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain14Status = ACTIVE
+}
+input Domain14FilterInput {
+  status: Domain14Status
+  search: String
+  limit: Int = 25
+}
+type Domain14Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain14Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain14Edge {
+  cursor: String!
+  node: Domain14Entity!
+}
+type Domain14Connection {
+  edges: [Domain14Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain14Event {
+  id: UUID!
+  entity: Domain14Entity!
+  emittedAt: DateTime!
+}
+union Domain14Result = Domain14Entity | Domain14Event
+
+enum Domain15Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain15CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain15Status = ACTIVE
+}
+input Domain15FilterInput {
+  status: Domain15Status
+  search: String
+  limit: Int = 25
+}
+type Domain15Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain15Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain15Edge {
+  cursor: String!
+  node: Domain15Entity!
+}
+type Domain15Connection {
+  edges: [Domain15Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain15Event {
+  id: UUID!
+  entity: Domain15Entity!
+  emittedAt: DateTime!
+}
+union Domain15Result = Domain15Entity | Domain15Event
+
+enum Domain16Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain16CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain16Status = ACTIVE
+}
+input Domain16FilterInput {
+  status: Domain16Status
+  search: String
+  limit: Int = 25
+}
+type Domain16Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain16Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain16Edge {
+  cursor: String!
+  node: Domain16Entity!
+}
+type Domain16Connection {
+  edges: [Domain16Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain16Event {
+  id: UUID!
+  entity: Domain16Entity!
+  emittedAt: DateTime!
+}
+union Domain16Result = Domain16Entity | Domain16Event
+
+enum Domain17Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain17CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain17Status = ACTIVE
+}
+input Domain17FilterInput {
+  status: Domain17Status
+  search: String
+  limit: Int = 25
+}
+type Domain17Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain17Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain17Edge {
+  cursor: String!
+  node: Domain17Entity!
+}
+type Domain17Connection {
+  edges: [Domain17Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain17Event {
+  id: UUID!
+  entity: Domain17Entity!
+  emittedAt: DateTime!
+}
+union Domain17Result = Domain17Entity | Domain17Event
+
+enum Domain18Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain18CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain18Status = ACTIVE
+}
+input Domain18FilterInput {
+  status: Domain18Status
+  search: String
+  limit: Int = 25
+}
+type Domain18Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain18Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain18Edge {
+  cursor: String!
+  node: Domain18Entity!
+}
+type Domain18Connection {
+  edges: [Domain18Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain18Event {
+  id: UUID!
+  entity: Domain18Entity!
+  emittedAt: DateTime!
+}
+union Domain18Result = Domain18Entity | Domain18Event
+
+enum Domain19Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain19CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain19Status = ACTIVE
+}
+input Domain19FilterInput {
+  status: Domain19Status
+  search: String
+  limit: Int = 25
+}
+type Domain19Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain19Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain19Edge {
+  cursor: String!
+  node: Domain19Entity!
+}
+type Domain19Connection {
+  edges: [Domain19Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain19Event {
+  id: UUID!
+  entity: Domain19Entity!
+  emittedAt: DateTime!
+}
+union Domain19Result = Domain19Entity | Domain19Event
+
+enum Domain20Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain20CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain20Status = ACTIVE
+}
+input Domain20FilterInput {
+  status: Domain20Status
+  search: String
+  limit: Int = 25
+}
+type Domain20Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain20Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain20Edge {
+  cursor: String!
+  node: Domain20Entity!
+}
+type Domain20Connection {
+  edges: [Domain20Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain20Event {
+  id: UUID!
+  entity: Domain20Entity!
+  emittedAt: DateTime!
+}
+union Domain20Result = Domain20Entity | Domain20Event
+
+enum Domain21Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain21CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain21Status = ACTIVE
+}
+input Domain21FilterInput {
+  status: Domain21Status
+  search: String
+  limit: Int = 25
+}
+type Domain21Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain21Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain21Edge {
+  cursor: String!
+  node: Domain21Entity!
+}
+type Domain21Connection {
+  edges: [Domain21Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain21Event {
+  id: UUID!
+  entity: Domain21Entity!
+  emittedAt: DateTime!
+}
+union Domain21Result = Domain21Entity | Domain21Event
+
+enum Domain22Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain22CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain22Status = ACTIVE
+}
+input Domain22FilterInput {
+  status: Domain22Status
+  search: String
+  limit: Int = 25
+}
+type Domain22Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain22Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain22Edge {
+  cursor: String!
+  node: Domain22Entity!
+}
+type Domain22Connection {
+  edges: [Domain22Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain22Event {
+  id: UUID!
+  entity: Domain22Entity!
+  emittedAt: DateTime!
+}
+union Domain22Result = Domain22Entity | Domain22Event
+
+enum Domain23Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain23CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain23Status = ACTIVE
+}
+input Domain23FilterInput {
+  status: Domain23Status
+  search: String
+  limit: Int = 25
+}
+type Domain23Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain23Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain23Edge {
+  cursor: String!
+  node: Domain23Entity!
+}
+type Domain23Connection {
+  edges: [Domain23Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain23Event {
+  id: UUID!
+  entity: Domain23Entity!
+  emittedAt: DateTime!
+}
+union Domain23Result = Domain23Entity | Domain23Event
+
+enum Domain24Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain24CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain24Status = ACTIVE
+}
+input Domain24FilterInput {
+  status: Domain24Status
+  search: String
+  limit: Int = 25
+}
+type Domain24Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain24Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain24Edge {
+  cursor: String!
+  node: Domain24Entity!
+}
+type Domain24Connection {
+  edges: [Domain24Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain24Event {
+  id: UUID!
+  entity: Domain24Entity!
+  emittedAt: DateTime!
+}
+union Domain24Result = Domain24Entity | Domain24Event
+
+enum Domain25Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain25CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain25Status = ACTIVE
+}
+input Domain25FilterInput {
+  status: Domain25Status
+  search: String
+  limit: Int = 25
+}
+type Domain25Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain25Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain25Edge {
+  cursor: String!
+  node: Domain25Entity!
+}
+type Domain25Connection {
+  edges: [Domain25Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain25Event {
+  id: UUID!
+  entity: Domain25Entity!
+  emittedAt: DateTime!
+}
+union Domain25Result = Domain25Entity | Domain25Event
+
+enum Domain26Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain26CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain26Status = ACTIVE
+}
+input Domain26FilterInput {
+  status: Domain26Status
+  search: String
+  limit: Int = 25
+}
+type Domain26Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain26Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain26Edge {
+  cursor: String!
+  node: Domain26Entity!
+}
+type Domain26Connection {
+  edges: [Domain26Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain26Event {
+  id: UUID!
+  entity: Domain26Entity!
+  emittedAt: DateTime!
+}
+union Domain26Result = Domain26Entity | Domain26Event
+
+enum Domain27Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain27CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain27Status = ACTIVE
+}
+input Domain27FilterInput {
+  status: Domain27Status
+  search: String
+  limit: Int = 25
+}
+type Domain27Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain27Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain27Edge {
+  cursor: String!
+  node: Domain27Entity!
+}
+type Domain27Connection {
+  edges: [Domain27Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain27Event {
+  id: UUID!
+  entity: Domain27Entity!
+  emittedAt: DateTime!
+}
+union Domain27Result = Domain27Entity | Domain27Event
+
+enum Domain28Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain28CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain28Status = ACTIVE
+}
+input Domain28FilterInput {
+  status: Domain28Status
+  search: String
+  limit: Int = 25
+}
+type Domain28Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain28Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain28Edge {
+  cursor: String!
+  node: Domain28Entity!
+}
+type Domain28Connection {
+  edges: [Domain28Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain28Event {
+  id: UUID!
+  entity: Domain28Entity!
+  emittedAt: DateTime!
+}
+union Domain28Result = Domain28Entity | Domain28Event
+
+enum Domain29Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain29CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain29Status = ACTIVE
+}
+input Domain29FilterInput {
+  status: Domain29Status
+  search: String
+  limit: Int = 25
+}
+type Domain29Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain29Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain29Edge {
+  cursor: String!
+  node: Domain29Entity!
+}
+type Domain29Connection {
+  edges: [Domain29Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain29Event {
+  id: UUID!
+  entity: Domain29Entity!
+  emittedAt: DateTime!
+}
+union Domain29Result = Domain29Entity | Domain29Event
+
+enum Domain30Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain30CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain30Status = ACTIVE
+}
+input Domain30FilterInput {
+  status: Domain30Status
+  search: String
+  limit: Int = 25
+}
+type Domain30Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain30Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain30Edge {
+  cursor: String!
+  node: Domain30Entity!
+}
+type Domain30Connection {
+  edges: [Domain30Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain30Event {
+  id: UUID!
+  entity: Domain30Entity!
+  emittedAt: DateTime!
+}
+union Domain30Result = Domain30Entity | Domain30Event
+
+enum Domain31Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain31CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain31Status = ACTIVE
+}
+input Domain31FilterInput {
+  status: Domain31Status
+  search: String
+  limit: Int = 25
+}
+type Domain31Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain31Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain31Edge {
+  cursor: String!
+  node: Domain31Entity!
+}
+type Domain31Connection {
+  edges: [Domain31Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain31Event {
+  id: UUID!
+  entity: Domain31Entity!
+  emittedAt: DateTime!
+}
+union Domain31Result = Domain31Entity | Domain31Event
+
+enum Domain32Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain32CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain32Status = ACTIVE
+}
+input Domain32FilterInput {
+  status: Domain32Status
+  search: String
+  limit: Int = 25
+}
+type Domain32Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain32Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain32Edge {
+  cursor: String!
+  node: Domain32Entity!
+}
+type Domain32Connection {
+  edges: [Domain32Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain32Event {
+  id: UUID!
+  entity: Domain32Entity!
+  emittedAt: DateTime!
+}
+union Domain32Result = Domain32Entity | Domain32Event
+
+enum Domain33Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain33CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain33Status = ACTIVE
+}
+input Domain33FilterInput {
+  status: Domain33Status
+  search: String
+  limit: Int = 25
+}
+type Domain33Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain33Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain33Edge {
+  cursor: String!
+  node: Domain33Entity!
+}
+type Domain33Connection {
+  edges: [Domain33Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain33Event {
+  id: UUID!
+  entity: Domain33Entity!
+  emittedAt: DateTime!
+}
+union Domain33Result = Domain33Entity | Domain33Event
+
+enum Domain34Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain34CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain34Status = ACTIVE
+}
+input Domain34FilterInput {
+  status: Domain34Status
+  search: String
+  limit: Int = 25
+}
+type Domain34Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain34Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain34Edge {
+  cursor: String!
+  node: Domain34Entity!
+}
+type Domain34Connection {
+  edges: [Domain34Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain34Event {
+  id: UUID!
+  entity: Domain34Entity!
+  emittedAt: DateTime!
+}
+union Domain34Result = Domain34Entity | Domain34Event
+
+enum Domain35Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain35CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain35Status = ACTIVE
+}
+input Domain35FilterInput {
+  status: Domain35Status
+  search: String
+  limit: Int = 25
+}
+type Domain35Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain35Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain35Edge {
+  cursor: String!
+  node: Domain35Entity!
+}
+type Domain35Connection {
+  edges: [Domain35Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain35Event {
+  id: UUID!
+  entity: Domain35Entity!
+  emittedAt: DateTime!
+}
+union Domain35Result = Domain35Entity | Domain35Event
+
+enum Domain36Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain36CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain36Status = ACTIVE
+}
+input Domain36FilterInput {
+  status: Domain36Status
+  search: String
+  limit: Int = 25
+}
+type Domain36Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain36Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain36Edge {
+  cursor: String!
+  node: Domain36Entity!
+}
+type Domain36Connection {
+  edges: [Domain36Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain36Event {
+  id: UUID!
+  entity: Domain36Entity!
+  emittedAt: DateTime!
+}
+union Domain36Result = Domain36Entity | Domain36Event
+
+enum Domain37Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain37CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain37Status = ACTIVE
+}
+input Domain37FilterInput {
+  status: Domain37Status
+  search: String
+  limit: Int = 25
+}
+type Domain37Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain37Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain37Edge {
+  cursor: String!
+  node: Domain37Entity!
+}
+type Domain37Connection {
+  edges: [Domain37Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain37Event {
+  id: UUID!
+  entity: Domain37Entity!
+  emittedAt: DateTime!
+}
+union Domain37Result = Domain37Entity | Domain37Event
+
+enum Domain38Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain38CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain38Status = ACTIVE
+}
+input Domain38FilterInput {
+  status: Domain38Status
+  search: String
+  limit: Int = 25
+}
+type Domain38Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain38Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain38Edge {
+  cursor: String!
+  node: Domain38Entity!
+}
+type Domain38Connection {
+  edges: [Domain38Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain38Event {
+  id: UUID!
+  entity: Domain38Entity!
+  emittedAt: DateTime!
+}
+union Domain38Result = Domain38Entity | Domain38Event
+
+enum Domain39Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain39CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain39Status = ACTIVE
+}
+input Domain39FilterInput {
+  status: Domain39Status
+  search: String
+  limit: Int = 25
+}
+type Domain39Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain39Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain39Edge {
+  cursor: String!
+  node: Domain39Entity!
+}
+type Domain39Connection {
+  edges: [Domain39Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain39Event {
+  id: UUID!
+  entity: Domain39Entity!
+  emittedAt: DateTime!
+}
+union Domain39Result = Domain39Entity | Domain39Event
+
+enum Domain40Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain40CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain40Status = ACTIVE
+}
+input Domain40FilterInput {
+  status: Domain40Status
+  search: String
+  limit: Int = 25
+}
+type Domain40Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain40Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain40Edge {
+  cursor: String!
+  node: Domain40Entity!
+}
+type Domain40Connection {
+  edges: [Domain40Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain40Event {
+  id: UUID!
+  entity: Domain40Entity!
+  emittedAt: DateTime!
+}
+union Domain40Result = Domain40Entity | Domain40Event
+
+enum Domain41Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain41CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain41Status = ACTIVE
+}
+input Domain41FilterInput {
+  status: Domain41Status
+  search: String
+  limit: Int = 25
+}
+type Domain41Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain41Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain41Edge {
+  cursor: String!
+  node: Domain41Entity!
+}
+type Domain41Connection {
+  edges: [Domain41Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain41Event {
+  id: UUID!
+  entity: Domain41Entity!
+  emittedAt: DateTime!
+}
+union Domain41Result = Domain41Entity | Domain41Event
+
+enum Domain42Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain42CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain42Status = ACTIVE
+}
+input Domain42FilterInput {
+  status: Domain42Status
+  search: String
+  limit: Int = 25
+}
+type Domain42Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain42Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain42Edge {
+  cursor: String!
+  node: Domain42Entity!
+}
+type Domain42Connection {
+  edges: [Domain42Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain42Event {
+  id: UUID!
+  entity: Domain42Entity!
+  emittedAt: DateTime!
+}
+union Domain42Result = Domain42Entity | Domain42Event
+
+enum Domain43Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain43CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain43Status = ACTIVE
+}
+input Domain43FilterInput {
+  status: Domain43Status
+  search: String
+  limit: Int = 25
+}
+type Domain43Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain43Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain43Edge {
+  cursor: String!
+  node: Domain43Entity!
+}
+type Domain43Connection {
+  edges: [Domain43Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain43Event {
+  id: UUID!
+  entity: Domain43Entity!
+  emittedAt: DateTime!
+}
+union Domain43Result = Domain43Entity | Domain43Event
+
+enum Domain44Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain44CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain44Status = ACTIVE
+}
+input Domain44FilterInput {
+  status: Domain44Status
+  search: String
+  limit: Int = 25
+}
+type Domain44Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain44Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain44Edge {
+  cursor: String!
+  node: Domain44Entity!
+}
+type Domain44Connection {
+  edges: [Domain44Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain44Event {
+  id: UUID!
+  entity: Domain44Entity!
+  emittedAt: DateTime!
+}
+union Domain44Result = Domain44Entity | Domain44Event
+
+enum Domain45Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain45CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain45Status = ACTIVE
+}
+input Domain45FilterInput {
+  status: Domain45Status
+  search: String
+  limit: Int = 25
+}
+type Domain45Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain45Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain45Edge {
+  cursor: String!
+  node: Domain45Entity!
+}
+type Domain45Connection {
+  edges: [Domain45Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain45Event {
+  id: UUID!
+  entity: Domain45Entity!
+  emittedAt: DateTime!
+}
+union Domain45Result = Domain45Entity | Domain45Event
+
+enum Domain46Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain46CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain46Status = ACTIVE
+}
+input Domain46FilterInput {
+  status: Domain46Status
+  search: String
+  limit: Int = 25
+}
+type Domain46Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain46Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain46Edge {
+  cursor: String!
+  node: Domain46Entity!
+}
+type Domain46Connection {
+  edges: [Domain46Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain46Event {
+  id: UUID!
+  entity: Domain46Entity!
+  emittedAt: DateTime!
+}
+union Domain46Result = Domain46Entity | Domain46Event
+
+enum Domain47Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain47CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain47Status = ACTIVE
+}
+input Domain47FilterInput {
+  status: Domain47Status
+  search: String
+  limit: Int = 25
+}
+type Domain47Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain47Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain47Edge {
+  cursor: String!
+  node: Domain47Entity!
+}
+type Domain47Connection {
+  edges: [Domain47Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain47Event {
+  id: UUID!
+  entity: Domain47Entity!
+  emittedAt: DateTime!
+}
+union Domain47Result = Domain47Entity | Domain47Event
+
+enum Domain48Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain48CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain48Status = ACTIVE
+}
+input Domain48FilterInput {
+  status: Domain48Status
+  search: String
+  limit: Int = 25
+}
+type Domain48Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain48Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain48Edge {
+  cursor: String!
+  node: Domain48Entity!
+}
+type Domain48Connection {
+  edges: [Domain48Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain48Event {
+  id: UUID!
+  entity: Domain48Entity!
+  emittedAt: DateTime!
+}
+union Domain48Result = Domain48Entity | Domain48Event
+
+enum Domain49Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain49CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain49Status = ACTIVE
+}
+input Domain49FilterInput {
+  status: Domain49Status
+  search: String
+  limit: Int = 25
+}
+type Domain49Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain49Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain49Edge {
+  cursor: String!
+  node: Domain49Entity!
+}
+type Domain49Connection {
+  edges: [Domain49Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain49Event {
+  id: UUID!
+  entity: Domain49Entity!
+  emittedAt: DateTime!
+}
+union Domain49Result = Domain49Entity | Domain49Event
+
+enum Domain50Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain50CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain50Status = ACTIVE
+}
+input Domain50FilterInput {
+  status: Domain50Status
+  search: String
+  limit: Int = 25
+}
+type Domain50Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain50Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain50Edge {
+  cursor: String!
+  node: Domain50Entity!
+}
+type Domain50Connection {
+  edges: [Domain50Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain50Event {
+  id: UUID!
+  entity: Domain50Entity!
+  emittedAt: DateTime!
+}
+union Domain50Result = Domain50Entity | Domain50Event
+
+enum Domain51Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain51CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain51Status = ACTIVE
+}
+input Domain51FilterInput {
+  status: Domain51Status
+  search: String
+  limit: Int = 25
+}
+type Domain51Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain51Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain51Edge {
+  cursor: String!
+  node: Domain51Entity!
+}
+type Domain51Connection {
+  edges: [Domain51Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain51Event {
+  id: UUID!
+  entity: Domain51Entity!
+  emittedAt: DateTime!
+}
+union Domain51Result = Domain51Entity | Domain51Event
+
+enum Domain52Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain52CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain52Status = ACTIVE
+}
+input Domain52FilterInput {
+  status: Domain52Status
+  search: String
+  limit: Int = 25
+}
+type Domain52Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain52Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain52Edge {
+  cursor: String!
+  node: Domain52Entity!
+}
+type Domain52Connection {
+  edges: [Domain52Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain52Event {
+  id: UUID!
+  entity: Domain52Entity!
+  emittedAt: DateTime!
+}
+union Domain52Result = Domain52Entity | Domain52Event
+
+enum Domain53Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain53CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain53Status = ACTIVE
+}
+input Domain53FilterInput {
+  status: Domain53Status
+  search: String
+  limit: Int = 25
+}
+type Domain53Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain53Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain53Edge {
+  cursor: String!
+  node: Domain53Entity!
+}
+type Domain53Connection {
+  edges: [Domain53Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain53Event {
+  id: UUID!
+  entity: Domain53Entity!
+  emittedAt: DateTime!
+}
+union Domain53Result = Domain53Entity | Domain53Event
+
+enum Domain54Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain54CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain54Status = ACTIVE
+}
+input Domain54FilterInput {
+  status: Domain54Status
+  search: String
+  limit: Int = 25
+}
+type Domain54Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain54Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain54Edge {
+  cursor: String!
+  node: Domain54Entity!
+}
+type Domain54Connection {
+  edges: [Domain54Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain54Event {
+  id: UUID!
+  entity: Domain54Entity!
+  emittedAt: DateTime!
+}
+union Domain54Result = Domain54Entity | Domain54Event
+
+enum Domain55Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain55CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain55Status = ACTIVE
+}
+input Domain55FilterInput {
+  status: Domain55Status
+  search: String
+  limit: Int = 25
+}
+type Domain55Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain55Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain55Edge {
+  cursor: String!
+  node: Domain55Entity!
+}
+type Domain55Connection {
+  edges: [Domain55Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain55Event {
+  id: UUID!
+  entity: Domain55Entity!
+  emittedAt: DateTime!
+}
+union Domain55Result = Domain55Entity | Domain55Event
+
+enum Domain56Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain56CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain56Status = ACTIVE
+}
+input Domain56FilterInput {
+  status: Domain56Status
+  search: String
+  limit: Int = 25
+}
+type Domain56Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain56Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain56Edge {
+  cursor: String!
+  node: Domain56Entity!
+}
+type Domain56Connection {
+  edges: [Domain56Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain56Event {
+  id: UUID!
+  entity: Domain56Entity!
+  emittedAt: DateTime!
+}
+union Domain56Result = Domain56Entity | Domain56Event
+
+enum Domain57Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain57CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain57Status = ACTIVE
+}
+input Domain57FilterInput {
+  status: Domain57Status
+  search: String
+  limit: Int = 25
+}
+type Domain57Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain57Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain57Edge {
+  cursor: String!
+  node: Domain57Entity!
+}
+type Domain57Connection {
+  edges: [Domain57Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain57Event {
+  id: UUID!
+  entity: Domain57Entity!
+  emittedAt: DateTime!
+}
+union Domain57Result = Domain57Entity | Domain57Event
+
+enum Domain58Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain58CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain58Status = ACTIVE
+}
+input Domain58FilterInput {
+  status: Domain58Status
+  search: String
+  limit: Int = 25
+}
+type Domain58Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain58Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain58Edge {
+  cursor: String!
+  node: Domain58Entity!
+}
+type Domain58Connection {
+  edges: [Domain58Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain58Event {
+  id: UUID!
+  entity: Domain58Entity!
+  emittedAt: DateTime!
+}
+union Domain58Result = Domain58Entity | Domain58Event
+
+enum Domain59Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain59CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain59Status = ACTIVE
+}
+input Domain59FilterInput {
+  status: Domain59Status
+  search: String
+  limit: Int = 25
+}
+type Domain59Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain59Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain59Edge {
+  cursor: String!
+  node: Domain59Entity!
+}
+type Domain59Connection {
+  edges: [Domain59Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain59Event {
+  id: UUID!
+  entity: Domain59Entity!
+  emittedAt: DateTime!
+}
+union Domain59Result = Domain59Entity | Domain59Event
+
+enum Domain60Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain60CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain60Status = ACTIVE
+}
+input Domain60FilterInput {
+  status: Domain60Status
+  search: String
+  limit: Int = 25
+}
+type Domain60Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain60Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain60Edge {
+  cursor: String!
+  node: Domain60Entity!
+}
+type Domain60Connection {
+  edges: [Domain60Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain60Event {
+  id: UUID!
+  entity: Domain60Entity!
+  emittedAt: DateTime!
+}
+union Domain60Result = Domain60Entity | Domain60Event
+
+enum Domain61Status {
+  ACTIVE
+  PENDING
+  ARCHIVED
+}
+input Domain61CreateInput {
+  name: String!
+  amount: Decimal
+  status: Domain61Status = ACTIVE
+}
+input Domain61FilterInput {
+  status: Domain61Status
+  search: String
+  limit: Int = 25
+}
+type Domain61Entity implements Node {
+  id: ID!
+  name: String!
+  status: Domain61Status!
+  amount: Decimal
+  audit: AuditMeta!
+  extra(key: String!): JSON
+}
+type Domain61Edge {
+  cursor: String!
+  node: Domain61Entity!
+}
+type Domain61Connection {
+  edges: [Domain61Edge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+type Domain61Event {
+  id: UUID!
+  entity: Domain61Entity!
+  emittedAt: DateTime!
+}
+union Domain61Result = Domain61Entity | Domain61Event
+
+type Query {
+  node(id: ID!): Node
+  health: HealthCheck!
+  domain01(id: ID!): Domain01Entity
+  domain01List(filter: Domain01FilterInput): Domain01Connection!
+  domain01Lookup(id: ID!): Domain01Result
+  domain02(id: ID!): Domain02Entity
+  domain02List(filter: Domain02FilterInput): Domain02Connection!
+  domain02Lookup(id: ID!): Domain02Result
+  domain03(id: ID!): Domain03Entity
+  domain03List(filter: Domain03FilterInput): Domain03Connection!
+  domain03Lookup(id: ID!): Domain03Result
+  domain04(id: ID!): Domain04Entity
+  domain04List(filter: Domain04FilterInput): Domain04Connection!
+  domain04Lookup(id: ID!): Domain04Result
+  domain05(id: ID!): Domain05Entity
+  domain05List(filter: Domain05FilterInput): Domain05Connection!
+  domain05Lookup(id: ID!): Domain05Result
+  domain06(id: ID!): Domain06Entity
+  domain06List(filter: Domain06FilterInput): Domain06Connection!
+  domain06Lookup(id: ID!): Domain06Result
+  domain07(id: ID!): Domain07Entity
+  domain07List(filter: Domain07FilterInput): Domain07Connection!
+  domain07Lookup(id: ID!): Domain07Result
+  domain08(id: ID!): Domain08Entity
+  domain08List(filter: Domain08FilterInput): Domain08Connection!
+  domain08Lookup(id: ID!): Domain08Result
+  domain09(id: ID!): Domain09Entity
+  domain09List(filter: Domain09FilterInput): Domain09Connection!
+  domain09Lookup(id: ID!): Domain09Result
+  domain10(id: ID!): Domain10Entity
+  domain10List(filter: Domain10FilterInput): Domain10Connection!
+  domain10Lookup(id: ID!): Domain10Result
+  domain11(id: ID!): Domain11Entity
+  domain11List(filter: Domain11FilterInput): Domain11Connection!
+  domain11Lookup(id: ID!): Domain11Result
+  domain12(id: ID!): Domain12Entity
+  domain12List(filter: Domain12FilterInput): Domain12Connection!
+  domain12Lookup(id: ID!): Domain12Result
+  domain13(id: ID!): Domain13Entity
+  domain13List(filter: Domain13FilterInput): Domain13Connection!
+  domain13Lookup(id: ID!): Domain13Result
+  domain14(id: ID!): Domain14Entity
+  domain14List(filter: Domain14FilterInput): Domain14Connection!
+  domain14Lookup(id: ID!): Domain14Result
+  domain15(id: ID!): Domain15Entity
+  domain15List(filter: Domain15FilterInput): Domain15Connection!
+  domain15Lookup(id: ID!): Domain15Result
+  domain16(id: ID!): Domain16Entity
+  domain16List(filter: Domain16FilterInput): Domain16Connection!
+  domain16Lookup(id: ID!): Domain16Result
+  domain17(id: ID!): Domain17Entity
+  domain17List(filter: Domain17FilterInput): Domain17Connection!
+  domain17Lookup(id: ID!): Domain17Result
+  domain18(id: ID!): Domain18Entity
+  domain18List(filter: Domain18FilterInput): Domain18Connection!
+  domain18Lookup(id: ID!): Domain18Result
+  domain19(id: ID!): Domain19Entity
+  domain19List(filter: Domain19FilterInput): Domain19Connection!
+  domain19Lookup(id: ID!): Domain19Result
+  domain20(id: ID!): Domain20Entity
+  domain20List(filter: Domain20FilterInput): Domain20Connection!
+  domain20Lookup(id: ID!): Domain20Result
+  domain21(id: ID!): Domain21Entity
+  domain21List(filter: Domain21FilterInput): Domain21Connection!
+  domain21Lookup(id: ID!): Domain21Result
+  domain22(id: ID!): Domain22Entity
+  domain22List(filter: Domain22FilterInput): Domain22Connection!
+  domain22Lookup(id: ID!): Domain22Result
+  domain23(id: ID!): Domain23Entity
+  domain23List(filter: Domain23FilterInput): Domain23Connection!
+  domain23Lookup(id: ID!): Domain23Result
+  domain24(id: ID!): Domain24Entity
+  domain24List(filter: Domain24FilterInput): Domain24Connection!
+  domain24Lookup(id: ID!): Domain24Result
+  domain25(id: ID!): Domain25Entity
+  domain25List(filter: Domain25FilterInput): Domain25Connection!
+  domain25Lookup(id: ID!): Domain25Result
+  domain26(id: ID!): Domain26Entity
+  domain26List(filter: Domain26FilterInput): Domain26Connection!
+  domain26Lookup(id: ID!): Domain26Result
+  domain27(id: ID!): Domain27Entity
+  domain27List(filter: Domain27FilterInput): Domain27Connection!
+  domain27Lookup(id: ID!): Domain27Result
+  domain28(id: ID!): Domain28Entity
+  domain28List(filter: Domain28FilterInput): Domain28Connection!
+  domain28Lookup(id: ID!): Domain28Result
+  domain29(id: ID!): Domain29Entity
+  domain29List(filter: Domain29FilterInput): Domain29Connection!
+  domain29Lookup(id: ID!): Domain29Result
+  domain30(id: ID!): Domain30Entity
+  domain30List(filter: Domain30FilterInput): Domain30Connection!
+  domain30Lookup(id: ID!): Domain30Result
+  domain31(id: ID!): Domain31Entity
+  domain31List(filter: Domain31FilterInput): Domain31Connection!
+  domain31Lookup(id: ID!): Domain31Result
+  domain32(id: ID!): Domain32Entity
+  domain32List(filter: Domain32FilterInput): Domain32Connection!
+  domain32Lookup(id: ID!): Domain32Result
+  domain33(id: ID!): Domain33Entity
+  domain33List(filter: Domain33FilterInput): Domain33Connection!
+  domain33Lookup(id: ID!): Domain33Result
+  domain34(id: ID!): Domain34Entity
+  domain34List(filter: Domain34FilterInput): Domain34Connection!
+  domain34Lookup(id: ID!): Domain34Result
+  domain35(id: ID!): Domain35Entity
+  domain35List(filter: Domain35FilterInput): Domain35Connection!
+  domain35Lookup(id: ID!): Domain35Result
+  domain36(id: ID!): Domain36Entity
+  domain36List(filter: Domain36FilterInput): Domain36Connection!
+  domain36Lookup(id: ID!): Domain36Result
+  domain37(id: ID!): Domain37Entity
+  domain37List(filter: Domain37FilterInput): Domain37Connection!
+  domain37Lookup(id: ID!): Domain37Result
+  domain38(id: ID!): Domain38Entity
+  domain38List(filter: Domain38FilterInput): Domain38Connection!
+  domain38Lookup(id: ID!): Domain38Result
+  domain39(id: ID!): Domain39Entity
+  domain39List(filter: Domain39FilterInput): Domain39Connection!
+  domain39Lookup(id: ID!): Domain39Result
+  domain40(id: ID!): Domain40Entity
+  domain40List(filter: Domain40FilterInput): Domain40Connection!
+  domain40Lookup(id: ID!): Domain40Result
+  domain41(id: ID!): Domain41Entity
+  domain41List(filter: Domain41FilterInput): Domain41Connection!
+  domain41Lookup(id: ID!): Domain41Result
+  domain42(id: ID!): Domain42Entity
+  domain42List(filter: Domain42FilterInput): Domain42Connection!
+  domain42Lookup(id: ID!): Domain42Result
+  domain43(id: ID!): Domain43Entity
+  domain43List(filter: Domain43FilterInput): Domain43Connection!
+  domain43Lookup(id: ID!): Domain43Result
+  domain44(id: ID!): Domain44Entity
+  domain44List(filter: Domain44FilterInput): Domain44Connection!
+  domain44Lookup(id: ID!): Domain44Result
+  domain45(id: ID!): Domain45Entity
+  domain45List(filter: Domain45FilterInput): Domain45Connection!
+  domain45Lookup(id: ID!): Domain45Result
+  domain46(id: ID!): Domain46Entity
+  domain46List(filter: Domain46FilterInput): Domain46Connection!
+  domain46Lookup(id: ID!): Domain46Result
+  domain47(id: ID!): Domain47Entity
+  domain47List(filter: Domain47FilterInput): Domain47Connection!
+  domain47Lookup(id: ID!): Domain47Result
+  domain48(id: ID!): Domain48Entity
+  domain48List(filter: Domain48FilterInput): Domain48Connection!
+  domain48Lookup(id: ID!): Domain48Result
+  domain49(id: ID!): Domain49Entity
+  domain49List(filter: Domain49FilterInput): Domain49Connection!
+  domain49Lookup(id: ID!): Domain49Result
+  domain50(id: ID!): Domain50Entity
+  domain50List(filter: Domain50FilterInput): Domain50Connection!
+  domain50Lookup(id: ID!): Domain50Result
+  domain51(id: ID!): Domain51Entity
+  domain51List(filter: Domain51FilterInput): Domain51Connection!
+  domain51Lookup(id: ID!): Domain51Result
+  domain52(id: ID!): Domain52Entity
+  domain52List(filter: Domain52FilterInput): Domain52Connection!
+  domain52Lookup(id: ID!): Domain52Result
+  domain53(id: ID!): Domain53Entity
+  domain53List(filter: Domain53FilterInput): Domain53Connection!
+  domain53Lookup(id: ID!): Domain53Result
+  domain54(id: ID!): Domain54Entity
+  domain54List(filter: Domain54FilterInput): Domain54Connection!
+  domain54Lookup(id: ID!): Domain54Result
+  domain55(id: ID!): Domain55Entity
+  domain55List(filter: Domain55FilterInput): Domain55Connection!
+  domain55Lookup(id: ID!): Domain55Result
+  domain56(id: ID!): Domain56Entity
+  domain56List(filter: Domain56FilterInput): Domain56Connection!
+  domain56Lookup(id: ID!): Domain56Result
+  domain57(id: ID!): Domain57Entity
+  domain57List(filter: Domain57FilterInput): Domain57Connection!
+  domain57Lookup(id: ID!): Domain57Result
+  domain58(id: ID!): Domain58Entity
+  domain58List(filter: Domain58FilterInput): Domain58Connection!
+  domain58Lookup(id: ID!): Domain58Result
+  domain59(id: ID!): Domain59Entity
+  domain59List(filter: Domain59FilterInput): Domain59Connection!
+  domain59Lookup(id: ID!): Domain59Result
+  domain60(id: ID!): Domain60Entity
+  domain60List(filter: Domain60FilterInput): Domain60Connection!
+  domain60Lookup(id: ID!): Domain60Result
+  domain61(id: ID!): Domain61Entity
+  domain61List(filter: Domain61FilterInput): Domain61Connection!
+  domain61Lookup(id: ID!): Domain61Result
+}
+type Mutation {
+  ping: Boolean!
+  createDomain01(input: Domain01CreateInput!): Domain01Entity!
+  createDomain02(input: Domain02CreateInput!): Domain02Entity!
+  createDomain03(input: Domain03CreateInput!): Domain03Entity!
+  createDomain04(input: Domain04CreateInput!): Domain04Entity!
+  createDomain05(input: Domain05CreateInput!): Domain05Entity!
+  createDomain06(input: Domain06CreateInput!): Domain06Entity!
+  createDomain07(input: Domain07CreateInput!): Domain07Entity!
+  createDomain08(input: Domain08CreateInput!): Domain08Entity!
+  createDomain09(input: Domain09CreateInput!): Domain09Entity!
+  createDomain10(input: Domain10CreateInput!): Domain10Entity!
+  createDomain11(input: Domain11CreateInput!): Domain11Entity!
+  createDomain12(input: Domain12CreateInput!): Domain12Entity!
+  createDomain13(input: Domain13CreateInput!): Domain13Entity!
+  createDomain14(input: Domain14CreateInput!): Domain14Entity!
+  createDomain15(input: Domain15CreateInput!): Domain15Entity!
+  createDomain16(input: Domain16CreateInput!): Domain16Entity!
+  createDomain17(input: Domain17CreateInput!): Domain17Entity!
+  createDomain18(input: Domain18CreateInput!): Domain18Entity!
+  createDomain19(input: Domain19CreateInput!): Domain19Entity!
+  createDomain20(input: Domain20CreateInput!): Domain20Entity!
+  createDomain21(input: Domain21CreateInput!): Domain21Entity!
+  createDomain22(input: Domain22CreateInput!): Domain22Entity!
+  createDomain23(input: Domain23CreateInput!): Domain23Entity!
+  createDomain24(input: Domain24CreateInput!): Domain24Entity!
+  createDomain25(input: Domain25CreateInput!): Domain25Entity!
+  createDomain26(input: Domain26CreateInput!): Domain26Entity!
+  createDomain27(input: Domain27CreateInput!): Domain27Entity!
+  createDomain28(input: Domain28CreateInput!): Domain28Entity!
+  createDomain29(input: Domain29CreateInput!): Domain29Entity!
+  createDomain30(input: Domain30CreateInput!): Domain30Entity!
+  createDomain31(input: Domain31CreateInput!): Domain31Entity!
+  createDomain32(input: Domain32CreateInput!): Domain32Entity!
+  createDomain33(input: Domain33CreateInput!): Domain33Entity!
+  createDomain34(input: Domain34CreateInput!): Domain34Entity!
+  createDomain35(input: Domain35CreateInput!): Domain35Entity!
+  createDomain36(input: Domain36CreateInput!): Domain36Entity!
+  createDomain37(input: Domain37CreateInput!): Domain37Entity!
+  createDomain38(input: Domain38CreateInput!): Domain38Entity!
+  createDomain39(input: Domain39CreateInput!): Domain39Entity!
+  createDomain40(input: Domain40CreateInput!): Domain40Entity!
+  createDomain41(input: Domain41CreateInput!): Domain41Entity!
+  createDomain42(input: Domain42CreateInput!): Domain42Entity!
+  createDomain43(input: Domain43CreateInput!): Domain43Entity!
+  createDomain44(input: Domain44CreateInput!): Domain44Entity!
+  createDomain45(input: Domain45CreateInput!): Domain45Entity!
+  createDomain46(input: Domain46CreateInput!): Domain46Entity!
+  createDomain47(input: Domain47CreateInput!): Domain47Entity!
+  createDomain48(input: Domain48CreateInput!): Domain48Entity!
+  createDomain49(input: Domain49CreateInput!): Domain49Entity!
+  createDomain50(input: Domain50CreateInput!): Domain50Entity!
+  createDomain51(input: Domain51CreateInput!): Domain51Entity!
+  createDomain52(input: Domain52CreateInput!): Domain52Entity!
+  createDomain53(input: Domain53CreateInput!): Domain53Entity!
+  createDomain54(input: Domain54CreateInput!): Domain54Entity!
+  createDomain55(input: Domain55CreateInput!): Domain55Entity!
+  createDomain56(input: Domain56CreateInput!): Domain56Entity!
+  createDomain57(input: Domain57CreateInput!): Domain57Entity!
+  createDomain58(input: Domain58CreateInput!): Domain58Entity!
+  createDomain59(input: Domain59CreateInput!): Domain59Entity!
+  createDomain60(input: Domain60CreateInput!): Domain60Entity!
+  createDomain61(input: Domain61CreateInput!): Domain61Entity!
+}
+type Subscription {
+  domain01Changed(id: ID!): Domain01Event!
+  domain02Changed(id: ID!): Domain02Event!
+  domain03Changed(id: ID!): Domain03Event!
+  domain04Changed(id: ID!): Domain04Event!
+  domain05Changed(id: ID!): Domain05Event!
+  domain06Changed(id: ID!): Domain06Event!
+  domain07Changed(id: ID!): Domain07Event!
+  domain08Changed(id: ID!): Domain08Event!
+  domain09Changed(id: ID!): Domain09Event!
+  domain10Changed(id: ID!): Domain10Event!
+  domain11Changed(id: ID!): Domain11Event!
+  domain12Changed(id: ID!): Domain12Event!
+  domain13Changed(id: ID!): Domain13Event!
+  domain14Changed(id: ID!): Domain14Event!
+  domain15Changed(id: ID!): Domain15Event!
+  domain16Changed(id: ID!): Domain16Event!
+  domain17Changed(id: ID!): Domain17Event!
+  domain18Changed(id: ID!): Domain18Event!
+  domain19Changed(id: ID!): Domain19Event!
+  domain20Changed(id: ID!): Domain20Event!
+}

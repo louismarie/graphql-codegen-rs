@@ -1,0 +1,22 @@
+scalar DateTime
+scalar Money
+scalar UUID
+
+type Payment {
+  id: UUID!
+  amount: Money!
+  settledAt: DateTime
+}
+
+input CreatePaymentInput {
+  amount: Money!
+  scheduledFor: DateTime
+}
+
+type Query {
+  payment(id: UUID!): Payment
+}
+
+type Mutation {
+  createPayment(input: CreatePaymentInput!): Payment!
+}

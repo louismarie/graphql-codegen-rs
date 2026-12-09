@@ -1,0 +1,14 @@
+type Project {
+  id: ID!
+  name: String!
+  archived: Boolean!
+}
+
+type Query {
+  project(id: ID!): Project
+  requestEcho: String!
+}
+
+type Mutation {
+  archiveProject(id: ID!): Project
+}

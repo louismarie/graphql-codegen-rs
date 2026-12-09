@@ -1,0 +1,8 @@
+query ListTickets($state: OrderState, $severity: Severity, $priority: Priority) {
+  tickets(state: $state, severity: $severity, priority: $priority) {
+    id
+    state
+    severity
+    priority
+  }
+}

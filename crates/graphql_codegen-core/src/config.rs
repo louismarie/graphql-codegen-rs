@@ -1,5 +1,6 @@
 //! Codegen configuration (upstream plugin options supported by the Rust engine).
 
+use crate::mappers::{parse_mapper, ParsedMapper};
 use crate::schema::{Schema, TypeDef, BUILT_IN_SCALARS};
 use crate::CodegenError;
 use serde::{Deserialize, Serialize};
@@ -84,6 +85,19 @@ pub struct NormalizedOperationAvoidOptionals {
     pub default_value: bool,
 }
 
+/// Normalized `avoidOptionals` for `typescript-resolvers`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NormalizedResolversAvoidOptionals {
+    pub field: bool,
+    pub input_value: bool,
+    pub object: bool,
+    pub default_value: bool,
+    pub resolvers: bool,
+    pub query: bool,
+    pub mutation: bool,
+    pub subscription: bool,
+}
+
 impl AvoidOptionals {
     pub fn for_typescript(&self) -> NormalizedAvoidOptionals {
         match self {
@@ -114,6 +128,244 @@ impl AvoidOptionals {
                 input_value: o.input_value,
                 default_value: o.default_value,
             },
+        }
+    }
+
+    pub fn for_resolvers(&self) -> NormalizedResolversAvoidOptionals {
+        match self {
+            AvoidOptionals::Bool(b) => NormalizedResolversAvoidOptionals {
+                field: *b,
+                input_value: *b,
+                object: *b,
+                default_value: *b,
+                resolvers: *b,
+                query: *b,
+                mutation: *b,
+                subscription: *b,
+            },
+            AvoidOptionals::Object(o) => NormalizedResolversAvoidOptionals {
+                field: o.field,
+                input_value: o.input_value,
+                object: o.object,
+                default_value: o.default_value,
+                resolvers: o.resolvers,
+                query: o.query,
+                mutation: o.mutation,
+                subscription: o.subscription,
+            },
+        }
+    }
+}
+
+/// Scalar value in an `enumValues` member map (custom TS string or integer value).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum EnumValueScalar {
+    Int(i64),
+    String(String),
+}
+
+impl EnumValueScalar {
+    pub fn as_str_and_is_number(&self) -> (String, bool) {
+        match self {
+            EnumValueScalar::Int(n) => (n.to_string(), true),
+            EnumValueScalar::String(s) => (s.clone(), false),
+        }
+    }
+}
+
+/// Entry for a single enum in `enumValues`: either an external module pointer (`"./enums#Status"`)
+/// or a map of GraphQL enum member names to custom TypeScript values.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum EnumValuesEntry {
+    External(String),
+    Map(BTreeMap<String, EnumValueScalar>),
+}
+
+/// `enumValues` configuration: either a single file path string or a per-enum mapping object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum EnumValuesConfig {
+    File(String),
+    Map(BTreeMap<String, EnumValuesEntry>),
+}
+
+/// Granular `declarationKind` object (`{ type?, interface?, input?, arguments?, scalar?, directive?, result? }`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DeclarationKindObject {
+    #[serde(default, rename = "type")]
+    pub ty: Option<String>,
+    #[serde(default)]
+    pub interface: Option<String>,
+    #[serde(default)]
+    pub input: Option<String>,
+    #[serde(default)]
+    pub arguments: Option<String>,
+    #[serde(default)]
+    pub scalar: Option<String>,
+    #[serde(default)]
+    pub directive: Option<String>,
+    #[serde(default)]
+    pub result: Option<String>,
+}
+
+/// `declarationKind`: either a string (`"type"` / `"interface"`) or a per-category object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DeclarationKind {
+    Single(String),
+    Object(DeclarationKindObject),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NormalizedDeclarationKind {
+    pub ty: &'static str,
+    pub interface: &'static str,
+    pub input: &'static str,
+    pub arguments: &'static str,
+    pub scalar: &'static str,
+    pub directive: &'static str,
+    pub result: &'static str,
+}
+
+fn parse_decl_kind_str(s: &str) -> Result<&'static str, CodegenError> {
+    match s {
+        "type" => Ok("type"),
+        "interface" => Ok("interface"),
+        "class" => Ok("class"),
+        "abstract class" => Ok("abstract class"),
+        other => Err(CodegenError::Config(format!(
+            "unsupported declarationKind \"{other}\" (supported: type, interface, class, abstract class)"
+        ))),
+    }
+}
+
+impl DeclarationKind {
+    pub fn validate(&self) -> Result<(), CodegenError> {
+        match self {
+            DeclarationKind::Single(s) => {
+                let _ = parse_decl_kind_str(s)?;
+                Ok(())
+            }
+            DeclarationKind::Object(o) => {
+                for opt in [
+                    &o.ty,
+                    &o.interface,
+                    &o.input,
+                    &o.arguments,
+                    &o.scalar,
+                    &o.directive,
+                    &o.result,
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    let _ = parse_decl_kind_str(opt)?;
+                }
+                Ok(())
+            }
+        }
+    }
+
+    pub fn normalized(&self) -> NormalizedDeclarationKind {
+        match self {
+            DeclarationKind::Single(s) => {
+                let k = parse_decl_kind_str(s).unwrap_or("type");
+                NormalizedDeclarationKind {
+                    ty: k,
+                    interface: k,
+                    input: k,
+                    arguments: k,
+                    scalar: k,
+                    directive: k,
+                    result: k,
+                }
+            }
+            DeclarationKind::Object(o) => NormalizedDeclarationKind {
+                ty: o
+                    .ty
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+                interface: o
+                    .interface
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+                input: o
+                    .input
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+                arguments: o
+                    .arguments
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+                scalar: o
+                    .scalar
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+                directive: o
+                    .directive
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+                result: o
+                    .result
+                    .as_deref()
+                    .and_then(|s| parse_decl_kind_str(s).ok())
+                    .unwrap_or("type"),
+            },
+        }
+    }
+}
+
+/// Granular `resolversNonOptionalTypename` object.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ResolversNonOptionalTypenameObject {
+    #[serde(default)]
+    pub union_member: bool,
+    #[serde(default)]
+    pub interface_implementing_type: bool,
+    #[serde(default)]
+    pub exclude_types: Vec<String>,
+}
+
+/// `resolversNonOptionalTypename`: boolean or granular object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ResolversNonOptionalTypename {
+    Bool(bool),
+    Object(ResolversNonOptionalTypenameObject),
+}
+
+impl Default for ResolversNonOptionalTypename {
+    fn default() -> Self {
+        ResolversNonOptionalTypename::Bool(false)
+    }
+}
+
+impl ResolversNonOptionalTypename {
+    pub fn union_member(&self, type_name: &str) -> bool {
+        match self {
+            ResolversNonOptionalTypename::Bool(b) => *b,
+            ResolversNonOptionalTypename::Object(o) => {
+                o.union_member && !o.exclude_types.iter().any(|t| t == type_name)
+            }
+        }
+    }
+
+    pub fn interface_implementing_type(&self, type_name: &str) -> bool {
+        match self {
+            ResolversNonOptionalTypename::Bool(b) => *b,
+            ResolversNonOptionalTypename::Object(o) => {
+                o.interface_implementing_type && !o.exclude_types.iter().any(|t| t == type_name)
+            }
         }
     }
 }
@@ -364,9 +616,117 @@ pub struct CodegenConfig {
     /// Optional namespace prefix (e.g. `Types`) for referenced schema types (`near-operation-file`).
     #[serde(default)]
     pub namespaced_import_name: Option<String>,
-    /// Export sub-types generated for multi-type fragment spreads (`near-operation-file`).
+    /// Export sub-types generated for multi-type fragment spreads (`near-operation-file` / `typescript-operations`).
     #[serde(default)]
     pub export_fragment_spread_sub_types: bool,
+    /// Custom enum values mapping (per-member overrides or external module imports).
+    #[serde(default)]
+    pub enum_values: Option<EnumValuesConfig>,
+    /// Declaration kind (`"type"` vs `"interface"`, or per-category object).
+    #[serde(default)]
+    pub declaration_kind: Option<DeclarationKind>,
+    /// Custom `Maybe<T>` wrapper definition (default: `"T | null"`).
+    #[serde(default)]
+    pub maybe_value: Option<String>,
+    /// Custom `InputMaybe<T>` wrapper definition.
+    #[serde(default)]
+    pub input_maybe_value: Option<String>,
+    // -------------------------------------------------------------------------
+    // `typescript-resolvers` backend plugin options
+    // -------------------------------------------------------------------------
+    /// Custom context type for resolvers (e.g. `"./context#AppContext"` or `"MyContext"`).
+    #[serde(default)]
+    pub context_type: Option<String>,
+    /// Custom root value type for Query/Mutation/Subscription parents (default: `"Record<PropertyKey, never>"`).
+    #[serde(default)]
+    pub root_value_type: Option<String>,
+    /// Custom parent model mappers (`{ User: "./models#UserModel" }`).
+    #[serde(default)]
+    pub mappers: BTreeMap<String, String>,
+    /// Suffix appended to imported mapper types (e.g. `"Model"`).
+    #[serde(default)]
+    pub mapper_type_suffix: Option<String>,
+    /// Default mapper applied to unmapped types (supports `{T}` placeholder).
+    #[serde(default)]
+    pub default_mapper: Option<String>,
+    /// Wrap resolver types with `ResolversObject<T>` index signature (`WithIndex<T>`).
+    #[serde(default)]
+    pub use_index_signature: bool,
+    /// Enable Apollo Federation (`__resolveReference`, `FederationTypes`, `FederationReferenceTypes`, `ReferenceResolver`).
+    #[serde(default)]
+    pub federation: bool,
+    /// Suffix appended to per-type resolver names (default: `"Resolvers"`).
+    #[serde(default)]
+    pub resolver_type_suffix: Option<String>,
+    /// Name of the top-level combined resolvers map type (default: `"Resolvers"`).
+    #[serde(default)]
+    pub all_resolvers_type_name: Option<String>,
+    /// Wrapper signature for `ResolverTypeWrapper<T>` (default: `"Promise<T> | T"`).
+    #[serde(default)]
+    pub resolver_type_wrapper_signature: Option<String>,
+    /// Make `Resolver` callable directly without `ResolverWithResolve`.
+    #[serde(default)]
+    pub make_resolver_type_callable: bool,
+    /// Make `__resolveType` optional on union/interface resolver types.
+    #[serde(default)]
+    pub optional_resolve_type: bool,
+    /// Make the `info` argument optional on resolver signatures.
+    #[serde(default)]
+    pub optional_info_argument: bool,
+    /// Emit `ParentType = ...` instead of `ParentType extends ... = ...`.
+    #[serde(default)]
+    pub allow_parent_type_override: bool,
+    /// Disable legacy schema stitching resolver types (default: `true`).
+    #[serde(default)]
+    pub no_schema_stitching: Option<bool>,
+    /// Add an underscore before field name in generated `*Args` names.
+    #[serde(default)]
+    pub add_underscore_to_args_type: bool,
+    /// Include field resolver types inside interface resolver types.
+    #[serde(default)]
+    pub add_interface_field_resolver_types: bool,
+    /// Prefix for internal resolvers (`__resolveType`, `__isTypeOf`, default: `"__"`).
+    #[serde(default)]
+    pub internal_resolvers_prefix: Option<String>,
+    /// Require `__typename` on union/interface resolver member types.
+    #[serde(default)]
+    pub resolvers_non_optional_typename: ResolversNonOptionalTypename,
+    /// Skip recursive abstract-type checking when computing `Omit<...>` fields in resolvers.
+    #[serde(default)]
+    pub avoid_checking_abstract_types_recursively: bool,
+    /// Custom `ResolverFn` mapper or type expression.
+    #[serde(default)]
+    pub custom_resolver_fn: Option<String>,
+    /// Custom `GraphQLResolveInfo` mapper or type expression.
+    #[serde(default)]
+    pub custom_resolve_info: Option<String>,
+    /// Per-field context type overrides (`["Type.field#./ctx#FieldContext"]`).
+    #[serde(default)]
+    pub field_context_types: Vec<String>,
+    /// Per-directive context type wrappers (`["auth#./ctx#AuthContext"]`).
+    #[serde(default)]
+    pub directive_context_types: Vec<String>,
+    /// Per-directive custom resolver function mappings.
+    #[serde(default)]
+    pub directive_resolver_mappings: BTreeMap<String, String>,
+    /// Warn about unused mappers (accepted for upstream compatibility; default: `true`).
+    #[serde(default)]
+    pub show_unused_mappers: Option<bool>,
+    // -------------------------------------------------------------------------
+    // `fragment-matcher` plugin options
+    // -------------------------------------------------------------------------
+    /// Apollo Client version for `fragment-matcher` (`2` or `3`, default: `3`).
+    #[serde(default)]
+    pub apollo_client_version: Option<u8>,
+    /// Emit explicit literal `export type PossibleTypesResultData = ...;` instead of interface.
+    #[serde(default)]
+    pub use_explicit_typing: bool,
+    /// Sort `possibleTypes` keys and arrays deterministically in `fragment-matcher`.
+    #[serde(default)]
+    pub deterministic: bool,
+    /// Module format for JS output in `fragment-matcher` (`"es2015"` or `"commonjs"`, default: `"es2015"`).
+    #[serde(default)]
+    pub module: Option<String>,
 }
 
 impl CodegenConfig {
@@ -402,14 +762,24 @@ impl CodegenConfig {
         self.with_composition_functions.unwrap_or(true)
     }
 
+    pub fn declaration_kind_normalized(&self) -> NormalizedDeclarationKind {
+        match &self.declaration_kind {
+            Some(dk) => dk.normalized(),
+            None => NormalizedDeclarationKind {
+                ty: "type",
+                interface: "type",
+                input: "type",
+                arguments: "type",
+                scalar: "type",
+                directive: "type",
+                result: "type",
+            },
+        }
+    }
+
     pub fn validate(&self) -> Result<(), CodegenError> {
         for (name, mapping) in &self.scalars {
             for t in [mapping.input(), mapping.output()] {
-                if t.contains('#') {
-                    return Err(CodegenError::Config(format!(
-                        "scalar \"{name}\": external module mappers (\"{t}\") are not supported"
-                    )));
-                }
                 if t.trim().is_empty() {
                     return Err(CodegenError::Config(format!(
                         "scalar \"{name}\": mapping must not be empty"
@@ -427,6 +797,9 @@ impl CodegenConfig {
         if let Some(nc) = &self.naming_convention {
             crate::naming::validate_naming_convention(nc)?;
         }
+        if let Some(dk) = &self.declaration_kind {
+            dk.validate()?;
+        }
         Ok(())
     }
 
@@ -442,14 +815,20 @@ impl CodegenConfig {
 /// One row of the resolved scalar table: (name, input TS type, output TS type).
 pub type ScalarRow = (String, String, String);
 
-/// `buildScalarsFromConfig`: built-in scalars first (in upstream default order), then the
-/// custom scalars of the schema in sorted order; unmapped custom scalars become
-/// `defaultScalarType` (default `"unknown"`), or fail when `strictScalars: true`.
-pub fn scalar_table(
+/// Parsed scalar table row retaining external module import metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedScalarRow {
+    pub name: String,
+    pub input: ParsedMapper,
+    pub output: ParsedMapper,
+}
+
+/// `buildScalarsFromConfig` preserving full external mapper metadata (`./scalars#DateTime`).
+pub fn scalar_table_parsed(
     schema: &Schema,
     cfg: &CodegenConfig,
     operations: bool,
-) -> Result<Vec<ScalarRow>, CodegenError> {
+) -> Result<Vec<ParsedScalarRow>, CodegenError> {
     let default_for = |name: &str| -> Option<(&'static str, &'static str)> {
         match name {
             "ID" => Some((
@@ -467,35 +846,63 @@ pub fn scalar_table(
         }
     };
     let fallback_scalar = cfg.default_scalar_type.as_deref().unwrap_or("unknown");
-    let mut rows: Vec<ScalarRow> = Vec::new();
-    let resolve = |name: &str| -> Result<(String, String), CodegenError> {
+    let mut rows: Vec<ParsedScalarRow> = Vec::new();
+    let resolve = |name: &str| -> Result<(ParsedMapper, ParsedMapper), CodegenError> {
         if let Some(m) = cfg.scalars.get(name) {
             if schema.is_scalar(name) {
-                return Ok((m.input().to_string(), m.output().to_string()));
+                return Ok((
+                    parse_mapper(m.input(), Some(name), None),
+                    parse_mapper(m.output(), Some(name), None),
+                ));
             }
         }
         match default_for(name) {
-            Some((i, o)) => Ok((i.to_string(), o.to_string())),
+            Some((i, o)) => Ok((parse_mapper(i, None, None), parse_mapper(o, None, None))),
             None => {
                 if cfg.strict_scalars {
                     Err(CodegenError::Config(format!(
                         "Unknown scalar type {name}. Please override it using the \"scalars\" configuration field!"
                     )))
                 } else {
-                    Ok((fallback_scalar.to_string(), fallback_scalar.to_string()))
+                    Ok((
+                        parse_mapper(fallback_scalar, None, None),
+                        parse_mapper(fallback_scalar, None, None),
+                    ))
                 }
             }
         }
     };
     for name in BUILT_IN_SCALARS {
-        let (i, o) = resolve(name)?;
-        rows.push((name.to_string(), i, o));
+        let (input, output) = resolve(name)?;
+        rows.push(ParsedScalarRow {
+            name: name.to_string(),
+            input,
+            output,
+        });
     }
     for t in &schema.types {
         if matches!(t.def, TypeDef::Scalar) && !BUILT_IN_SCALARS.contains(&t.name.as_str()) {
-            let (i, o) = resolve(&t.name)?;
-            rows.push((t.name.clone(), i, o));
+            let (input, output) = resolve(&t.name)?;
+            rows.push(ParsedScalarRow {
+                name: t.name.clone(),
+                input,
+                output,
+            });
         }
     }
     Ok(rows)
+}
+
+/// `buildScalarsFromConfig`: built-in scalars first (in upstream default order), then the
+/// custom scalars of the schema in sorted order; unmapped custom scalars become
+/// `defaultScalarType` (default `"unknown"`), or fail when `strictScalars: true`.
+pub fn scalar_table(
+    schema: &Schema,
+    cfg: &CodegenConfig,
+    operations: bool,
+) -> Result<Vec<ScalarRow>, CodegenError> {
+    Ok(scalar_table_parsed(schema, cfg, operations)?
+        .into_iter()
+        .map(|r| (r.name, r.input.ty, r.output.ty))
+        .collect())
 }

@@ -1,0 +1,32 @@
+interface Node {
+  id: ID!
+}
+
+interface Commentable implements Node {
+  id: ID!
+  commentCount: Int!
+}
+
+type Issue implements Node & Commentable {
+  id: ID!
+  commentCount: Int!
+  title: String!
+}
+
+type PullRequest implements Node & Commentable {
+  id: ID!
+  commentCount: Int!
+  merged: Boolean!
+}
+
+type User implements Node {
+  id: ID!
+  login: String!
+}
+
+union SearchHit = Issue | PullRequest | User
+
+type Query {
+  node(id: ID!): Node
+  search(q: String!): [SearchHit!]!
+}

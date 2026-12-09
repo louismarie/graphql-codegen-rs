@@ -1,0 +1,9 @@
+{
+  "useIndexSignature": true,
+  "scalars": {
+    "DateTime": "string",
+    "JSON": "Record<string, unknown>",
+    "UUID": "string",
+    "Decimal": "string"
+  }
+}

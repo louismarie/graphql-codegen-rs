@@ -1,0 +1,17 @@
+type Book {
+  id: ID!
+  title: String!
+  isbn: String!
+}
+
+type Podcast {
+  id: ID!
+  title: String!
+  episodeCount: Int!
+}
+
+union MediaItem = Book | Podcast
+
+type Query {
+  catalog: [MediaItem!]!
+}

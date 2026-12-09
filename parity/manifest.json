@@ -364,6 +364,102 @@
       "fixture": "fixtures/60_stress_2000_types_enterprise"
     },
     {
+      "id": "61_resolvers_basic_crud",
+      "category": "resolvers",
+      "description": "Backend typescript-resolvers CRUD schema with Query, Mutation, custom scalar config, required/optional field args, and custom @auth directive resolver verified with consumer.ts under tsc --noEmit --strict.",
+      "fixture": "fixtures/61_resolvers_basic_crud"
+    },
+    {
+      "id": "62_resolvers_context_type",
+      "category": "resolvers",
+      "description": "Backend typescript-resolvers with external contextType (./context#AppContext), useTypeImports, and optionalInfoArgument verified with consumer.ts under tsc --noEmit --strict.",
+      "fixture": "fixtures/62_resolvers_context_type"
+    },
+    {
+      "id": "63_resolvers_mappers_models",
+      "category": "resolvers",
+      "description": "Backend typescript-resolvers with custom DB model parent mappers (UserRow, aliased OrderRecord as OrderModel) and automatic Omit<...> nested parent substitution verified with consumer.ts.",
+      "fixture": "fixtures/63_resolvers_mappers_models"
+    },
+    {
+      "id": "64_resolvers_unions_interfaces",
+      "category": "resolvers",
+      "description": "Backend typescript-resolvers with unions, multiple interfaces, ResolversUnionTypes, ResolversInterfaceTypes, __resolveType, __isTypeOf, and resolversNonOptionalTypename verified with consumer.ts.",
+      "fixture": "fixtures/64_resolvers_unions_interfaces"
+    },
+    {
+      "id": "65_resolvers_subscriptions",
+      "category": "resolvers",
+      "description": "Backend typescript-resolvers SubscriptionResolvers with SubscriptionSubscribeFn, SubscriptionResolveFn, SubscriptionObject, and async generator consumer verified with tsc --noEmit --strict.",
+      "fixture": "fixtures/65_resolvers_subscriptions"
+    },
+    {
+      "id": "66_resolvers_federation_reference",
+      "category": "resolvers",
+      "description": "Backend typescript-resolvers with federation: true (repeatable @key, @external, @requires, @provides, __resolveReference, FederationTypes, FederationReferenceTypes, ReferenceResolver) and useIndexSignature: true verified with consumer.ts.",
+      "fixture": "fixtures/66_resolvers_federation_reference"
+    },
+    {
+      "id": "67_fragment_matcher_possible_types",
+      "category": "fragment-matcher",
+      "description": "fragment-matcher plugin emitting Apollo Client possibleTypes.json and possibleTypes.ts (PossibleTypesResultData) for interfaces, interface inheritance, and unions with deterministic sorting.",
+      "fixture": "fixtures/67_fragment_matcher_possible_types"
+    },
+    {
+      "id": "68_enum_values_custom_map",
+      "category": "enums",
+      "description": "enumValues custom string and integer member overrides combined with external enum module imports (./enums#Priority) across typescript and typescript-operations.",
+      "fixture": "fixtures/68_enum_values_custom_map"
+    },
+    {
+      "id": "69_scalar_external_imports",
+      "category": "scalars",
+      "description": "scalars external module type imports (DateTime, split input/output Money, UUID) with useTypeImports: true across typescript and typescript-operations.",
+      "fixture": "fixtures/69_scalar_external_imports"
+    },
+    {
+      "id": "70_omit_and_custom_op_suffix",
+      "category": "naming",
+      "description": "omitOperationSuffix: true combined with operationResultSuffix: Result across queries, mutations, and multi-type interface fragments.",
+      "fixture": "fixtures/70_omit_and_custom_op_suffix"
+    },
+    {
+      "id": "71_declaration_kind_interface",
+      "category": "config",
+      "description": "declarationKind: interface emits TypeScript interface declarations with extends clauses across schema types, inputs, args, and operation results.",
+      "fixture": "fixtures/71_declaration_kind_interface"
+    },
+    {
+      "id": "72_custom_maybe_value",
+      "category": "config",
+      "description": "Custom maybeValue and inputMaybeValue (T | null | undefined) across schema types, input objects, variables, and operation results.",
+      "fixture": "fixtures/72_custom_maybe_value"
+    },
+    {
+      "id": "73_export_fragment_spread_subtypes",
+      "category": "fragments",
+      "description": "exportFragmentSpreadSubTypes: true exports concrete per-member union fragment sub-types verified by consumer.ts under tsc --noEmit --strict.",
+      "fixture": "fixtures/73_export_fragment_spread_subtypes"
+    },
+    {
+      "id": "74_fullstack_schema_ops_and_resolvers",
+      "category": "fullstack",
+      "description": "Full-stack codegen from one schema + codegen.yml generating backend resolvers.ts, frontend operations.ts (TypedDocumentNode), and Apollo possibleTypes.ts/json verified together with consumer.ts.",
+      "fixture": "fixtures/74_fullstack_schema_ops_and_resolvers"
+    },
+    {
+      "id": "75_stress_resolvers_500_types",
+      "category": "stress",
+      "description": "500-type backend resolvers stress and benchmark fixture (objects, interfaces, unions, enums, inputs, custom scalars, Query/Mutation/Subscription, useIndexSignature) verified byte-for-byte vs Node.",
+      "fixture": "fixtures/75_stress_resolvers_500_types"
+    },
+    {
+      "id": "76_dedupe_operation_suffix",
+      "category": "naming",
+      "description": "dedupeOperationSuffix: true prevents duplicate Query/Mutation/Fragment suffixes on already-suffixed operations and fragments.",
+      "fixture": "fixtures/76_dedupe_operation_suffix"
+    },
+    {
       "id": "90_stress_200_types",
       "category": "stress",
       "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",

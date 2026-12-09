@@ -1,0 +1,25 @@
+scalar _FieldSet
+
+directive @key(fields: _FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
+directive @external on FIELD_DEFINITION | OBJECT
+directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
+directive @provides(fields: _FieldSet!) on FIELD_DEFINITION
+
+type Product @key(fields: "id") @key(fields: "sku") {
+  id: ID!
+  sku: String!
+  name: String!
+  weightGrams: Int! @external
+  shippingEstimate: Int! @requires(fields: "weightGrams")
+  reviews: [Review!]! @provides(fields: "authorName")
+}
+
+type Review @key(fields: "id") {
+  id: ID!
+  rating: Int!
+  authorName: String! @external
+}
+
+type Query {
+  product(id: ID!): Product
+}

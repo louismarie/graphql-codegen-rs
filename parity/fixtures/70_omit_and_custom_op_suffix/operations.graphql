@@ -1,0 +1,22 @@
+fragment EntityFields on Entity {
+  id
+  ... on Book {
+    title
+  }
+  ... on Magazine {
+    issueNumber
+  }
+}
+
+query FetchEntity($id: ID!) {
+  entity(id: $id) {
+    ...EntityFields
+  }
+}
+
+mutation RenameBook($id: ID!, $title: String!) {
+  renameBook(id: $id, title: $title) {
+    id
+    title
+  }
+}

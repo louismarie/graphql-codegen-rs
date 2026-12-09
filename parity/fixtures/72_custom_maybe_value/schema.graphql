@@ -1,0 +1,19 @@
+type Profile {
+  id: ID!
+  bio: String
+  tags: [String]
+  scores: [Int!]
+}
+
+input UpdateProfileInput {
+  bio: String
+  tags: [String!]
+}
+
+type Query {
+  profile(id: ID!): Profile
+}
+
+type Mutation {
+  updateProfile(id: ID!, input: UpdateProfileInput!): Profile
+}

@@ -16,13 +16,16 @@ pub mod client_preset;
 pub mod config;
 pub mod emit;
 pub mod extract;
+pub mod fragment_matcher;
 pub mod introspection;
 pub mod lexer;
+pub mod mappers;
 pub mod naming;
 pub mod near_operation_file;
 pub mod operations;
 pub mod parser;
 pub mod react_apollo;
+pub mod resolvers;
 pub mod schema;
 pub mod typed_document_node;
 pub mod typescript;
@@ -33,7 +36,9 @@ pub use cache::{sha256_bytes, sha256_hex, write_if_changed, WriteOutcome, WriteS
 pub use client_preset::{generate_client_preset, ClientPresetConfig, ClientPresetOutput};
 pub use config::{
     AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
-    DocumentMode, InlineFragmentTypes, NamingConvention, NamingConventionMap, ScalarMapping,
+    DeclarationKind, DeclarationKindObject, DocumentMode, EnumValueScalar, EnumValuesConfig,
+    EnumValuesEntry, InlineFragmentTypes, NamingConvention, NamingConventionMap,
+    ResolversNonOptionalTypename, ResolversNonOptionalTypenameObject, ScalarMapping,
 };
 pub use extract::{
     extract_documents, extract_from_js_ts, extract_from_vue, is_extractable_code_file, is_vue_file,
@@ -111,6 +116,12 @@ pub enum Plugin {
     /// `@graphql-codegen/typescript-react-apollo` (Apollo Client React hooks)
     #[serde(rename = "typescript-react-apollo")]
     TypescriptReactApollo,
+    /// `@graphql-codegen/typescript-resolvers` (backend GraphQL server resolvers)
+    #[serde(rename = "typescript-resolvers")]
+    TypescriptResolvers,
+    /// `@graphql-codegen/fragment-matcher` (Apollo Client `possibleTypes` map)
+    #[serde(rename = "fragment-matcher")]
+    FragmentMatcher,
     /// `@graphql-codegen/add`
     #[serde(rename = "add")]
     Add(AddPluginConfig),
@@ -132,12 +143,16 @@ impl Plugin {
             "typescript-react-apollo" | "@graphql-codegen/typescript-react-apollo" => {
                 Ok(Plugin::TypescriptReactApollo)
             }
+            "typescript-resolvers" | "@graphql-codegen/typescript-resolvers" => {
+                Ok(Plugin::TypescriptResolvers)
+            }
+            "fragment-matcher" | "@graphql-codegen/fragment-matcher" => Ok(Plugin::FragmentMatcher),
             "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
                 "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -159,6 +174,8 @@ impl Plugin {
             Plugin::TypedDocumentNode => "typed-document-node",
             Plugin::TypescriptVueApollo => "typescript-vue-apollo",
             Plugin::TypescriptReactApollo => "typescript-react-apollo",
+            Plugin::TypescriptResolvers => "typescript-resolvers",
+            Plugin::FragmentMatcher => "fragment-matcher",
             Plugin::Add(_) => "add",
         }
     }
@@ -413,6 +430,18 @@ pub fn generate_with(
     plugins: &[Plugin],
     config: &CodegenConfig,
 ) -> Result<String, CodegenError> {
+    generate_with_output_path(schema, documents, plugins, config, None)
+}
+
+/// Runs the given plugins with an optional target output file path (used by extension-sensitive
+/// plugins such as `fragment-matcher` for `.json` / `.ts` / `.js`).
+pub fn generate_with_output_path(
+    schema: &Schema,
+    documents: &[ast::Document],
+    plugins: &[Plugin],
+    config: &CodegenConfig,
+    output_path: Option<&str>,
+) -> Result<String, CodegenError> {
     config.validate()?;
     if !documents.is_empty() {
         validate::validate_documents(schema, documents)?;
@@ -433,6 +462,10 @@ pub fn generate_with(
             }
             Plugin::TypescriptReactApollo => {
                 react_apollo::react_apollo_plugin(schema, documents, config, !has_tdn)?
+            }
+            Plugin::TypescriptResolvers => resolvers::resolvers_plugin(schema, config)?,
+            Plugin::FragmentMatcher => {
+                fragment_matcher::fragment_matcher_plugin(schema, config, output_path)?
             }
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });

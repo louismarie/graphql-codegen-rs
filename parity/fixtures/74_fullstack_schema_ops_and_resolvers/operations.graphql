@@ -1,0 +1,27 @@
+query GetWorkspace($slug: String!) {
+  workspace(slug: $slug) {
+    id
+    slug
+    createdAt
+  }
+  recentTargets {
+    __typename
+    ... on Workspace {
+      id
+      slug
+    }
+    ... on Member {
+      id
+      email
+      role
+    }
+  }
+}
+
+mutation InviteMember($input: InviteMemberInput!) {
+  inviteMember(input: $input) {
+    id
+    email
+    role
+  }
+}

@@ -3,9 +3,9 @@
 use clap::{Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, declared_symbols, fetch_introspection_schema, generate_client_preset,
-    generate_near_operation_files, generate_with, parse_documents, write_if_changed,
-    AddPluginConfig, ClientPresetConfig, CodegenConfig, NearOperationFileConfig, Plugin, Source,
-    WriteOutcome,
+    generate_near_operation_files, generate_with, generate_with_output_path, parse_documents,
+    write_if_changed, AddPluginConfig, ClientPresetConfig, CodegenConfig, NearOperationFileConfig,
+    Plugin, Source, WriteOutcome,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -121,6 +121,8 @@ struct BenchEntry {
     fixture: String,
     types_bytes: usize,
     operations_bytes: usize,
+    #[serde(default)]
+    resolvers_bytes: usize,
     rust_iters: usize,
     rust_median_ms: f64,
     rust_min_ms: f64,
@@ -156,6 +158,9 @@ enum FixtureMode {
     TypedDocumentNode,
     VueApollo,
     ReactApollo,
+    Resolvers,
+    FragmentMatcher,
+    Fullstack,
 }
 
 impl FixtureMode {
@@ -167,6 +172,9 @@ impl FixtureMode {
             FixtureMode::TypedDocumentNode => "typed-document-node",
             FixtureMode::VueApollo => "vue-apollo",
             FixtureMode::ReactApollo => "react-apollo",
+            FixtureMode::Resolvers => "resolvers",
+            FixtureMode::FragmentMatcher => "fragment-matcher",
+            FixtureMode::Fullstack => "fullstack",
         }
     }
 }
@@ -183,6 +191,7 @@ struct FixtureInputs {
     documents: Vec<Source>,
     config: CodegenConfig,
     consumer_path: Option<PathBuf>,
+    support_dir: Option<PathBuf>,
 }
 
 fn has_fixture_schema(dir: &Path) -> bool {
@@ -247,6 +256,9 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "typed-document-node" => FixtureMode::TypedDocumentNode,
         "vue-apollo" => FixtureMode::VueApollo,
         "react-apollo" => FixtureMode::ReactApollo,
+        "resolvers" => FixtureMode::Resolvers,
+        "fragment-matcher" => FixtureMode::FragmentMatcher,
+        "fullstack" => FixtureMode::Fullstack,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
     };
     let http_introspection = meta.schema_source == "http-introspection";
@@ -299,6 +311,13 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         None
     };
 
+    let support_dir = dir.join("support");
+    let support_dir = if support_dir.exists() {
+        Some(support_dir)
+    } else {
+        None
+    };
+
     Ok(FixtureInputs {
         mode,
         http_introspection,
@@ -310,6 +329,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         documents,
         config,
         consumer_path,
+        support_dir,
     })
 }
 
@@ -555,6 +575,69 @@ fn generate_fixture(
             out.insert("types.ts".to_string(), types_ts);
             out.insert("operations.ts".to_string(), ops_ts);
             out.insert("hooks.ts".to_string(), hooks_ts);
+            Ok(out)
+        }
+        FixtureMode::Resolvers => {
+            let mut plugins = inputs.add_plugins.clone();
+            plugins.push(Plugin::Typescript);
+            plugins.push(Plugin::TypescriptResolvers);
+            let resolvers_ts = generate_with(&schema, &[], &plugins, &inputs.config)?;
+            let mut out = BTreeMap::new();
+            out.insert("resolvers.ts".to_string(), resolvers_ts);
+            Ok(out)
+        }
+        FixtureMode::FragmentMatcher => {
+            let json_out = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::FragmentMatcher],
+                &inputs.config,
+                Some("possibleTypes.json"),
+            )?;
+            let ts_out = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::FragmentMatcher],
+                &inputs.config,
+                Some("possibleTypes.ts"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("possibleTypes.json".to_string(), json_out);
+            out.insert("possibleTypes.ts".to_string(), ts_out);
+            Ok(out)
+        }
+        FixtureMode::Fullstack => {
+            let documents = parse_documents(&inputs.documents)?;
+            let mut res_plugins = inputs.add_plugins.clone();
+            res_plugins.push(Plugin::Typescript);
+            res_plugins.push(Plugin::TypescriptResolvers);
+            let resolvers_ts = generate_with(&schema, &[], &res_plugins, &inputs.config)?;
+
+            let mut op_plugins = inputs.add_plugins.clone();
+            op_plugins.push(Plugin::TypescriptOperations);
+            op_plugins.push(Plugin::TypedDocumentNode);
+            let ops_ts = generate_with(&schema, &documents, &op_plugins, &inputs.config)?;
+
+            let fm_ts = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::FragmentMatcher],
+                &inputs.config,
+                Some("possibleTypes.ts"),
+            )?;
+            let fm_json = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::FragmentMatcher],
+                &inputs.config,
+                Some("possibleTypes.json"),
+            )?;
+
+            let mut out = BTreeMap::new();
+            out.insert("resolvers.ts".to_string(), resolvers_ts);
+            out.insert("operations.ts".to_string(), ops_ts);
+            out.insert("possibleTypes.ts".to_string(), fm_ts);
+            out.insert("possibleTypes.json".to_string(), fm_json);
             Ok(out)
         }
     }
@@ -910,14 +993,34 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
 
                     let case_rust_dir = rust_out_dir.join(&c.id);
                     let written = write_output_map(&case_rust_dir, &outputs)?;
-                    if inputs.mode == FixtureMode::Standard {
+                    if inputs.mode == FixtureMode::Standard
+                        && inputs.consumer_path.is_none()
+                        && inputs.support_dir.is_none()
+                    {
                         for p in &written {
                             single_files_for_tsc.push(p.clone());
                         }
                         case_single_files.insert(c.id.clone(), written);
                     } else {
-                        let mut file_count = written.len();
+                        let mut file_count = written
+                            .iter()
+                            .filter(|p| {
+                                p.extension()
+                                    .and_then(|e| e.to_str())
+                                    .is_some_and(|e| e == "ts" || e == "tsx")
+                            })
+                            .count();
                         let canon_dir = fs::canonicalize(&case_rust_dir)?;
+                        if let Some(sup_dir) = &inputs.support_dir {
+                            for sf in walk_files_sorted(sup_dir)? {
+                                let rel = sf.strip_prefix(sup_dir)?;
+                                let dest = canon_dir.join(rel);
+                                if let Some(parent) = dest.parent() {
+                                    fs::create_dir_all(parent)?;
+                                }
+                                fs::copy(&sf, &dest)?;
+                            }
+                        }
                         if let Some(consumer) = &inputs.consumer_path {
                             fs::copy(consumer, canon_dir.join("consumer.ts"))?;
                             file_count += 1;
@@ -1122,7 +1225,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers`, `fragment-matcher`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 
@@ -1197,12 +1300,18 @@ fn render_parity_md(report: &ParityReport) -> String {
                     .speedup
                     .map(|s| format!("**{s:.1}x**"))
                     .unwrap_or_else(|| "-".to_string());
+                let out_desc = if b.resolvers_bytes > 0 && b.types_bytes == 0 {
+                    format!("{} KB `resolvers.ts`", b.resolvers_bytes / 1024)
+                } else {
+                    format!(
+                        "{} KB `types.ts` + {} KB `operations.ts`",
+                        b.types_bytes / 1024,
+                        b.operations_bytes / 1024
+                    )
+                };
                 md.push_str(&format!(
-                    "| `{}` | {} KB `types.ts` + {} KB `operations.ts` | {up} | {:.2} | {sp} |\n",
-                    b.fixture,
-                    b.types_bytes / 1024,
-                    b.operations_bytes / 1024,
-                    b.rust_median_ms,
+                    "| `{}` | {out_desc} | {up} | {:.2} | {sp} |\n",
+                    b.fixture, b.rust_median_ms,
                 ));
             }
         }
@@ -1239,6 +1348,7 @@ fn run_bench_one(
     let out = generate_fixture(&inputs)?;
     let types_bytes = out.get("types.ts").map(String::len).unwrap_or(0);
     let operations_bytes = out.get("operations.ts").map(String::len).unwrap_or(0);
+    let resolvers_bytes = out.get("resolvers.ts").map(String::len).unwrap_or(0);
 
     let mut rust_runs_ms = Vec::with_capacity(rust_iters);
     for _ in 0..rust_iters {
@@ -1249,9 +1359,13 @@ fn run_bench_one(
     let rust_median_ms = median_f64(&mut rust_runs_ms);
     let rust_min_ms = rust_runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
 
-    println!(
-        "Fixture `{fixture_id}` ({types_bytes} bytes types.ts + {operations_bytes} bytes operations.ts):"
-    );
+    if resolvers_bytes > 0 && types_bytes == 0 {
+        println!("Fixture `{fixture_id}` ({resolvers_bytes} bytes resolvers.ts):");
+    } else {
+        println!(
+            "Fixture `{fixture_id}` ({types_bytes} bytes types.ts + {operations_bytes} bytes operations.ts):"
+        );
+    }
     println!(
         "  graphql-codegen-rs (Rust, median of {rust_iters} runs): {rust_median_ms:.3} ms (min {rust_min_ms:.3} ms)"
     );
@@ -1288,6 +1402,7 @@ fn run_bench_one(
         fixture: fixture_id.to_string(),
         types_bytes,
         operations_bytes,
+        resolvers_bytes,
         rust_iters,
         rust_median_ms,
         rust_min_ms,
@@ -1312,6 +1427,9 @@ fn run_bench(
         }
         if Path::new("parity/fixtures/60_stress_2000_types_enterprise/schema.graphql").exists() {
             defaults.push("60_stress_2000_types_enterprise".to_string());
+        }
+        if Path::new("parity/fixtures/75_stress_resolvers_500_types/schema.graphql").exists() {
+            defaults.push("75_stress_resolvers_500_types".to_string());
         }
         defaults
     } else {

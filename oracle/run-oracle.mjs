@@ -58,7 +58,9 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/cli',
   '@graphql-codegen/typescript',
   '@graphql-codegen/typescript-operations',
+  '@graphql-codegen/typescript-resolvers',
   '@graphql-codegen/typed-document-node',
+  '@graphql-codegen/fragment-matcher',
   '@graphql-codegen/client-preset',
   '@graphql-codegen/near-operation-file-preset',
   '@vue/compiler-sfc',
@@ -164,6 +166,7 @@ function loadFixture(dir) {
     docsDir: existsSync(docsDir) ? docsDir : null,
     config: existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {},
     consumerPath: existsSync(join(dir, 'consumer.ts')) ? join(dir, 'consumer.ts') : null,
+    supportDir: existsSync(join(dir, 'support')) ? join(dir, 'support') : null,
   };
 }
 
@@ -280,6 +283,96 @@ async function runUpstream(fixtureDir) {
       for (const f of files) {
         const rel = relative(baseDir, f.filename).replaceAll('\\', '/');
         result[rel] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'resolvers') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const generates = {
+        [join(fixtureDir, '__oracle_res__', 'resolvers.ts')]: {
+          plugins: [...addPlugins, 'typescript', 'typescript-resolvers'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'fragment-matcher') {
+      const generates = {
+        [join(fixtureDir, '__oracle_fm__', 'possibleTypes.json')]: {
+          plugins: ['fragment-matcher'],
+          config: fx.config,
+        },
+        [join(fixtureDir, '__oracle_fm__', 'possibleTypes.ts')]: {
+          plugins: ['fragment-matcher'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'fullstack') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const generates = {
+        [join(fixtureDir, '__oracle_fs__', 'resolvers.ts')]: {
+          plugins: [...addPlugins, 'typescript', 'typescript-resolvers'],
+          config: fx.config,
+        },
+        [join(fixtureDir, '__oracle_fs__', 'operations.ts')]: {
+          plugins: [...addPlugins, 'typescript-operations', 'typed-document-node'],
+          config: fx.config,
+        },
+        [join(fixtureDir, '__oracle_fs__', 'possibleTypes.ts')]: {
+          plugins: ['fragment-matcher'],
+          config: fx.config,
+        },
+        [join(fixtureDir, '__oracle_fs__', 'possibleTypes.json')]: {
+          plugins: ['fragment-matcher'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        config.documents = fx.documents;
+      }
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
       }
       return result;
     }
@@ -456,7 +549,11 @@ async function cmdRecord(flags, ids) {
 
     let tscSummary = {};
     let ok = true;
-    if (fx.mode === 'standard' || fx.mode === 'vue-apollo' || fx.mode === 'react-apollo') {
+    if (
+      (fx.mode === 'standard' || fx.mode === 'vue-apollo' || fx.mode === 'react-apollo') &&
+      !fx.consumerPath &&
+      !fx.supportDir
+    ) {
       const tsc = await runTsc(written);
       tscSummary = Object.fromEntries(
         Object.entries(tsc).map(([file, r]) => [relative(expectedDir, file).replaceAll('\\', '/'), r]),
@@ -466,6 +563,14 @@ async function cmdRecord(flags, ids) {
       const checkDir = join(REPO_ROOT, 'parity', 'tmp', 'record-tsc', id);
       rmSync(checkDir, { recursive: true, force: true });
       writeOutputMap(checkDir, outputs);
+      if (fx.supportDir) {
+        for (const sf of walkFilesSorted(fx.supportDir)) {
+          const rel = relative(fx.supportDir, sf);
+          const dest = join(checkDir, rel);
+          mkdirSync(dirname(dest), { recursive: true });
+          copyFileSync(sf, dest);
+        }
+      }
       if (fx.consumerPath) {
         copyFileSync(fx.consumerPath, join(checkDir, 'consumer.ts'));
       }

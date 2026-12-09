@@ -1,0 +1,41 @@
+directive @auth(role: Role = USER) on FIELD_DEFINITION
+
+scalar DateTime
+
+enum Role {
+  ADMIN
+  EDITOR
+  USER
+}
+
+type Task {
+  id: ID!
+  title: String!
+  completed: Boolean!
+  dueAt: DateTime
+  assignee: Account
+}
+
+type Account {
+  id: ID!
+  email: String!
+  role: Role!
+  tasks(limit: Int = 20, offset: Int): [Task!]!
+}
+
+input CreateTaskInput {
+  title: String!
+  dueAt: DateTime
+  assigneeId: ID
+}
+
+type Query {
+  task(id: ID!): Task
+  tasks(completed: Boolean, limit: Int = 50): [Task!]!
+  me: Account @auth(role: USER)
+}
+
+type Mutation {
+  createTask(input: CreateTaskInput!): Task! @auth(role: EDITOR)
+  completeTask(id: ID!): Task
+}

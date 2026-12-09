@@ -1,0 +1,21 @@
+type User {
+  id: ID!
+  fullName: String!
+  orders: [Order!]!
+}
+
+type Order {
+  id: ID!
+  totalAmount: Float!
+  buyer: User!
+}
+
+type Summary {
+  topBuyer: User
+  featuredOrder: Order
+}
+
+type Query {
+  user(id: ID!): User
+  summary: Summary!
+}

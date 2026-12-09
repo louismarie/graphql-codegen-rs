@@ -73,12 +73,36 @@ pub fn node_comment(description: Option<&str>, deprecation: Option<&str>) -> Str
     }
 }
 
+/// `wrapWithSingleQuotes(value, skipNumericCheck)` from visitor-plugin-common `utils.ts`.
+pub fn wrap_with_single_quotes(value: &str, is_number: bool, skip_numeric_check: bool) -> String {
+    if is_number {
+        return value.to_string();
+    }
+    if !skip_numeric_check {
+        // Upstream: `!Number.isNaN(parseInt(value)) && parseFloat(value).toString() === value`
+        if let Ok(parsed) = value.parse::<f64>() {
+            if parsed.is_finite() {
+                let formatted = if parsed.fract() == 0.0 && parsed.abs() < 1e20 {
+                    format!("{}", parsed as i64)
+                } else {
+                    format!("{parsed}")
+                };
+                if formatted == value {
+                    return value.to_string();
+                }
+            }
+        }
+    }
+    format!("'{value}'")
+}
+
 /// Port of `DeclarationBlock` (JS truthiness: empty strings count as absent).
 #[derive(Default)]
 pub struct Decl {
     export: bool,
     kind: Option<&'static str>,
     name: Option<String>,
+    name_generics: Option<String>,
     content: Option<String>,
     block: Option<String>,
     comment: Option<String>,
@@ -106,6 +130,11 @@ impl Decl {
 
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
+        self
+    }
+
+    pub fn name_generics(mut self, generics: impl Into<String>) -> Self {
+        self.name_generics = Some(generics.into());
         self
     }
 
@@ -147,7 +176,10 @@ impl Decl {
                 ""
             };
             let name = match &self.name {
-                Some(n) if !n.is_empty() => format!("{n} "),
+                Some(n) if !n.is_empty() => {
+                    let g = self.name_generics.as_deref().unwrap_or("");
+                    format!("{n}{g} ")
+                }
                 _ => String::new(),
             };
             result.push_str(kind);

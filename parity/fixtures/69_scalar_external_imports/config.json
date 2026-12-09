@@ -1,0 +1,11 @@
+{
+  "scalars": {
+    "DateTime": "./scalars#DateTime",
+    "Money": {
+      "input": "./scalars#MoneyInput",
+      "output": "./scalars#MoneyOutput"
+    },
+    "UUID": "./scalars#UuidBrand"
+  },
+  "useTypeImports": true
+}

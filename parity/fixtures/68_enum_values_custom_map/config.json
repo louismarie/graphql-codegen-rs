@@ -1,0 +1,15 @@
+{
+  "enumValues": {
+    "OrderState": {
+      "CANCELLED": "cancelled",
+      "DRAFT": "draft",
+      "PAID": "paid"
+    },
+    "Priority": "./enums#Priority",
+    "Severity": {
+      "HIGH": 3,
+      "LOW": 1,
+      "MEDIUM": 2
+    }
+  }
+}

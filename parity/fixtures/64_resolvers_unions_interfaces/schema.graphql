@@ -1,0 +1,35 @@
+interface Node {
+  id: ID!
+}
+
+interface Taggable {
+  tags: [String!]!
+}
+
+type Article implements Node & Taggable {
+  id: ID!
+  title: String!
+  tags: [String!]!
+}
+
+type Video implements Node {
+  id: ID!
+  durationSeconds: Int!
+}
+
+type Author implements Node {
+  id: ID!
+  handle: String!
+}
+
+union SearchResult = Article | Author | Video
+
+type SearchPage {
+  items: [SearchResult!]!
+  featured: Node
+}
+
+type Query {
+  node(id: ID!): Node
+  search(query: String!): SearchPage!
+}

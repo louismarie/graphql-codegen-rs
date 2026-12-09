@@ -1,0 +1,18 @@
+{
+  "possibleTypes": {
+    "Commentable": [
+      "Issue",
+      "PullRequest"
+    ],
+    "Node": [
+      "Issue",
+      "PullRequest",
+      "User"
+    ],
+    "SearchHit": [
+      "Issue",
+      "PullRequest",
+      "User"
+    ]
+  }
+}

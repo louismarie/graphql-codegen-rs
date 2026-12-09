@@ -1,17 +1,21 @@
 //! Port of the `@graphql-codegen/typescript` plugin (schema base types).
 
 use crate::ast::Type;
-use crate::config::{scalar_table, CodegenConfig};
-use crate::emit::{indent, node_comment, transform_comment, Decl};
+use crate::config::{scalar_table_parsed, CodegenConfig, ParsedScalarRow};
+use crate::emit::{indent, node_comment, transform_comment, wrap_with_single_quotes, Decl};
+use crate::mappers::{build_type_import, get_enums_imports, parse_enum_values, ParsedEnumValue};
 use crate::naming::{
     convert_enum_member_name, convert_enum_type_name, convert_type_name, convert_type_name_bare,
 };
 use crate::schema::{FieldDef, InputValue, NamedType, ObjectDef, Schema, TypeDef};
 use crate::{CodegenError, PluginOutput};
+use std::collections::BTreeMap;
 
 struct TsCtx<'a> {
     schema: &'a Schema,
     cfg: &'a CodegenConfig,
+    scalars: Vec<ParsedScalarRow>,
+    enum_values: BTreeMap<String, ParsedEnumValue>,
 }
 
 /// Emits the `typescript` plugin output for a schema.
@@ -19,8 +23,47 @@ pub fn typescript_plugin(
     schema: &Schema,
     cfg: &CodegenConfig,
 ) -> Result<PluginOutput, CodegenError> {
-    let ctx = TsCtx { schema, cfg };
-    let mut content: Vec<String> = vec![ctx.scalars_definition()?];
+    let scalars = scalar_table_parsed(schema, cfg, false)?;
+    let enum_values = parse_enum_values(schema, cfg)?;
+    let ctx = TsCtx {
+        schema,
+        cfg,
+        scalars,
+        enum_values,
+    };
+
+    let mut prepend: Vec<String> = get_enums_imports(&ctx.enum_values, cfg.use_type_imports);
+    for row in &ctx.scalars {
+        if row.input.is_external {
+            prepend.push(build_type_import(
+                &row.input.import,
+                &row.input.source,
+                cfg.use_type_imports,
+                row.input.is_default,
+            ));
+        }
+        if row.output.is_external {
+            prepend.push(build_type_import(
+                &row.output.import,
+                &row.output.source,
+                cfg.use_type_imports,
+                row.output.is_default,
+            ));
+        }
+    }
+    let export_prefix = if cfg.no_export { "" } else { "export " };
+    let maybe_val = cfg.maybe_value.as_deref().unwrap_or("T | null");
+    let input_maybe_val = cfg
+        .input_maybe_value
+        .as_deref()
+        .or(cfg.maybe_value.as_deref())
+        .unwrap_or("Maybe<T>");
+    prepend.push(format!("{export_prefix}type Maybe<T> = {maybe_val};"));
+    prepend.push(format!(
+        "{export_prefix}type InputMaybe<T> = {input_maybe_val};"
+    ));
+
+    let mut content: Vec<String> = vec![ctx.scalars_definition()];
     for t in schema.user_types() {
         let s = ctx.type_definition(t);
         if !s.is_empty() {
@@ -28,10 +71,7 @@ pub fn typescript_plugin(
         }
     }
     Ok(PluginOutput {
-        prepend: vec![
-            "export type Maybe<T> = T | null;".to_string(),
-            "export type InputMaybe<T> = Maybe<T>;".to_string(),
-        ],
+        prepend,
         content: content.join("\n"),
         append: Vec::new(),
     })
@@ -77,13 +117,13 @@ impl TsCtx<'_> {
         }
     }
 
-    fn scalars_definition(&self) -> Result<String, CodegenError> {
-        let rows = scalar_table(self.schema, self.cfg, false)?;
-        let mut lines = Vec::with_capacity(rows.len());
-        for (name, input, output) in rows {
+    fn scalars_definition(&self) -> String {
+        let dk = self.cfg.declaration_kind_normalized();
+        let mut lines = Vec::with_capacity(self.scalars.len());
+        for row in &self.scalars {
             let comment = self
                 .schema
-                .get(&name)
+                .get(&row.name)
                 .filter(|t| !t.built_in)
                 .and_then(|t| t.description.as_deref())
                 .map(|d| transform_comment(Some(d), 1))
@@ -91,20 +131,23 @@ impl TsCtx<'_> {
             lines.push(format!(
                 "{comment}{}",
                 indent(
-                    &format!("{name}: {{ input: {input}; output: {output}; }}"),
+                    &format!(
+                        "{}: {{ input: {}; output: {}; }}",
+                        row.name, row.input.ty, row.output.ty
+                    ),
                     1
                 )
             ));
         }
-        Ok(Decl::new()
-            .export(true)
-            .kind("type")
+        Decl::new()
+            .export(!self.cfg.no_export)
+            .kind(dk.scalar)
             .name("Scalars")
             .comment(Some(
                 "All built-in and custom scalars, mapped to their actual values",
             ))
             .block(lines.join("\n"))
-            .string())
+            .string()
     }
 
     /// `_getTypeForNode`.
@@ -167,7 +210,7 @@ impl TsCtx<'_> {
                     .collect::<Vec<_>>()
                     .join(" | ");
                 Decl::new()
-                    .export(true)
+                    .export(!self.cfg.no_export)
                     .kind("type")
                     .name(convert_type_name(self.cfg, &t.name))
                     .comment(t.description.as_deref())
@@ -175,10 +218,19 @@ impl TsCtx<'_> {
                     .string()
             }
             TypeDef::Enum(values) => {
+                if let Some(parsed) = self.enum_values.get(&t.name) {
+                    if parsed.source_file.is_some() {
+                        return format!("export {{ {} }};\n", parsed.type_identifier_converted);
+                    }
+                }
+                let mapped = self
+                    .enum_values
+                    .get(&t.name)
+                    .and_then(|p| p.mapped_values.as_ref());
                 if self.cfg.enums_as_types {
-                    string_literal_enum(t, values, self.cfg)
+                    string_literal_enum_with_map(t, values, self.cfg, mapped)
                 } else if self.cfg.enums_as_const {
-                    const_object_enum(t, values, self.cfg)
+                    const_object_enum(t, values, self.cfg, mapped)
                 } else {
                     let block = values
                         .iter()
@@ -187,10 +239,15 @@ impl TsCtx<'_> {
                                 !v.name.is_empty() && v.name.bytes().all(|b| b == b'_');
                             let member =
                                 convert_enum_member_name(self.cfg, &v.name, !only_underscores);
+                            let (raw_val, is_num) = mapped
+                                .and_then(|m| m.get(&v.name))
+                                .map(|s| s.as_str_and_is_number())
+                                .unwrap_or_else(|| (v.name.clone(), false));
+                            let quoted = wrap_with_single_quotes(&raw_val, is_num, true);
                             format!(
                                 "{}{}",
                                 node_comment(v.description.as_deref(), v.deprecation.as_deref()),
-                                indent(&format!("{member} = '{}'", v.name), 1)
+                                indent(&format!("{member} = {quoted}"), 1)
                             )
                         })
                         .collect::<Vec<_>>()
@@ -201,7 +258,7 @@ impl TsCtx<'_> {
                         "enum"
                     };
                     Decl::new()
-                        .export(true)
+                        .export(!self.cfg.no_export)
                         .kind(kind)
                         .name(convert_enum_type_name(self.cfg, &t.name))
                         .comment(t.description.as_deref())
@@ -210,8 +267,9 @@ impl TsCtx<'_> {
                 }
             }
             TypeDef::InputObject(input) => {
+                let dk = self.cfg.declaration_kind_normalized();
                 let decl = Decl::new()
-                    .export(true)
+                    .export(!self.cfg.no_export)
                     .name(convert_type_name(self.cfg, &t.name))
                     .comment(t.description.as_deref());
                 let ro = self.readonly_prefix();
@@ -242,7 +300,12 @@ impl TsCtx<'_> {
                             )
                         })
                         .collect();
-                    decl.kind("type")
+                    let kind = if input.fields.len() == 1 {
+                        dk.input
+                    } else {
+                        "type"
+                    };
+                    decl.kind(kind)
                         .content(format!("\n{}", fields.join("\n  |")))
                         .string()
                 } else {
@@ -252,7 +315,7 @@ impl TsCtx<'_> {
                         .map(|f| self.input_field(f))
                         .collect::<Vec<_>>()
                         .join("\n");
-                    decl.kind("type").block(block).string()
+                    decl.kind(dk.input).block(block).string()
                 }
             }
         }
@@ -298,6 +361,8 @@ impl TsCtx<'_> {
     }
 
     fn object(&self, t: &NamedType, o: &ObjectDef, is_interface: bool) -> String {
+        let dk = self.cfg.declaration_kind_normalized();
+        let kind = if is_interface { dk.interface } else { dk.ty };
         let mut fields: Vec<String> = Vec::with_capacity(o.fields.len() + 1);
         let ro = self.readonly_prefix();
         if !is_interface && !self.cfg.skip_typename {
@@ -310,8 +375,8 @@ impl TsCtx<'_> {
         }
         fields.extend(o.fields.iter().map(|f| self.field_line(f)));
         let mut decl = Decl::new()
-            .export(true)
-            .kind("type")
+            .export(!self.cfg.no_export)
+            .kind(kind)
             .name(convert_type_name(self.cfg, &t.name))
             .comment(t.description.as_deref());
         if !is_interface {
@@ -320,11 +385,23 @@ impl TsCtx<'_> {
                 .iter()
                 .map(|i| convert_type_name(self.cfg, i))
                 .collect();
-            let mut merged = interfaces.join(" & ");
-            if !interfaces.is_empty() && !fields.is_empty() {
-                merged.push_str(" & ");
+            if kind == "interface" || kind == "class" {
+                if !interfaces.is_empty() {
+                    let keyword = if dk.interface == "interface" && kind == "class" {
+                        "implements"
+                    } else {
+                        "extends"
+                    };
+                    let tail = if !fields.is_empty() { " " } else { " {}" };
+                    decl = decl.content(format!("{keyword} {}{tail}", interfaces.join(", ")));
+                }
+            } else {
+                let mut merged = interfaces.join(" & ");
+                if !interfaces.is_empty() && !fields.is_empty() {
+                    merged.push_str(" & ");
+                }
+                decl = decl.content(merged);
             }
-            decl = decl.content(merged);
         }
         let main = decl.block(fields.join("\n")).string();
         let args = self.arguments_blocks(t, o);
@@ -337,12 +414,18 @@ impl TsCtx<'_> {
 
     /// `buildArgumentsBlock`: one `<Type><Field>Args` type per field with arguments.
     fn arguments_blocks(&self, t: &NamedType, o: &ObjectDef) -> String {
+        let dk = self.cfg.declaration_kind_normalized();
+        let sep = if self.cfg.add_underscore_to_args_type {
+            "_"
+        } else {
+            ""
+        };
         o.fields
             .iter()
             .filter(|f| !f.args.is_empty())
             .map(|f| {
                 let raw = format!(
-                    "{}{}Args",
+                    "{}{sep}{}Args",
                     t.name,
                     convert_type_name_bare(self.cfg, &f.name)
                 );
@@ -355,8 +438,8 @@ impl TsCtx<'_> {
                     + ";";
                 // Upstream passes the *parent type* node, so Args types carry its description.
                 Decl::new()
-                    .export(true)
-                    .kind("type")
+                    .export(!self.cfg.no_export)
+                    .kind(dk.arguments)
                     .name(convert_type_name(self.cfg, &raw))
                     .comment(t.description.as_deref())
                     .block(block)
@@ -416,19 +499,34 @@ pub fn string_literal_enum(
     values: &[crate::schema::EnumValue],
     cfg: &CodegenConfig,
 ) -> String {
+    string_literal_enum_with_map(t, values, cfg, None)
+}
+
+/// `convertSchemaEnumToDeclarationBlockString` (`string-literal`) with optional `enumValues` map.
+pub fn string_literal_enum_with_map(
+    t: &NamedType,
+    values: &[crate::schema::EnumValue],
+    cfg: &CodegenConfig,
+    mapped: Option<&BTreeMap<String, crate::config::EnumValueScalar>>,
+) -> String {
     let body = values
         .iter()
         .map(|v| {
+            let (raw_val, is_num) = mapped
+                .and_then(|m| m.get(&v.name))
+                .map(|s| s.as_str_and_is_number())
+                .unwrap_or_else(|| (v.name.clone(), false));
+            let quoted = wrap_with_single_quotes(&raw_val, is_num, false);
             format!(
                 "{}{}",
                 transform_comment(v.description.as_deref(), 1),
-                indent(&format!("| '{}'", v.name), 1)
+                indent(&format!("| {quoted}"), 1)
             )
         })
         .collect::<Vec<_>>()
         .join("\n");
     Decl::new()
-        .export(true)
+        .export(!cfg.no_export)
         .kind("type")
         .comment(t.description.as_deref())
         .name(convert_enum_type_name(cfg, &t.name))
@@ -441,22 +539,28 @@ fn const_object_enum(
     t: &NamedType,
     values: &[crate::schema::EnumValue],
     cfg: &CodegenConfig,
+    mapped: Option<&BTreeMap<String, crate::config::EnumValueScalar>>,
 ) -> String {
     let enum_type_name = convert_enum_type_name(cfg, &t.name);
     let block = values
         .iter()
         .map(|v| {
             let option_name = convert_enum_member_name(cfg, &v.name, true);
+            let (raw_val, is_num) = mapped
+                .and_then(|m| m.get(&v.name))
+                .map(|s| s.as_str_and_is_number())
+                .unwrap_or_else(|| (v.name.clone(), false));
+            let quoted = wrap_with_single_quotes(&raw_val, is_num, false);
             format!(
                 "{}{}",
                 transform_comment(v.description.as_deref(), 1),
-                indent(&format!("{option_name}: '{}'", v.name), 1)
+                indent(&format!("{option_name}: {quoted}"), 1)
             )
         })
         .collect::<Vec<_>>()
         .join(",\n");
     let enum_as_const = Decl::new()
-        .export(true)
+        .export(!cfg.no_export)
         .kind("const")
         .name(enum_type_name.clone())
         .comment(t.description.as_deref())

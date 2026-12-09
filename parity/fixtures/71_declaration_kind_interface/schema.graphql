@@ -1,0 +1,23 @@
+interface Node {
+  id: ID!
+}
+
+interface Auditable {
+  createdBy: String!
+}
+
+type Document implements Node & Auditable {
+  id: ID!
+  createdBy: String!
+  title: String!
+  revision(number: Int!): String
+}
+
+input DocumentFilter {
+  titleContains: String
+  limit: Int = 25
+}
+
+type Query {
+  documents(filter: DocumentFilter): [Document!]!
+}

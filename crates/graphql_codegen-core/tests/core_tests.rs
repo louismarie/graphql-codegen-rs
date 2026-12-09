@@ -15,13 +15,13 @@ fn parses_bom_block_strings_and_unicode_escapes() {
 }
 
 #[test]
-fn config_rejects_external_mappers_and_empty_scalars() {
+fn config_accepts_external_mappers_and_rejects_empty_scalars() {
     let mut cfg = CodegenConfig::default();
     cfg.scalars.insert(
         "DateTime".to_string(),
         ScalarMapping::Single("./scalars#DateTime".to_string()),
     );
-    assert!(matches!(cfg.validate(), Err(CodegenError::Config(_))));
+    assert!(cfg.validate().is_ok());
 
     let mut cfg2 = CodegenConfig::default();
     cfg2.scalars.insert(
@@ -655,6 +655,8 @@ proptest! {
             Plugin::TypedDocumentNode,
             Plugin::TypescriptVueApollo,
             Plugin::TypescriptReactApollo,
+            Plugin::TypescriptResolvers,
+            Plugin::FragmentMatcher,
         ] {
             let req = CodegenRequest {
                 schema: vec![Source::new("s.graphql", sdl.clone())],
@@ -667,4 +669,143 @@ proptest! {
             prop_assert_eq!(r1, r2);
         }
     }
+
+    #[test]
+    fn fuzz_mapper_parser_and_resolvers_federation_never_panic(
+        raw_mapper in "[a-zA-Z0-9_./#\\\\<> {}:-]{0,80}",
+        sdl in graphql_token_strategy(),
+    ) {
+        let p1 = graphql_codegen_core::mappers::parse_mapper(&raw_mapper, Some("User"), Some("Model"));
+        let p2 = graphql_codegen_core::mappers::parse_mapper(&raw_mapper, Some("User"), Some("Model"));
+        prop_assert_eq!(p1, p2);
+
+        let cfg = CodegenConfig {
+            federation: true,
+            use_index_signature: true,
+            ..Default::default()
+        };
+        let req = CodegenRequest {
+            schema: vec![Source::new("fed.graphql", sdl)],
+            documents: Vec::new(),
+            plugins: vec![Plugin::Typescript, Plugin::TypescriptResolvers],
+            config: cfg,
+        };
+        let r1 = generate(&req);
+        let r2 = generate(&req);
+        prop_assert_eq!(r1, r2);
+    }
+}
+
+#[test]
+fn resolvers_and_fragment_matcher_plugins_cover_backend_and_apollo_options() {
+    assert_eq!(
+        Plugin::from_name("typescript-resolvers").expect("resolvers"),
+        Plugin::TypescriptResolvers
+    );
+    assert_eq!(
+        Plugin::from_name("@graphql-codegen/typescript-resolvers").expect("scoped resolvers"),
+        Plugin::TypescriptResolvers
+    );
+    assert_eq!(
+        Plugin::from_name("fragment-matcher").expect("fm"),
+        Plugin::FragmentMatcher
+    );
+    assert_eq!(
+        Plugin::from_name("@graphql-codegen/fragment-matcher").expect("scoped fm"),
+        Plugin::FragmentMatcher
+    );
+
+    let sdl = r#"
+        interface Node { id: ID! }
+        type User implements Node { id: ID! name: String! }
+        type Bot implements Node { id: ID! model: String! }
+        union Actor = User | Bot
+        type Query { actor(id: ID!): Actor }
+    "#;
+    let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema builds");
+
+    // fragment-matcher JSON, TS, JS, v2, explicit typing, and error paths
+    let mut fm_cfg = CodegenConfig {
+        deterministic: true,
+        ..Default::default()
+    };
+    let json_out = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &[],
+        &[Plugin::FragmentMatcher],
+        &fm_cfg,
+        Some("possibleTypes.json"),
+    )
+    .expect("json");
+    assert!(json_out.contains("\"Actor\": [\n      \"Bot\",\n      \"User\"\n    ]"));
+    assert!(json_out.contains("\"Node\": [\n      \"Bot\",\n      \"User\"\n    ]"));
+
+    let ts_out = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &[],
+        &[Plugin::FragmentMatcher],
+        &fm_cfg,
+        Some("possibleTypes.ts"),
+    )
+    .expect("ts");
+    assert!(ts_out.contains("export interface PossibleTypesResultData"));
+    assert!(ts_out.contains("export default result;"));
+
+    fm_cfg.use_explicit_typing = true;
+    let ts_explicit = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &[],
+        &[Plugin::FragmentMatcher],
+        &fm_cfg,
+        Some("possibleTypes.ts"),
+    )
+    .expect("ts explicit");
+    assert!(ts_explicit.contains("export type PossibleTypesResultData = {"));
+
+    fm_cfg.module = Some("commonjs".into());
+    assert!(matches!(
+        graphql_codegen_core::generate_with_output_path(
+            &schema,
+            &[],
+            &[Plugin::FragmentMatcher],
+            &fm_cfg,
+            Some("possibleTypes.ts"),
+        ),
+        Err(CodegenError::Config(_))
+    ));
+    let cjs_out = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &[],
+        &[Plugin::FragmentMatcher],
+        &fm_cfg,
+        Some("possibleTypes.js"),
+    )
+    .expect("cjs");
+    assert!(cjs_out.starts_with("module.exports = {"));
+
+    fm_cfg.module = None;
+    fm_cfg.apollo_client_version = Some(2);
+    fm_cfg.use_explicit_typing = false;
+    let v2_out = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &[],
+        &[Plugin::FragmentMatcher],
+        &fm_cfg,
+        Some("introspection.ts"),
+    )
+    .expect("v2");
+    assert!(v2_out.contains("export interface IntrospectionResultData"));
+    assert!(v2_out.contains("\"__schema\""));
+
+    // Invalid extension returns typed Config error
+    assert!(matches!(
+        graphql_codegen_core::generate_with_output_path(
+            &schema,
+            &[],
+            &[Plugin::FragmentMatcher],
+            &CodegenConfig::default(),
+            Some("possibleTypes.txt"),
+        ),
+        Err(CodegenError::Config(_))
+    ));
 }

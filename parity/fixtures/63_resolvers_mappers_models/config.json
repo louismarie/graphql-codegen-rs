@@ -1,0 +1,8 @@
+{
+  "contextType": "./models#ResolverContext",
+  "mappers": {
+    "Order": "./models#OrderRecord as OrderModel",
+    "User": "./models#UserRow"
+  },
+  "useTypeImports": true
+}

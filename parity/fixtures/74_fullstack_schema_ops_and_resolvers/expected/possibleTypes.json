@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "ActivityTarget": [
+      "Member",
+      "Workspace"
+    ],
+    "Node": [
+      "Member",
+      "Workspace"
+    ]
+  }
+}

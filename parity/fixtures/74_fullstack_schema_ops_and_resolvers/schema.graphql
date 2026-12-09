@@ -1,0 +1,40 @@
+scalar DateTime
+
+interface Node {
+  id: ID!
+}
+
+enum WorkspaceRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+type Workspace implements Node {
+  id: ID!
+  slug: String!
+  createdAt: DateTime!
+}
+
+type Member implements Node {
+  id: ID!
+  email: String!
+  role: WorkspaceRole!
+}
+
+union ActivityTarget = Workspace | Member
+
+input InviteMemberInput {
+  workspaceId: ID!
+  email: String!
+  role: WorkspaceRole = MEMBER
+}
+
+type Query {
+  workspace(slug: String!): Workspace
+  recentTargets: [ActivityTarget!]!
+}
+
+type Mutation {
+  inviteMember(input: InviteMemberInput!): Member!
+}

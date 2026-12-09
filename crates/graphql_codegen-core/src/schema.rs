@@ -38,8 +38,19 @@ pub struct Schema {
     pub subscription_type: Option<String>,
     /// Schema-level directives (e.g. Apollo Federation v2 `@link`, `@composeDirective`).
     pub directives: Vec<Directive>,
+    /// User-declared `directive @foo(...) on ...` definitions, sorted by `naturalCompare`.
+    pub directive_defs: Vec<DirectiveDef>,
     /// Abstract type name -> possible object type names (sorted).
     possible: HashMap<String, Vec<String>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DirectiveDef {
+    pub name: String,
+    pub description: Option<String>,
+    pub args: Vec<InputValue>,
+    pub repeatable: bool,
+    pub locations: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -302,6 +313,7 @@ impl Schema {
         let mut order: Vec<String> = Vec::new();
         let mut roots: BTreeMap<OperationKind, String> = BTreeMap::new();
         let mut schema_directives: Vec<Directive> = Vec::new();
+        let mut directive_defs_map: BTreeMap<String, DirectiveDef> = BTreeMap::new();
         let mut has_schema_definition = false;
 
         for doc in documents {
@@ -318,7 +330,21 @@ impl Schema {
                             roots.insert(*kind, name.clone());
                         }
                     }
-                    Definition::Directive(_) => {}
+                    Definition::Directive(d) => {
+                        let mut args: Vec<InputValue> =
+                            d.arguments.iter().map(convert_input_value).collect();
+                        args.sort_by(|a, b| natural_compare(&a.name, &b.name));
+                        directive_defs_map.insert(
+                            d.name.clone(),
+                            DirectiveDef {
+                                name: d.name.clone(),
+                                description: d.description.clone(),
+                                args,
+                                repeatable: d.repeatable,
+                                locations: d.locations.clone(),
+                            },
+                        );
+                    }
                     Definition::Operation(_) | Definition::Fragment(_) => {
                         return Err(CodegenError::Schema(
                             "Executable definitions (operations/fragments) are not allowed in the schema."
@@ -382,6 +408,9 @@ impl Schema {
             .map(|(i, t)| (t.name.clone(), i))
             .collect();
 
+        let mut directive_defs: Vec<DirectiveDef> = directive_defs_map.into_values().collect();
+        directive_defs.sort_by(|a, b| natural_compare(&a.name, &b.name));
+
         let mut schema = Schema {
             types,
             index,
@@ -389,6 +418,7 @@ impl Schema {
             mutation_type: None,
             subscription_type: None,
             directives: schema_directives,
+            directive_defs,
             possible: HashMap::new(),
         };
 

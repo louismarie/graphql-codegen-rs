@@ -1,0 +1,7 @@
+query ListDocuments($filter: DocumentFilter) {
+  documents(filter: $filter) {
+    id
+    createdBy
+    title
+  }
+}

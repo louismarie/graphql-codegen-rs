@@ -1,0 +1,22 @@
+fragment UserCardFragment on User {
+  id
+  name
+}
+
+query GetUserQuery($id: ID!) {
+  user(id: $id) {
+    ...UserCardFragment
+  }
+}
+
+query ListUsers {
+  users {
+    ...UserCardFragment
+  }
+}
+
+mutation RenameUserMutation($id: ID!, $name: String!) {
+  renameUser(id: $id, name: $name) {
+    ...UserCardFragment
+  }
+}

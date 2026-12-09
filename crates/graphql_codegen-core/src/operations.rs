@@ -10,23 +10,40 @@ use crate::ast::{
     print_directive, Definition, Directive, Document, Field, FragmentDefinition, FragmentSpread,
     OperationDefinition, Selection, SelectionSet, Type, VariableDefinition,
 };
-use crate::config::{scalar_table, CodegenConfig, InlineFragmentTypes};
+use crate::config::{scalar_table_parsed, CodegenConfig, InlineFragmentTypes, ParsedScalarRow};
 use crate::emit::{indent, node_comment, Decl};
+use crate::mappers::{build_type_import, get_enums_imports, parse_enum_values, ParsedEnumValue};
 use crate::naming::{
-    convert_enum_type_name, convert_type_name, fragment_type_suffix, operation_type_suffix,
+    convert_enum_type_name, convert_name_with_opts, convert_type_name, fragment_type_suffix,
+    operation_type_suffix,
 };
 use crate::schema::{InputValue, NamedType, Schema, TypeDef, BUILT_IN_SCALARS};
-use crate::typescript::string_literal_enum;
+use crate::typescript::string_literal_enum_with_map;
 use crate::{CodegenError, PluginOutput};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 /// Upper bound on selection-set processing steps (guards against exponential documents).
 pub const WORK_BUDGET: u64 = 20_000_000;
 
-const NULLABLE_OUTPUT: &str = " | null";
-const NULLABLE_INPUT: &str = " | null | undefined";
+fn nullable_suffix(pattern: &str) -> String {
+    pattern.replacen('T', "", 1)
+}
+
+fn build_fragment_type_name(
+    cfg: &CodegenConfig,
+    name: &str,
+    suffix: &str,
+    type_name: Option<&str>,
+) -> String {
+    let fragment_suffix = match (type_name, suffix.is_empty()) {
+        (Some(tn), false) => format!("_{tn}_{suffix}"),
+        (Some(tn), true) => format!("_{tn}"),
+        (None, _) => suffix.to_string(),
+    };
+    convert_name_with_opts(cfg, name, "", &fragment_suffix, true, true)
+}
 
 // ---------------------------------------------------------------------------------------------
 // Selection model
@@ -123,6 +140,7 @@ impl Node<'_> {
 }
 
 /// Insertion-ordered map with JS `Map#set` semantics (update keeps position).
+#[derive(Default)]
 struct OrderedMap<K, V> {
     keys: Vec<K>,
     values: HashMap<K, V>,
@@ -206,8 +224,8 @@ fn maybe(ty: String, suffix: &str) -> String {
     }
 }
 
-/// `wrapTypeWithModifiers` with `Maybe = T | null` and `Array<T>` / `ReadonlyArray<T>`.
-fn wrap_output(base: String, ty: &Type, immutable: bool) -> String {
+/// `wrapTypeWithModifiers` with configurable `maybeValue` and `Array<T>` / `ReadonlyArray<T>`.
+fn wrap_output(base: String, ty: &Type, immutable: bool, output_suffix: &str) -> String {
     enum M {
         Opt,
         Arr,
@@ -231,7 +249,7 @@ fn wrap_output(base: String, ty: &Type, immutable: bool) -> String {
     let mut result = base;
     for m in modifiers.iter().rev() {
         result = match m {
-            M::Opt => maybe(result, NULLABLE_OUTPUT),
+            M::Opt => maybe(result, output_suffix),
             M::Arr => format!("{list_wrapper}<{result}>"),
         };
     }
@@ -274,7 +292,11 @@ impl Entry {
 enum UsedKind {
     Enum,
     Input,
-    Scalar,
+    Scalar {
+        variables: bool,
+        input: bool,
+        output: bool,
+    },
 }
 
 struct LinkEntry<'a> {
@@ -288,6 +310,10 @@ struct Ctx<'a> {
     cfg: &'a CodegenConfig,
     fragments: Vec<&'a FragmentDefinition>,
     scalars: HashMap<String, (String, String)>,
+    scalar_rows: Vec<ParsedScalarRow>,
+    enum_values: BTreeMap<String, ParsedEnumValue>,
+    nullable_output: String,
+    nullable_input: String,
     cache: RefCell<HashMap<(Option<usize>, String), String>>,
     key_memo: RefCell<HashMap<usize, Rc<String>>>,
     work: Cell<u64>,
@@ -336,15 +362,27 @@ pub fn operations_plugin_with_external_fragments<'a>(
             fragments.push(ext);
         }
     }
-    let scalars: HashMap<String, (String, String)> = scalar_table(schema, cfg, true)?
-        .into_iter()
-        .map(|(n, i, o)| (n, (i, o)))
+    let scalar_rows = scalar_table_parsed(schema, cfg, true)?;
+    let scalars: HashMap<String, (String, String)> = scalar_rows
+        .iter()
+        .map(|r| (r.name.clone(), (r.input.ty.clone(), r.output.ty.clone())))
         .collect();
+    let enum_values = parse_enum_values(schema, cfg)?;
+    let nullable_output = nullable_suffix(cfg.maybe_value.as_deref().unwrap_or("T | null"));
+    let nullable_input = nullable_suffix(
+        cfg.input_maybe_value
+            .as_deref()
+            .unwrap_or("T | null | undefined"),
+    );
     let ctx = Ctx {
         schema,
         cfg,
         fragments,
         scalars,
+        scalar_rows,
+        enum_values,
+        nullable_output,
+        nullable_input,
         cache: RefCell::new(HashMap::new()),
         key_memo: RefCell::new(HashMap::new()),
         work: Cell::new(0),
@@ -352,11 +390,33 @@ pub fn operations_plugin_with_external_fragments<'a>(
 
     let used = ctx.collect_used_schema_types(&definitions);
 
+    let mut used_enum_map: BTreeMap<String, ParsedEnumValue> = BTreeMap::new();
+    for (enum_name, parsed) in &ctx.enum_values {
+        if matches!(used.get(enum_name.as_str()), Some(UsedKind::Enum)) {
+            used_enum_map.insert(enum_name.clone(), parsed.clone());
+        }
+    }
+    let mut prepend: Vec<String> = get_enums_imports(&used_enum_map, cfg.use_type_imports);
+    prepend.extend(ctx.scalar_imports(&used));
+
     let mut schema_types: Vec<String> = Vec::new();
     for t in schema.user_types() {
         match (&t.def, used.get(t.name.as_str())) {
             (TypeDef::Enum(values), Some(UsedKind::Enum)) => {
-                schema_types.push(string_literal_enum(t, values, cfg));
+                if let Some(parsed) = ctx.enum_values.get(&t.name) {
+                    if parsed.source_file.is_some() {
+                        schema_types.push(format!(
+                            "export {{ {} }};\n",
+                            parsed.type_identifier_converted
+                        ));
+                        continue;
+                    }
+                }
+                let mapped = ctx
+                    .enum_values
+                    .get(&t.name)
+                    .and_then(|p| p.mapped_values.as_ref());
+                schema_types.push(string_literal_enum_with_map(t, values, cfg, mapped));
             }
             (TypeDef::InputObject(_), Some(UsedKind::Input)) => {
                 schema_types.push(ctx.input_object(t, &used));
@@ -398,7 +458,7 @@ pub fn operations_plugin_with_external_fragments<'a>(
         parts.push(content);
     }
     Ok(PluginOutput {
-        prepend: Vec::new(),
+        prepend,
         content: parts.join("\n"),
         append: Vec::new(),
     })
@@ -424,6 +484,53 @@ impl<'a> Ctx<'a> {
     // Used schema types
     // -----------------------------------------------------------------------------------------
 
+    fn scalar_imports(&self, used: &HashMap<&'a str, UsedKind>) -> Vec<String> {
+        let mut by_source: OrderedMap<String, OrderedMap<String, bool>> = OrderedMap::new();
+        for row in &self.scalar_rows {
+            let Some(UsedKind::Scalar {
+                variables,
+                input,
+                output,
+            }) = used.get(row.name.as_str())
+            else {
+                continue;
+            };
+            if row.input.is_external && (*input || *variables) {
+                let ids = by_source.entry_or_default(row.input.source.clone());
+                ids.set(row.input.import.clone(), row.input.is_default);
+            }
+            if row.output.is_external && *output {
+                let ids = by_source.entry_or_default(row.output.source.clone());
+                ids.set(row.output.import.clone(), row.output.is_default);
+            }
+        }
+        let mut out = Vec::new();
+        for (source, ids) in by_source.iter() {
+            let mut named: Vec<&str> = Vec::new();
+            for (ident, is_default) in ids.iter() {
+                if *is_default {
+                    out.push(build_type_import(
+                        ident,
+                        source,
+                        self.cfg.use_type_imports,
+                        true,
+                    ));
+                } else {
+                    named.push(ident.as_str());
+                }
+            }
+            if !named.is_empty() {
+                out.push(build_type_import(
+                    &named.join(", "),
+                    source,
+                    self.cfg.use_type_imports,
+                    false,
+                ));
+            }
+        }
+        out
+    }
+
     fn collect_used_schema_types(
         &self,
         definitions: &[&'a Definition],
@@ -437,7 +544,7 @@ impl<'a> Ctx<'a> {
                     if BUILT_IN_SCALARS.contains(&name) {
                         continue;
                     }
-                    self.collect_inner(name, &mut used);
+                    self.collect_inner(name, true, &mut used);
                 }
             }
         }
@@ -471,7 +578,12 @@ impl<'a> Ctx<'a> {
         used
     }
 
-    fn collect_inner(&self, name: &str, used: &mut HashMap<&'a str, UsedKind>) {
+    fn collect_inner(
+        &self,
+        name: &str,
+        from_variables: bool,
+        used: &mut HashMap<&'a str, UsedKind>,
+    ) {
         let Some(t) = self.schema.get(name) else {
             return;
         };
@@ -480,16 +592,34 @@ impl<'a> Ctx<'a> {
             TypeDef::Enum(_) => {
                 used.entry(key).or_insert(UsedKind::Enum);
             }
-            TypeDef::Scalar => {
-                used.entry(key).or_insert(UsedKind::Scalar);
-            }
+            TypeDef::Scalar => match used.get_mut(key) {
+                Some(UsedKind::Scalar {
+                    variables, input, ..
+                }) => {
+                    if from_variables {
+                        *variables = true;
+                    } else {
+                        *input = true;
+                    }
+                }
+                _ => {
+                    used.insert(
+                        key,
+                        UsedKind::Scalar {
+                            variables: from_variables,
+                            input: !from_variables,
+                            output: false,
+                        },
+                    );
+                }
+            },
             TypeDef::InputObject(input) => {
                 if used.contains_key(key) {
                     return;
                 }
                 used.insert(key, UsedKind::Input);
                 for f in &input.fields {
-                    self.collect_inner(f.ty.named(), used);
+                    self.collect_inner(f.ty.named(), false, used);
                 }
             }
             _ => {}
@@ -527,7 +657,20 @@ impl<'a> Ctx<'a> {
                                 used.insert(self.schema_name(t), UsedKind::Enum);
                             }
                             TypeDef::Scalar => {
-                                used.entry(self.schema_name(t)).or_insert(UsedKind::Scalar);
+                                let key = self.schema_name(t);
+                                match used.get_mut(key) {
+                                    Some(UsedKind::Scalar { output, .. }) => *output = true,
+                                    _ => {
+                                        used.insert(
+                                            key,
+                                            UsedKind::Scalar {
+                                                variables: false,
+                                                input: false,
+                                                output: true,
+                                            },
+                                        );
+                                    }
+                                }
                             }
                             _ => {}
                         }
@@ -565,8 +708,9 @@ impl<'a> Ctx<'a> {
         let TypeDef::InputObject(input) = &t.def else {
             return String::new();
         };
+        let dk = self.cfg.declaration_kind_normalized();
         let decl = Decl::new()
-            .export(true)
+            .export(!self.cfg.no_export)
             .name(convert_type_name(self.cfg, &t.name))
             .comment(t.description.as_deref());
         let ro = if self.cfg.immutable_types {
@@ -594,7 +738,12 @@ impl<'a> Ctx<'a> {
                     indent(&format!("{{ {} }}", parts.join(" ")), 1)
                 })
                 .collect();
-            decl.kind("type")
+            let kind = if input.fields.len() == 1 {
+                dk.input
+            } else {
+                "type"
+            };
+            decl.kind(kind)
                 .content(format!("\n{}", fields.join("\n  |")))
                 .string()
         } else {
@@ -604,7 +753,7 @@ impl<'a> Ctx<'a> {
                 .map(|f| self.input_value_line(f, used, false))
                 .collect::<Vec<_>>()
                 .join("\n");
-            decl.kind("type").block(block).string()
+            decl.kind(dk.input).block(block).string()
         }
     }
 
@@ -612,7 +761,7 @@ impl<'a> Ctx<'a> {
         match used.get(name)? {
             UsedKind::Enum => Some(convert_enum_type_name(self.cfg, name)),
             UsedKind::Input => Some(convert_type_name(self.cfg, name)),
-            UsedKind::Scalar => Some(
+            UsedKind::Scalar { .. } => Some(
                 self.scalars
                     .get(name)
                     .map(|(i, _)| i.clone())
@@ -658,13 +807,13 @@ impl<'a> Ctx<'a> {
                     };
                     type_part = ts;
                     if !non_null {
-                        type_part = maybe(type_part, NULLABLE_INPUT);
+                        type_part = maybe(type_part, &self.nullable_input);
                     }
                 }
                 Flat::List(non_null) => {
                     type_part = format!("{list_wrapper}<{type_part}>");
                     if !non_null {
-                        type_part = maybe(type_part, NULLABLE_INPUT);
+                        type_part = maybe(type_part, &self.nullable_input);
                     }
                 }
             }
@@ -716,23 +865,32 @@ impl<'a> Ctx<'a> {
                 op.kind.as_str()
             ))
         })?;
+        let dk = self.cfg.declaration_kind_normalized();
         let suffix = operation_type_suffix(self.cfg, &raw_name, op.kind.pascal());
         let merged = self.transform_selection_set(root, &SelSet::Ast(&op.selection_set))?;
         let result = Decl::new()
-            .export(true)
-            .kind("type")
-            .name(convert_type_name(
+            .export(!self.cfg.no_export)
+            .kind(dk.result)
+            .name(convert_name_with_opts(
                 self.cfg,
-                &format!("{raw_name}{suffix}{}", self.cfg.operation_result_suffix),
+                &raw_name,
+                "",
+                &format!("{suffix}{}", self.cfg.operation_result_suffix),
+                true,
+                true,
             ))
             .content(merged)
             .string();
         let mut vars = Decl::new()
-            .export(true)
+            .export(!self.cfg.no_export)
             .kind("type")
-            .name(convert_type_name(
+            .name(convert_name_with_opts(
                 self.cfg,
-                &format!("{raw_name}{suffix}Variables"),
+                &raw_name,
+                "",
+                &format!("{suffix}Variables"),
+                true,
+                true,
             ))
             .block_transformer(exact_transformer);
         if let Some(block) = self.variables_block(&op.variable_definitions) {
@@ -766,24 +924,25 @@ impl<'a> Ctx<'a> {
             }
         };
         let immutable = self.cfg.immutable_types;
-        fn wrap(base: &str, ty: &Type, immutable: bool) -> String {
+        let input_suffix = self.nullable_input.as_str();
+        fn wrap(base: &str, ty: &Type, immutable: bool, input_suffix: &str) -> String {
             let list_wrapper = if immutable { "ReadonlyArray" } else { "Array" };
             match ty {
                 Type::NonNull(inner) => {
-                    let t = wrap(base, inner, immutable);
-                    match t.strip_suffix(NULLABLE_INPUT) {
+                    let t = wrap(base, inner, immutable, input_suffix);
+                    match t.strip_suffix(input_suffix) {
                         Some(s) => s.to_string(),
                         None => t,
                     }
                 }
                 Type::List(inner) => {
-                    let i = wrap(base, inner, immutable);
-                    maybe(format!("{list_wrapper}<{i}> | {i}"), NULLABLE_INPUT)
+                    let i = wrap(base, inner, immutable, input_suffix);
+                    maybe(format!("{list_wrapper}<{i}> | {i}"), input_suffix)
                 }
-                Type::Named(_) => maybe(base.to_string(), NULLABLE_INPUT),
+                Type::Named(_) => maybe(base.to_string(), input_suffix),
             }
         }
-        let ty = wrap(&base, &v.ty, immutable);
+        let ty = wrap(&base, &v.ty, immutable, input_suffix);
         let ao = self.cfg.avoid_optionals.for_operations();
         let has_default = v.default_value.is_some();
         let non_null = v.ty.is_non_null();
@@ -794,7 +953,7 @@ impl<'a> Ctx<'a> {
 
     fn fragment(&self, f: &'a FragmentDefinition) -> Result<String, CodegenError> {
         let frag_suffix = fragment_type_suffix(self.cfg, &f.name);
-        let merged_name = convert_type_name(self.cfg, &format!("{}{frag_suffix}", f.name));
+        let merged_name = build_fragment_type_name(self.cfg, &f.name, frag_suffix, None);
         let (grouped, _) = self.build_grouped(&f.type_condition, &SelSet::Ast(&f.selection_set))?;
         let mut sub_types: Vec<(String, String)> = Vec::new();
         for (type_name, entries) in grouped.iter() {
@@ -803,7 +962,7 @@ impl<'a> Ctx<'a> {
                 continue;
             }
             let decl_name =
-                convert_type_name(self.cfg, &format!("{}_{}_{frag_suffix}", f.name, type_name));
+                build_fragment_type_name(self.cfg, &f.name, frag_suffix, Some(type_name));
             let content = if possible.len() > 1 {
                 possible
                     .iter()
@@ -1010,12 +1169,9 @@ impl<'a> Ctx<'a> {
             let frag_suffix = fragment_type_suffix(self.cfg, &spread.name);
             for possible in possible_types {
                 let type_name = if single_possible {
-                    convert_type_name(self.cfg, &format!("{}{frag_suffix}", spread.name))
+                    build_fragment_type_name(self.cfg, &spread.name, frag_suffix, None)
                 } else {
-                    convert_type_name(
-                        self.cfg,
-                        &format!("{}_{}_{frag_suffix}", spread.name, possible),
-                    )
+                    build_fragment_type_name(self.cfg, &spread.name, frag_suffix, Some(possible))
                 };
                 let usage = Rc::new(Usage {
                     type_name,
@@ -1549,6 +1705,7 @@ impl<'a> Ctx<'a> {
                 self.leaf_type(fd.ty.named()),
                 &fd.ty,
                 self.cfg.immutable_types,
+                &self.nullable_output,
             );
             parts.push(format!("{name}: {ty}"));
         }
@@ -1577,6 +1734,7 @@ impl<'a> Ctx<'a> {
                 self.leaf_type(fd.ty.named()),
                 &fd.ty,
                 self.cfg.immutable_types,
+                &self.nullable_output,
             );
             parts.push(format!("{name}: {ty}"));
         }
@@ -1604,6 +1762,7 @@ impl<'a> Ctx<'a> {
                 merged.replace('\n', "\n  "),
                 link.ty,
                 self.cfg.immutable_types,
+                &self.nullable_output,
             );
             parts.push(format!("{key}: {ty}"));
         }

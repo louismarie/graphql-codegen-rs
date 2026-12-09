@@ -1,0 +1,15 @@
+query GetProfile($id: ID!) {
+  profile(id: $id) {
+    id
+    bio
+    tags
+    scores
+  }
+}
+
+mutation UpdateProfile($id: ID!, $input: UpdateProfileInput!) {
+  updateProfile(id: $id, input: $input) {
+    id
+    bio
+  }
+}

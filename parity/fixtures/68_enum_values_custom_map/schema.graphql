@@ -1,0 +1,28 @@
+enum OrderState {
+  DRAFT
+  PAID
+  CANCELLED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  URGENT
+}
+
+type Ticket {
+  id: ID!
+  state: OrderState!
+  severity: Severity!
+  priority: Priority!
+}
+
+type Query {
+  tickets(state: OrderState, severity: Severity, priority: Priority): [Ticket!]!
+}

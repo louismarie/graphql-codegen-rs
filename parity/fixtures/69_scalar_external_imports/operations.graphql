@@ -1,0 +1,15 @@
+query GetPayment($id: UUID!) {
+  payment(id: $id) {
+    id
+    amount
+    settledAt
+  }
+}
+
+mutation CreatePayment($input: CreatePaymentInput!) {
+  createPayment(input: $input) {
+    id
+    amount
+    settledAt
+  }
+}
