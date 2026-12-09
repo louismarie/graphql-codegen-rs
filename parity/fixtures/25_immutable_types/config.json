@@ -1,0 +1,7 @@
+{
+  "immutableTypes": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

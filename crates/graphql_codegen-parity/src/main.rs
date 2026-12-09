@@ -2,7 +2,9 @@
 
 use clap::{Parser, Subcommand};
 use graphql_codegen_core::{
-    build_schema, declared_symbols, generate_with, parse_documents, CodegenConfig, Plugin, Source,
+    build_schema, declared_symbols, generate_client_preset, generate_near_operation_files,
+    generate_with, parse_documents, ClientPresetConfig, CodegenConfig, NearOperationFileConfig,
+    Plugin, Source,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -29,16 +31,16 @@ enum Command {
         #[arg(long)]
         live_oracle: bool,
     },
-    /// Benchmark graphql-codegen-rs against upstream @graphql-codegen/cli on 90_stress_200_types.
+    /// Benchmark graphql-codegen-rs against upstream @graphql-codegen/cli on stress fixtures.
     Bench {
-        /// Fixture ID to benchmark (default: 90_stress_200_types).
-        #[arg(long, default_value = "90_stress_200_types")]
-        fixture: String,
+        /// Fixture ID(s) to benchmark (defaults to 90_stress_200_types and 91_stress_1000_types).
+        #[arg(long)]
+        fixture: Vec<String>,
         /// Number of steady-state Rust benchmark iterations.
-        #[arg(long, default_value_t = 25)]
+        #[arg(long, default_value_t = 15)]
         rust_iters: usize,
         /// Number of steady-state upstream oracle iterations.
-        #[arg(long, default_value_t = 5)]
+        #[arg(long, default_value_t = 3)]
         oracle_iters: usize,
     },
 }
@@ -57,6 +59,15 @@ struct ManifestCase {
     category: String,
     description: String,
     fixture: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct FixtureMeta {
+    #[serde(default)]
+    mode: String,
+    #[serde(default)]
+    preset_config: serde_json::Value,
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,10 +92,10 @@ struct TscFileResult {
 struct CaseReport {
     id: String,
     category: String,
+    mode: String,
     description: String,
     passed: bool,
-    types_exact: bool,
-    operations_exact: bool,
+    files_compared: usize,
     live_oracle_exact: Option<bool>,
     tsc_passed: Option<bool>,
     symbols_emitted: usize,
@@ -94,7 +105,7 @@ struct CaseReport {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct BenchReport {
+struct BenchEntry {
     fixture: String,
     types_bytes: usize,
     operations_bytes: usize,
@@ -104,6 +115,11 @@ struct BenchReport {
     oracle_iters: usize,
     upstream_median_ms: Option<f64>,
     speedup: Option<f64>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct BenchSuiteReport {
+    benchmarks: Vec<BenchEntry>,
 }
 
 #[derive(Debug, Serialize)]
@@ -120,11 +136,46 @@ struct ParityReport {
     cases: Vec<CaseReport>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FixtureMode {
+    Standard,
+    ClientPreset,
+    NearOperationFile,
+}
+
+impl FixtureMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            FixtureMode::Standard => "standard",
+            FixtureMode::ClientPreset => "client-preset",
+            FixtureMode::NearOperationFile => "near-operation-file",
+        }
+    }
+}
+
 #[derive(Debug)]
 struct FixtureInputs {
+    mode: FixtureMode,
+    preset_config: serde_json::Value,
     schema: Vec<Source>,
     documents: Vec<Source>,
     config: CodegenConfig,
+    consumer_path: Option<PathBuf>,
+}
+
+fn walk_files_sorted(dir: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            out.extend(walk_files_sorted(&path)?);
+        } else if path.is_file() {
+            out.push(path);
+        }
+    }
+    out.sort();
+    Ok(out)
 }
 
 fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::Error>> {
@@ -133,8 +184,38 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         .map_err(|e| format!("failed to read {}: {e}", schema_path.display()))?;
     let schema = vec![Source::new("schema.graphql", schema_body)];
 
+    let meta_path = dir.join("fixture.json");
+    let meta: FixtureMeta = if meta_path.exists() {
+        serde_json::from_str(&fs::read_to_string(&meta_path)?)?
+    } else {
+        FixtureMeta::default()
+    };
+    let mode = match meta.mode.as_str() {
+        "" | "standard" => FixtureMode::Standard,
+        "client-preset" => FixtureMode::ClientPreset,
+        "near-operation-file" => FixtureMode::NearOperationFile,
+        other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
+    };
+
+    let docs_dir = dir.join("documents");
     let ops_path = dir.join("operations.graphql");
-    let documents = if ops_path.exists() {
+    let documents = if docs_dir.exists() {
+        let files = walk_files_sorted(&docs_dir)?;
+        let mut out = Vec::new();
+        for f in files {
+            let rel = f
+                .strip_prefix(&docs_dir)?
+                .to_string_lossy()
+                .replace('\\', "/");
+            if rel.ends_with(".generated.ts") {
+                continue;
+            }
+            let body = fs::read_to_string(&f)
+                .map_err(|e| format!("failed to read {}: {e}", f.display()))?;
+            out.push(Source::new(rel, body));
+        }
+        out
+    } else if ops_path.exists() {
         let ops_body = fs::read_to_string(&ops_path)
             .map_err(|e| format!("failed to read {}: {e}", ops_path.display()))?;
         vec![Source::new("operations.graphql", ops_body)]
@@ -151,24 +232,130 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         CodegenConfig::default()
     };
 
+    let consumer_path = dir.join("consumer.ts");
+    let consumer_path = if consumer_path.exists() {
+        Some(consumer_path)
+    } else {
+        None
+    };
+
     Ok(FixtureInputs {
+        mode,
+        preset_config: meta.preset_config,
         schema,
         documents,
         config,
+        consumer_path,
     })
 }
 
-fn generate_both(inputs: &FixtureInputs) -> Result<(String, String), Box<dyn std::error::Error>> {
+fn parse_client_preset_cfg(val: &serde_json::Value) -> ClientPresetConfig {
+    let mut out = ClientPresetConfig::default();
+    if let Some(obj) = val.as_object() {
+        if let Some(tag) = obj.get("gqlTagName").and_then(|v| v.as_str()) {
+            out.gql_tag_name = tag.to_string();
+        }
+        if let Some(skip) = obj.get("skipIndexFile").and_then(|v| v.as_bool()) {
+            out.skip_index_file = skip;
+        }
+        if let Some(ext) = obj.get("importExtension").and_then(|v| v.as_str()) {
+            out.import_extension = ext.to_string();
+        }
+        if let Some(fm) = obj.get("fragmentMasking") {
+            match fm {
+                serde_json::Value::Bool(b) => out.fragment_masking = *b,
+                serde_json::Value::Object(m) => {
+                    out.fragment_masking = true;
+                    if let Some(fn_name) = m.get("unmaskFunctionName").and_then(|v| v.as_str()) {
+                        out.unmask_function_name = fn_name.to_string();
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+fn parse_near_op_cfg(val: &serde_json::Value) -> NearOperationFileConfig {
+    let mut out = NearOperationFileConfig {
+        extension: ".generated.ts".to_string(),
+        base_types_path: "types.ts".to_string(),
+        folder: String::new(),
+        import_types_namespace: None,
+    };
+    if let Some(obj) = val.as_object() {
+        if let Some(ext) = obj.get("extension").and_then(|v| v.as_str()) {
+            out.extension = ext.to_string();
+        }
+        if let Some(btp) = obj.get("baseTypesPath").and_then(|v| v.as_str()) {
+            out.base_types_path = btp.to_string();
+        }
+        if let Some(folder) = obj.get("folder").and_then(|v| v.as_str()) {
+            out.folder = folder.to_string();
+        }
+        if let Some(ns) = obj.get("importTypesNamespace").and_then(|v| v.as_str()) {
+            out.import_types_namespace = Some(ns.to_string());
+        }
+    }
+    out
+}
+
+/// Runs the Rust codegen engine for a fixture and returns a deterministic map of
+/// `relative_output_path -> generated_ts`.
+fn generate_fixture(
+    inputs: &FixtureInputs,
+) -> Result<BTreeMap<String, String>, Box<dyn std::error::Error>> {
     let schema = build_schema(&inputs.schema)?;
-    let documents = parse_documents(&inputs.documents)?;
-    let types_ts = generate_with(&schema, &documents, &[Plugin::Typescript], &inputs.config)?;
-    let ops_ts = generate_with(
-        &schema,
-        &documents,
-        &[Plugin::TypescriptOperations],
-        &inputs.config,
-    )?;
-    Ok((types_ts, ops_ts))
+    match inputs.mode {
+        FixtureMode::Standard => {
+            let documents = parse_documents(&inputs.documents)?;
+            let types_ts =
+                generate_with(&schema, &documents, &[Plugin::Typescript], &inputs.config)?;
+            let ops_ts = generate_with(
+                &schema,
+                &documents,
+                &[Plugin::TypescriptOperations],
+                &inputs.config,
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("types.ts".to_string(), types_ts);
+            out.insert("operations.ts".to_string(), ops_ts);
+            Ok(out)
+        }
+        FixtureMode::ClientPreset => {
+            let preset_cfg = parse_client_preset_cfg(&inputs.preset_config);
+            let res =
+                generate_client_preset(&schema, &inputs.documents, &inputs.config, &preset_cfg)?;
+            Ok(res.files)
+        }
+        FixtureMode::NearOperationFile => {
+            let preset_cfg = parse_near_op_cfg(&inputs.preset_config);
+            let types_ts = generate_with(&schema, &[], &[Plugin::Typescript], &inputs.config)?;
+            let near = generate_near_operation_files(
+                &schema,
+                &inputs.documents,
+                "",
+                &inputs.config,
+                &preset_cfg,
+            )?;
+            let mut out = near.files;
+            out.insert(preset_cfg.base_types_path, types_ts);
+            Ok(out)
+        }
+    }
+}
+
+fn read_expected_map(dir: &Path) -> Result<BTreeMap<String, String>, Box<dyn std::error::Error>> {
+    let mut out = BTreeMap::new();
+    for path in walk_files_sorted(dir)? {
+        let rel = path.strip_prefix(dir)?.to_string_lossy().replace('\\', "/");
+        if rel == "oracle.json" {
+            continue;
+        }
+        out.insert(rel, fs::read_to_string(&path)?);
+    }
+    Ok(out)
 }
 
 fn normalize_newlines(s: &str) -> String {
@@ -201,6 +388,35 @@ fn first_diff_summary(label: &str, expected: &str, actual: &str) -> Option<Strin
         exp.len(),
         act.len()
     ))
+}
+
+fn compare_output_maps(
+    prefix: &str,
+    expected: &BTreeMap<String, String>,
+    actual: &BTreeMap<String, String>,
+    diffs: &mut Vec<String>,
+) -> bool {
+    let mut ok = true;
+    let exp_keys: BTreeSet<&String> = expected.keys().collect();
+    let act_keys: BTreeSet<&String> = actual.keys().collect();
+    if exp_keys != act_keys {
+        diffs.push(format!(
+            "{prefix} file set mismatch: expected {:?}, got {:?}",
+            exp_keys, act_keys
+        ));
+        ok = false;
+    }
+    for (k, exp_content) in expected {
+        if let Some(act_content) = actual.get(k) {
+            if let Some(msg) =
+                first_diff_summary(&format!("{prefix}/{k}"), exp_content, act_content)
+            {
+                diffs.push(msg);
+                ok = false;
+            }
+        }
+    }
+    ok
 }
 
 fn verify_manifest_completeness(manifest: &Manifest) -> Result<(), Box<dyn std::error::Error>> {
@@ -259,6 +475,9 @@ fn run_node_oracle_live(
 fn run_node_oracle_tsc(
     files: &[PathBuf],
 ) -> Result<BTreeMap<String, TscFileResult>, Box<dyn std::error::Error>> {
+    if files.is_empty() {
+        return Ok(BTreeMap::new());
+    }
     let mut cmd = ProcessCommand::new("node");
     cmd.arg("oracle/run-oracle.mjs").arg("tsc");
     for f in files {
@@ -279,11 +498,37 @@ fn run_node_oracle_tsc(
     Ok(parsed)
 }
 
+fn run_node_oracle_tsc_dirs(
+    dirs: &[PathBuf],
+) -> Result<BTreeMap<String, TscFileResult>, Box<dyn std::error::Error>> {
+    if dirs.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let mut cmd = ProcessCommand::new("node");
+    cmd.arg("oracle/run-oracle.mjs").arg("tsc-dir");
+    for d in dirs {
+        cmd.arg(d);
+    }
+    let output = cmd
+        .output()
+        .map_err(|e| format!("failed to execute `node oracle/run-oracle.mjs tsc-dir`: {e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "oracle tsc-dir runner failed with status {}: {stderr}",
+            output.status
+        )
+        .into());
+    }
+    let parsed: BTreeMap<String, TscFileResult> = serde_json::from_slice(&output.stdout)?;
+    Ok(parsed)
+}
+
 fn load_recorded_upstream_versions(manifest: &Manifest) -> BTreeMap<String, String> {
     let mut versions = BTreeMap::new();
-    if let Some(first) = manifest.cases.first() {
+    for c in &manifest.cases {
         let oracle_json = PathBuf::from("parity")
-            .join(&first.fixture)
+            .join(&c.fixture)
             .join("expected/oracle.json");
         if let Ok(text) = fs::read_to_string(oracle_json) {
             if let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) {
@@ -298,6 +543,24 @@ fn load_recorded_upstream_versions(manifest: &Manifest) -> BTreeMap<String, Stri
         }
     }
     versions
+}
+
+fn write_output_map(
+    base_dir: &Path,
+    outputs: &BTreeMap<String, String>,
+) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
+    fs::create_dir_all(base_dir)?;
+    let canon = fs::canonicalize(base_dir)?;
+    let mut paths = Vec::with_capacity(outputs.len());
+    for (rel, content) in outputs {
+        let dest = canon.join(rel);
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&dest, content)?;
+        paths.push(dest);
+    }
+    Ok(paths)
 }
 
 fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error::Error>> {
@@ -337,8 +600,10 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
         }
     }
 
-    let mut rust_files_for_tsc: Vec<PathBuf> = Vec::new();
-    let mut per_case_outputs: Vec<(String, PathBuf, PathBuf)> = Vec::new();
+    let mut single_files_for_tsc: Vec<PathBuf> = Vec::new();
+    let mut project_dirs_for_tsc: Vec<PathBuf> = Vec::new();
+    let mut case_single_files: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
+    let mut case_project_dir: BTreeMap<String, (PathBuf, usize)> = BTreeMap::new();
     let mut results = Vec::with_capacity(manifest.cases.len());
 
     for c in &manifest.cases {
@@ -346,7 +611,7 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
         let inputs = load_fixture_inputs(&dir)?;
 
         let t0 = Instant::now();
-        let gen_result = generate_both(&inputs);
+        let gen_result = generate_fixture(&inputs);
         let elapsed_us = t0.elapsed().as_micros();
 
         match gen_result {
@@ -354,10 +619,10 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                 results.push(CaseReport {
                     id: c.id.clone(),
                     category: c.category.clone(),
+                    mode: inputs.mode.as_str().to_string(),
                     description: c.description.clone(),
                     passed: false,
-                    types_exact: false,
-                    operations_exact: false,
+                    files_compared: 0,
                     live_oracle_exact: if live_oracle { Some(false) } else { None },
                     tsc_passed: if live_oracle { Some(false) } else { None },
                     symbols_emitted: 0,
@@ -366,73 +631,45 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                     detail: format!("codegen error: {err}"),
                 });
             }
-            Ok((types_ts, ops_ts)) => {
-                let expected_types = fs::read_to_string(dir.join("expected/types.ts"))?;
-                let expected_ops = fs::read_to_string(dir.join("expected/operations.ts"))?;
-
+            Ok(outputs) => {
+                let expected = read_expected_map(&dir.join("expected"))?;
                 let mut diffs = Vec::new();
-                let types_exact =
-                    match first_diff_summary("expected/types.ts", &expected_types, &types_ts) {
-                        None => true,
-                        Some(msg) => {
-                            diffs.push(msg);
-                            false
-                        }
-                    };
-                let operations_exact =
-                    match first_diff_summary("expected/operations.ts", &expected_ops, &ops_ts) {
-                        None => true,
-                        Some(msg) => {
-                            diffs.push(msg);
-                            false
-                        }
-                    };
+                let recorded_ok = compare_output_maps("expected", &expected, &outputs, &mut diffs);
 
                 let live_exact = if live_oracle {
-                    let live_types = fs::read_to_string(live_out_dir.join(&c.id).join("types.ts"))?;
-                    let live_ops =
-                        fs::read_to_string(live_out_dir.join(&c.id).join("operations.ts"))?;
-                    let mut ok = true;
-                    if let Some(msg) =
-                        first_diff_summary("live-oracle/types.ts", &live_types, &types_ts)
-                    {
-                        diffs.push(msg);
-                        ok = false;
-                    }
-                    if let Some(msg) =
-                        first_diff_summary("live-oracle/operations.ts", &live_ops, &ops_ts)
-                    {
-                        diffs.push(msg);
-                        ok = false;
-                    }
+                    let live_map = read_expected_map(&live_out_dir.join(&c.id))?;
+                    let ok = compare_output_maps("live-oracle", &live_map, &outputs, &mut diffs);
 
                     let case_rust_dir = rust_out_dir.join(&c.id);
-                    fs::create_dir_all(&case_rust_dir)?;
-                    let rust_types_path = fs::canonicalize(&rust_out_dir)?
-                        .join(&c.id)
-                        .join("types.ts");
-                    let rust_ops_path = fs::canonicalize(&rust_out_dir)?
-                        .join(&c.id)
-                        .join("operations.ts");
-                    fs::write(&rust_types_path, &types_ts)?;
-                    fs::write(&rust_ops_path, &ops_ts)?;
-                    rust_files_for_tsc.push(rust_types_path.clone());
-                    rust_files_for_tsc.push(rust_ops_path.clone());
-                    per_case_outputs.push((c.id.clone(), rust_types_path, rust_ops_path));
-
+                    let written = write_output_map(&case_rust_dir, &outputs)?;
+                    if inputs.mode == FixtureMode::Standard {
+                        for p in &written {
+                            single_files_for_tsc.push(p.clone());
+                        }
+                        case_single_files.insert(c.id.clone(), written);
+                    } else {
+                        let mut file_count = written.len();
+                        let canon_dir = fs::canonicalize(&case_rust_dir)?;
+                        if let Some(consumer) = &inputs.consumer_path {
+                            fs::copy(consumer, canon_dir.join("consumer.ts"))?;
+                            file_count += 1;
+                        }
+                        project_dirs_for_tsc.push(canon_dir.clone());
+                        case_project_dir.insert(c.id.clone(), (canon_dir, file_count));
+                    }
                     Some(ok)
                 } else {
                     None
                 };
 
-                let symbols_count =
-                    declared_symbols(&types_ts).len() + declared_symbols(&ops_ts).len();
-                let passed = types_exact && operations_exact && live_exact.unwrap_or(true);
+                let symbols_count: usize =
+                    outputs.values().map(|ts| declared_symbols(ts).len()).sum();
+                let total_bytes: usize = outputs.values().map(String::len).sum();
+                let passed = recorded_ok && live_exact.unwrap_or(true);
                 let detail = if diffs.is_empty() {
                     format!(
-                        "exact byte-for-byte match ({symbols_count} symbols, {} + {} bytes)",
-                        types_ts.len(),
-                        ops_ts.len()
+                        "exact byte-for-byte match ({} files, {symbols_count} symbols, {total_bytes} bytes)",
+                        outputs.len()
                     )
                 } else {
                     diffs.join("; ")
@@ -441,10 +678,10 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
                 results.push(CaseReport {
                     id: c.id.clone(),
                     category: c.category.clone(),
+                    mode: inputs.mode.as_str().to_string(),
                     description: c.description.clone(),
                     passed,
-                    types_exact,
-                    operations_exact,
+                    files_compared: outputs.len(),
                     live_oracle_exact: live_exact,
                     tsc_passed: None,
                     symbols_emitted: symbols_count,
@@ -459,58 +696,83 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
     let mut tsc_passed_files: Option<usize> = None;
     let mut tsc_total_files: Option<usize> = None;
 
-    if live_oracle && !rust_files_for_tsc.is_empty() {
+    if live_oracle && (!single_files_for_tsc.is_empty() || !project_dirs_for_tsc.is_empty()) {
+        let project_file_count: usize = case_project_dir.values().map(|(_, n)| *n).sum();
+        let total_files = single_files_for_tsc.len() + project_file_count;
         println!(
-            "Running `tsc --noEmit --strict` on {} Rust-generated TypeScript files...",
-            rust_files_for_tsc.len()
+            "Running `tsc --noEmit --strict` on {} Rust-generated files ({} standalone + {} preset projects)...",
+            total_files,
+            single_files_for_tsc.len(),
+            project_dirs_for_tsc.len()
         );
-        let tsc_map = run_node_oracle_tsc(&rust_files_for_tsc)?;
+        let tsc_single = run_node_oracle_tsc(&single_files_for_tsc)?;
+        let tsc_dirs = run_node_oracle_tsc_dirs(&project_dirs_for_tsc)?;
+
         let mut passed_count = 0usize;
-        let total_count = rust_files_for_tsc.len();
-        for res in tsc_map.values() {
+        for res in tsc_single.values() {
             if res.pass {
                 passed_count += 1;
             }
         }
-        tsc_passed_files = Some(passed_count);
-        tsc_total_files = Some(total_count);
-
-        let mut case_paths: BTreeMap<String, (PathBuf, PathBuf)> = BTreeMap::new();
-        for (id, t_path, o_path) in per_case_outputs {
-            case_paths.insert(id, (t_path, o_path));
+        for (dir_path, file_count) in case_project_dir.values() {
+            let key = dir_path.to_string_lossy().to_string();
+            if tsc_dirs.get(&key).is_some_and(|r| r.pass) {
+                passed_count += *file_count;
+            }
         }
+        tsc_passed_files = Some(passed_count);
+        tsc_total_files = Some(total_files);
 
         for r in &mut results {
-            if let Some((t_path, o_path)) = case_paths.get(&r.id) {
-                let t_key = t_path.to_string_lossy().to_string();
-                let o_key = o_path.to_string_lossy().to_string();
-                let t_res = tsc_map.get(&t_key);
-                let o_res = tsc_map.get(&o_key);
-                let t_ok = t_res.is_some_and(|x| x.pass);
-                let o_ok = o_res.is_some_and(|x| x.pass);
-                let both_ok = t_ok && o_ok;
-                r.tsc_passed = Some(both_ok);
-                if !both_ok {
+            if let Some(paths) = case_single_files.get(&r.id) {
+                let mut all_ok = true;
+                let mut errs = Vec::new();
+                for p in paths {
+                    let key = p.to_string_lossy().to_string();
+                    match tsc_single.get(&key) {
+                        Some(res) if res.pass => {}
+                        Some(res) => {
+                            all_ok = false;
+                            let name = p
+                                .file_name()
+                                .map(|n| n.to_string_lossy().to_string())
+                                .unwrap_or_default();
+                            errs.push(format!("{name} tsc: {}", res.errors.join(" | ")));
+                        }
+                        None => {
+                            all_ok = false;
+                            errs.push(format!("{key}: missing tsc result"));
+                        }
+                    }
+                }
+                r.tsc_passed = Some(all_ok);
+                if !all_ok {
                     r.passed = false;
-                    let mut errs = Vec::new();
-                    if let Some(tr) = t_res {
-                        if !tr.pass {
-                            errs.push(format!("types.ts tsc: {}", tr.errors.join(" | ")));
-                        }
-                    }
-                    if let Some(or) = o_res {
-                        if !or.pass {
-                            errs.push(format!("operations.ts tsc: {}", or.errors.join(" | ")));
-                        }
-                    }
-                    if r.detail.starts_with("exact") {
-                        r.detail = errs.join("; ");
+                    r.detail = if r.detail.starts_with("exact") {
+                        errs.join("; ")
                     } else {
-                        r.detail.push_str("; ");
-                        r.detail.push_str(&errs.join("; "));
-                    }
+                        format!("{}; {}", r.detail, errs.join("; "))
+                    };
                 } else if r.passed {
                     r.detail.push_str(" + tsc --noEmit --strict OK");
+                }
+            } else if let Some((dir_path, _)) = case_project_dir.get(&r.id) {
+                let key = dir_path.to_string_lossy().to_string();
+                let res = tsc_dirs.get(&key);
+                let ok = res.is_some_and(|x| x.pass);
+                r.tsc_passed = Some(ok);
+                if !ok {
+                    r.passed = false;
+                    let msg = res
+                        .map(|x| x.errors.join(" | "))
+                        .unwrap_or_else(|| "missing tsc-dir result".to_string());
+                    r.detail = if r.detail.starts_with("exact") {
+                        format!("tsc project: {msg}")
+                    } else {
+                        format!("{}; tsc project: {msg}", r.detail)
+                    };
+                } else if r.passed {
+                    r.detail.push_str(" + tsc --noEmit --strict project OK");
                 }
             }
         }
@@ -592,19 +854,21 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match on both `types.ts` (`typescript` plugin) and `operations.ts` (`typescript-operations` plugin)\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, and `near-operation-file`\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 
     if let (Some(tp), Some(tt)) = (report.tsc_passed, report.tsc_total) {
         md.push_str(&format!(
-            "**TypeScript Strict Verification (`tsc --noEmit --strict`):** `{tp}/{tt}` generated files passed\n\n"
+            "**TypeScript Strict Verification (`tsc --noEmit --strict`):** `{tp}/{tt}` generated & consumer files passed\n\n"
         ));
     }
 
     if report.live_oracle {
-        md.push_str("| Case | Category | Status | Rust (us) | Upstream (ms) | `tsc` | Detail |\n");
-        md.push_str("|---|---|---|---:|---:|---|---|\n");
+        md.push_str(
+            "| Case | Category | Mode | Status | Rust (us) | Upstream (ms) | `tsc` | Detail |\n",
+        );
+        md.push_str("|---|---|---|---|---:|---:|---|---|\n");
         for c in &report.cases {
             let icon = if c.passed { "PASS" } else { "FAIL" };
             let up = c
@@ -617,22 +881,24 @@ fn render_parity_md(report: &ParityReport) -> String {
                 None => "-",
             };
             md.push_str(&format!(
-                "| `{}` | {} | {icon} | {} | {up} | {tsc} | {} |\n",
+                "| `{}` | {} | {} | {icon} | {} | {up} | {tsc} | {} |\n",
                 c.id,
                 c.category,
+                c.mode,
                 c.elapsed_us,
                 c.detail.replace('|', "\\|")
             ));
         }
     } else {
-        md.push_str("| Case | Category | Status | Rust (us) | Detail |\n");
-        md.push_str("|---|---|---|---:|---|\n");
+        md.push_str("| Case | Category | Mode | Status | Rust (us) | Detail |\n");
+        md.push_str("|---|---|---|---|---:|---|\n");
         for c in &report.cases {
             let icon = if c.passed { "PASS" } else { "FAIL" };
             md.push_str(&format!(
-                "| `{}` | {} | {icon} | {} | {} |\n",
+                "| `{}` | {} | {} | {icon} | {} | {} |\n",
                 c.id,
                 c.category,
+                c.mode,
                 c.elapsed_us,
                 c.detail.replace('|', "\\|")
             ));
@@ -640,30 +906,37 @@ fn render_parity_md(report: &ParityReport) -> String {
     }
 
     if let Ok(text) = fs::read_to_string("parity/bench-report.json") {
-        if let Ok(bench) = serde_json::from_str::<BenchReport>(&text) {
-            md.push_str("\n## Benchmark (`");
-            md.push_str(&bench.fixture);
-            md.push_str("`)\n\n");
-            md.push_str(&format!(
-                "Generated output size: `{} bytes` (`types.ts`) + `{} bytes` (`operations.ts`).\n\n",
-                bench.types_bytes, bench.operations_bytes
-            ));
-            md.push_str("| Engine | Mode | Median (ms) | Speedup |\n");
-            md.push_str("|---|---|---:|---:|\n");
-            if let Some(up_ms) = bench.upstream_median_ms {
+        let entries: Vec<BenchEntry> =
+            if let Ok(suite) = serde_json::from_str::<BenchSuiteReport>(&text) {
+                suite.benchmarks
+            } else if let Ok(single) = serde_json::from_str::<BenchEntry>(&text) {
+                vec![single]
+            } else {
+                Vec::new()
+            };
+        if !entries.is_empty() {
+            md.push_str("\n## Benchmarks (In-Process Steady-State)\n\n");
+            md.push_str(
+                "| Fixture | Generated Output | `@graphql-codegen/cli` (ms) | `graphql-codegen-rs` (ms) | Speedup |\n",
+            );
+            md.push_str("|---|---|---:|---:|---:|\n");
+            for b in &entries {
+                let up = b
+                    .upstream_median_ms
+                    .map(|m| format!("{m:.2}"))
+                    .unwrap_or_else(|| "-".to_string());
+                let sp = b
+                    .speedup
+                    .map(|s| format!("**{s:.1}x**"))
+                    .unwrap_or_else(|| "-".to_string());
                 md.push_str(&format!(
-                    "| `@graphql-codegen/cli` (Node.js) | in-process steady-state ({} runs) | {:.2} | 1.0x |\n",
-                    bench.oracle_iters, up_ms
+                    "| `{}` | {} KB `types.ts` + {} KB `operations.ts` | {up} | {:.2} | {sp} |\n",
+                    b.fixture,
+                    b.types_bytes / 1024,
+                    b.operations_bytes / 1024,
+                    b.rust_median_ms,
                 ));
             }
-            let sp = bench
-                .speedup
-                .map(|s| format!("**{s:.1}x**"))
-                .unwrap_or_else(|| "-".to_string());
-            md.push_str(&format!(
-                "| `graphql-codegen-rs` (Rust release) | in-process steady-state ({} runs) | {:.2} | {sp} |\n",
-                bench.rust_iters, bench.rust_median_ms
-            ));
         }
     }
 
@@ -683,11 +956,11 @@ fn median_f64(values: &mut [f64]) -> f64 {
     }
 }
 
-fn run_bench(
+fn run_bench_one(
     fixture_id: &str,
     rust_iters: usize,
     oracle_iters: usize,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<BenchEntry, Box<dyn std::error::Error>> {
     let fixture_dir = PathBuf::from("parity/fixtures").join(fixture_id);
     if !fixture_dir.exists() {
         return Err(format!("benchmark fixture not found: {}", fixture_dir.display()).into());
@@ -695,21 +968,21 @@ fn run_bench(
     let inputs = load_fixture_inputs(&fixture_dir)?;
 
     // Warm-up
-    let (types_ts, ops_ts) = generate_both(&inputs)?;
+    let out = generate_fixture(&inputs)?;
+    let types_bytes = out.get("types.ts").map(String::len).unwrap_or(0);
+    let operations_bytes = out.get("operations.ts").map(String::len).unwrap_or(0);
 
     let mut rust_runs_ms = Vec::with_capacity(rust_iters);
     for _ in 0..rust_iters {
         let t0 = Instant::now();
-        let _ = generate_both(&inputs)?;
+        let _ = generate_fixture(&inputs)?;
         rust_runs_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
     }
     let rust_median_ms = median_f64(&mut rust_runs_ms);
     let rust_min_ms = rust_runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
 
     println!(
-        "Fixture `{fixture_id}` ({} bytes types.ts + {} bytes operations.ts):",
-        types_ts.len(),
-        ops_ts.len()
+        "Fixture `{fixture_id}` ({types_bytes} bytes types.ts + {operations_bytes} bytes operations.ts):"
     );
     println!(
         "  graphql-codegen-rs (Rust, median of {rust_iters} runs): {rust_median_ms:.3} ms (min {rust_min_ms:.3} ms)"
@@ -743,20 +1016,43 @@ fn run_bench(
         );
     }
 
-    let bench_report = BenchReport {
+    Ok(BenchEntry {
         fixture: fixture_id.to_string(),
-        types_bytes: types_ts.len(),
-        operations_bytes: ops_ts.len(),
+        types_bytes,
+        operations_bytes,
         rust_iters,
         rust_median_ms,
         rust_min_ms,
         oracle_iters,
         upstream_median_ms,
         speedup,
+    })
+}
+
+fn run_bench(
+    fixtures: &[String],
+    rust_iters: usize,
+    oracle_iters: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let targets: Vec<String> = if fixtures.is_empty() {
+        let mut defaults = vec!["90_stress_200_types".to_string()];
+        if Path::new("parity/fixtures/91_stress_1000_types/schema.graphql").exists() {
+            defaults.push("91_stress_1000_types".to_string());
+        }
+        defaults
+    } else {
+        fixtures.to_vec()
     };
+
+    let mut benchmarks = Vec::with_capacity(targets.len());
+    for id in &targets {
+        benchmarks.push(run_bench_one(id, rust_iters, oracle_iters)?);
+    }
+
+    let suite = BenchSuiteReport { benchmarks };
     fs::write(
         "parity/bench-report.json",
-        format!("{}\n", serde_json::to_string_pretty(&bench_report)?),
+        format!("{}\n", serde_json::to_string_pretty(&suite)?),
     )?;
 
     Ok(())

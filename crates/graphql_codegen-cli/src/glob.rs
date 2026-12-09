@@ -5,10 +5,19 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 /// Resolves a list of file paths or glob patterns relative to `base_dir`, returning sorted,
-/// deduplicated file paths.
+/// deduplicated file paths. Patterns prefixed with `!` exclude matching files.
 pub fn expand_patterns(base_dir: &Path, patterns: &[String]) -> Result<Vec<PathBuf>, String> {
     let mut results = BTreeSet::new();
+    let mut excludes = BTreeSet::new();
     for pat in patterns {
+        if let Some(neg) = pat.strip_prefix('!') {
+            if let Ok(matched) = expand_one(base_dir, neg) {
+                for p in matched {
+                    excludes.insert(p);
+                }
+            }
+            continue;
+        }
         let matched = expand_one(base_dir, pat)?;
         if matched.is_empty() {
             return Err(format!("no files matched pattern \"{pat}\""));
@@ -17,7 +26,7 @@ pub fn expand_patterns(base_dir: &Path, patterns: &[String]) -> Result<Vec<PathB
             results.insert(p);
         }
     }
-    Ok(results.into_iter().collect())
+    Ok(results.difference(&excludes).cloned().collect())
 }
 
 fn has_glob_meta(s: &str) -> bool {

@@ -1,0 +1,18 @@
+fragment TaskCore on Task {
+  id
+  title
+  notes
+  status
+  tags
+}
+
+query FetchTasks($id: ID!, $filter: TaskFilter, $limit: Int = 20, $offset: Int, $requiredFlag: Boolean! = true) {
+  task(id: $id, filter: $filter) {
+    ...TaskCore
+    comments(limit: $limit, cursor: null, requiredFlag: $requiredFlag)
+  }
+  tasks(filter: $filter, limit: $limit, offset: $offset) {
+    ...TaskCore
+    createdAt
+  }
+}

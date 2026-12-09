@@ -1,0 +1,12 @@
+scalar DateTime
+enum Role { ADMIN MEMBER VIEWER }
+type User {
+  id: ID!
+  name: String
+  role: Role!
+  createdAt: DateTime!
+}
+type Query {
+  user(id: ID!): User
+  users(role: Role): [User!]!
+}

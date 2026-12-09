@@ -1,0 +1,8 @@
+{
+  "skipTypename": true,
+  "nonOptionalTypename": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

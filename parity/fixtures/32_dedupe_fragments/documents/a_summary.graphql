@@ -1,0 +1,11 @@
+fragment TaskCore on Task {
+  id
+  title
+  status
+}
+
+query GetTaskOne($id: ID!) {
+  task(id: $id) {
+    ...TaskCore
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "enumsAsConst": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

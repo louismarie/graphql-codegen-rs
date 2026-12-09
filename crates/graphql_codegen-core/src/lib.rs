@@ -11,17 +11,31 @@
 //! recursion is depth-bounded and selection-set resolution is work-bounded.
 
 pub mod ast;
+pub mod client_preset;
 pub mod config;
 pub mod emit;
+pub mod extract;
 pub mod lexer;
 pub mod naming;
+pub mod near_operation_file;
 pub mod operations;
 pub mod parser;
 pub mod schema;
 pub mod typescript;
 pub mod validate;
 
-pub use config::{CodegenConfig, ScalarMapping};
+pub use client_preset::{generate_client_preset, ClientPresetConfig, ClientPresetOutput};
+pub use config::{
+    AvoidOptionals, AvoidOptionalsObject, CodegenConfig, DocumentMode, InlineFragmentTypes,
+    ScalarMapping,
+};
+pub use extract::{
+    extract_documents, extract_from_js_ts, extract_from_vue, is_extractable_code_file, is_vue_file,
+    ExtractedDocument, ExtractionResult, ExtractionWarning,
+};
+pub use near_operation_file::{
+    generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
+};
 pub use schema::Schema;
 
 use serde::{Deserialize, Serialize};
@@ -153,18 +167,41 @@ pub fn build_schema(sources: &[Source]) -> Result<Schema, CodegenError> {
 }
 
 /// Parses executable documents. Sources are processed sorted by name (upstream sorts loaded
-/// document files by location); blank files are ignored.
+/// document files by location); blank files are ignored. Code files (`.ts`, `.tsx`, `.js`,
+/// `.jsx`, `.vue`) are automatically scanned for embedded GraphQL template literals.
 pub fn parse_documents(sources: &[Source]) -> Result<Vec<ast::Document>, CodegenError> {
+    let (docs, _warnings) = parse_documents_with_warnings(sources)?;
+    Ok(docs)
+}
+
+/// Same as [`parse_documents`], also returning any non-fatal extraction warnings (such as
+/// skipped dynamic `${...}` template interpolations in `.ts`/`.tsx`/`.vue` files).
+pub fn parse_documents_with_warnings(
+    sources: &[Source],
+) -> Result<(Vec<ast::Document>, Vec<ExtractionWarning>), CodegenError> {
     let mut sorted: Vec<&Source> = sources.iter().collect();
     sorted.sort_by(|a, b| a.name.cmp(&b.name));
     let mut docs = Vec::with_capacity(sorted.len());
+    let mut warnings = Vec::new();
     for s in sorted {
+        if extract::is_extractable_code_file(&s.name) {
+            let mut extracted = extract::extract_documents(&s.name, &s.body);
+            warnings.append(&mut extracted.warnings);
+            for item in extracted.documents {
+                if is_blank(&item.body) {
+                    continue;
+                }
+                let loc = format!("{}:{}", item.source_name, item.line);
+                docs.push(parser::parse_document(&item.body).map_err(|e| in_source(&loc, e))?);
+            }
+            continue;
+        }
         if is_blank(&s.body) {
             continue;
         }
         docs.push(parser::parse_document(&s.body).map_err(|e| in_source(&s.name, e))?);
     }
-    Ok(docs)
+    Ok((docs, warnings))
 }
 
 /// `@graphql-codegen/core` output assembly: unique `prepend` values (comments first, then
@@ -217,7 +254,7 @@ pub fn generate_with(
     let mut outputs = Vec::with_capacity(plugins.len());
     for plugin in plugins {
         outputs.push(match plugin {
-            Plugin::Typescript => typescript::typescript_plugin(schema, config),
+            Plugin::Typescript => typescript::typescript_plugin(schema, config)?,
             Plugin::TypescriptOperations => {
                 operations::operations_plugin(schema, documents, config)?
             }

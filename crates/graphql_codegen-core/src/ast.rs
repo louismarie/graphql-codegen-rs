@@ -361,3 +361,117 @@ pub fn print_directive(directive: &Directive) -> String {
     }
     out
 }
+
+fn print_directives(directives: &[Directive], out: &mut String) {
+    for d in directives {
+        out.push(' ');
+        out.push_str(&print_directive(d));
+    }
+}
+
+fn print_arguments(args: &[Argument], out: &mut String) {
+    if args.is_empty() {
+        return;
+    }
+    out.push('(');
+    for (i, a) in args.iter().enumerate() {
+        if i > 0 {
+            out.push_str(", ");
+        }
+        out.push_str(&a.name);
+        out.push_str(": ");
+        print_value(&a.value, out);
+    }
+    out.push(')');
+}
+
+fn print_selection_set_indented(set: &SelectionSet, indent_level: usize, out: &mut String) {
+    out.push_str("{\n");
+    let pad = "  ".repeat(indent_level + 1);
+    for sel in &set.selections {
+        out.push_str(&pad);
+        match sel {
+            Selection::Field(f) => {
+                if let Some(alias) = &f.alias {
+                    out.push_str(alias);
+                    out.push_str(": ");
+                }
+                out.push_str(&f.name);
+                print_arguments(&f.arguments, out);
+                print_directives(&f.directives, out);
+                if let Some(sub) = &f.selection_set {
+                    out.push(' ');
+                    print_selection_set_indented(sub, indent_level + 1, out);
+                }
+            }
+            Selection::FragmentSpread(s) => {
+                out.push_str("...");
+                out.push_str(&s.name);
+                print_directives(&s.directives, out);
+            }
+            Selection::InlineFragment(i) => {
+                out.push_str("...");
+                if let Some(tc) = &i.type_condition {
+                    out.push_str(" on ");
+                    out.push_str(tc);
+                }
+                print_directives(&i.directives, out);
+                out.push(' ');
+                print_selection_set_indented(&i.selection_set, indent_level + 1, out);
+            }
+        }
+        out.push('\n');
+    }
+    out.push_str(&"  ".repeat(indent_level));
+    out.push('}');
+}
+
+/// Prints an executable operation definition the way `graphql-js` `print()` does.
+pub fn print_operation(op: &OperationDefinition) -> String {
+    let mut out = String::new();
+    let shorthand = op.kind == OperationKind::Query
+        && op.name.is_none()
+        && op.variable_definitions.is_empty()
+        && op.directives.is_empty();
+    if !shorthand {
+        out.push_str(op.kind.as_str());
+        if let Some(name) = &op.name {
+            out.push(' ');
+            out.push_str(name);
+        }
+        if !op.variable_definitions.is_empty() {
+            out.push('(');
+            for (i, v) in op.variable_definitions.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                out.push('$');
+                out.push_str(&v.name);
+                out.push_str(": ");
+                out.push_str(&v.ty.to_string());
+                if let Some(def) = &v.default_value {
+                    out.push_str(" = ");
+                    print_value(def, &mut out);
+                }
+                print_directives(&v.directives, &mut out);
+            }
+            out.push(')');
+        }
+        print_directives(&op.directives, &mut out);
+        out.push(' ');
+    }
+    print_selection_set_indented(&op.selection_set, 0, &mut out);
+    out
+}
+
+/// Prints a fragment definition the way `graphql-js` `print()` does.
+pub fn print_fragment(frag: &FragmentDefinition) -> String {
+    let mut out = String::from("fragment ");
+    out.push_str(&frag.name);
+    out.push_str(" on ");
+    out.push_str(&frag.type_condition);
+    print_directives(&frag.directives, &mut out);
+    out.push(' ');
+    print_selection_set_indented(&frag.selection_set, 0, &mut out);
+    out
+}

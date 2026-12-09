@@ -1,0 +1,7 @@
+{
+  "constEnums": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

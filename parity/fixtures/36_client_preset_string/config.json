@@ -1,0 +1,7 @@
+{
+  "documentMode": "string",
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

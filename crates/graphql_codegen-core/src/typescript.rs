@@ -3,9 +3,9 @@
 use crate::ast::Type;
 use crate::config::{scalar_table, CodegenConfig};
 use crate::emit::{indent, node_comment, transform_comment, Decl};
-use crate::naming::{convert_name, enum_member_name};
+use crate::naming::{convert_name, convert_name_with, enum_member_name};
 use crate::schema::{FieldDef, InputValue, NamedType, ObjectDef, Schema, TypeDef};
-use crate::PluginOutput;
+use crate::{CodegenError, PluginOutput};
 
 struct TsCtx<'a> {
     schema: &'a Schema,
@@ -13,22 +13,25 @@ struct TsCtx<'a> {
 }
 
 /// Emits the `typescript` plugin output for a schema.
-pub fn typescript_plugin(schema: &Schema, cfg: &CodegenConfig) -> PluginOutput {
+pub fn typescript_plugin(
+    schema: &Schema,
+    cfg: &CodegenConfig,
+) -> Result<PluginOutput, CodegenError> {
     let ctx = TsCtx { schema, cfg };
-    let mut content: Vec<String> = vec![ctx.scalars_definition()];
+    let mut content: Vec<String> = vec![ctx.scalars_definition()?];
     for t in schema.user_types() {
         let s = ctx.type_definition(t);
         if !s.is_empty() {
             content.push(s);
         }
     }
-    PluginOutput {
+    Ok(PluginOutput {
         prepend: vec![
             "export type Maybe<T> = T | null;".to_string(),
             "export type InputMaybe<T> = Maybe<T>;".to_string(),
         ],
         content: content.join("\n"),
-    }
+    })
 }
 
 /// `clearOptional` of the typescript visitor (`Maybe<..>` / `InputMaybe<..>` unwrapping).
@@ -50,9 +53,29 @@ fn clear_optional(s: String) -> String {
     s
 }
 
+fn as_const_transformer(block: String) -> String {
+    format!("{block} as const")
+}
+
 impl TsCtx<'_> {
-    fn scalars_definition(&self) -> String {
-        let rows = scalar_table(self.schema, self.cfg, false);
+    fn list_wrapper(&self) -> &'static str {
+        if self.cfg.immutable_types {
+            "ReadonlyArray"
+        } else {
+            "Array"
+        }
+    }
+
+    fn readonly_prefix(&self) -> &'static str {
+        if self.cfg.immutable_types {
+            "readonly "
+        } else {
+            ""
+        }
+    }
+
+    fn scalars_definition(&self) -> Result<String, CodegenError> {
+        let rows = scalar_table(self.schema, self.cfg, false)?;
         let mut lines = Vec::with_capacity(rows.len());
         for (name, input, output) in rows {
             let comment = self
@@ -70,7 +93,7 @@ impl TsCtx<'_> {
                 )
             ));
         }
-        Decl::new()
+        Ok(Decl::new()
             .export(true)
             .kind("type")
             .name("Scalars")
@@ -78,7 +101,7 @@ impl TsCtx<'_> {
                 "All built-in and custom scalars, mapped to their actual values",
             ))
             .block(lines.join("\n"))
-            .string()
+            .string())
     }
 
     /// `_getTypeForNode`.
@@ -95,9 +118,12 @@ impl TsCtx<'_> {
     /// Visitor `NamedType` / `ListType` / `NonNullType` composition.
     fn type_string(&self, ty: &Type, input: bool) -> String {
         let wrapper = if input { "InputMaybe" } else { "Maybe" };
+        let list = self.list_wrapper();
         match ty {
             Type::Named(n) => format!("{wrapper}<{}>", self.named_type(n, input)),
-            Type::List(inner) => format!("{wrapper}<Array<{}>>", self.type_string(inner, input)),
+            Type::List(inner) => {
+                format!("{wrapper}<{list}<{}>>", self.type_string(inner, input))
+            }
             Type::NonNull(inner) => clear_optional(self.type_string(inner, input)),
         }
     }
@@ -130,6 +156,8 @@ impl TsCtx<'_> {
             TypeDef::Enum(values) => {
                 if self.cfg.enums_as_types {
                     string_literal_enum(t, values)
+                } else if self.cfg.enums_as_const {
+                    const_object_enum(t, values)
                 } else {
                     let block = values
                         .iter()
@@ -142,9 +170,14 @@ impl TsCtx<'_> {
                         })
                         .collect::<Vec<_>>()
                         .join(",\n");
+                    let kind = if self.cfg.const_enums {
+                        "const enum"
+                    } else {
+                        "enum"
+                    };
                     Decl::new()
                         .export(true)
-                        .kind("enum")
+                        .kind(kind)
                         .name(convert_name(&t.name))
                         .comment(t.description.as_deref())
                         .block(block)
@@ -156,6 +189,7 @@ impl TsCtx<'_> {
                     .export(true)
                     .name(convert_name(&t.name))
                     .comment(t.description.as_deref());
+                let ro = self.readonly_prefix();
                 if input.one_of {
                     let names: Vec<&str> = input.fields.iter().map(|f| f.name.as_str()).collect();
                     let fields: Vec<String> = input
@@ -167,12 +201,12 @@ impl TsCtx<'_> {
                                 .map(|n| {
                                     if *n == f.name {
                                         format!(
-                                            "{}: {};",
+                                            "{ro}{}: {};",
                                             f.name,
                                             clear_optional(self.type_string(&f.ty, true))
                                         )
                                     } else {
-                                        format!("{n}?: never;")
+                                        format!("{ro}{n}?: never;")
                                     }
                                 })
                                 .collect();
@@ -200,13 +234,16 @@ impl TsCtx<'_> {
     }
 
     fn input_field(&self, f: &InputValue) -> String {
-        let optional = !f.ty.is_non_null() || f.default_value.is_some();
+        let ao = self.cfg.avoid_optionals.for_typescript();
+        let optional = !ao.input_value
+            && (!f.ty.is_non_null() || (!ao.default_value && f.default_value.is_some()));
+        let ro = self.readonly_prefix();
         format!(
             "{}{}",
             node_comment(f.description.as_deref(), f.deprecation.as_deref()),
             indent(
                 &format!(
-                    "{}{}: {};",
+                    "{ro}{}{}: {};",
                     f.name,
                     if optional { "?" } else { "" },
                     self.type_string(&f.ty, true)
@@ -217,13 +254,15 @@ impl TsCtx<'_> {
     }
 
     fn field_line(&self, f: &FieldDef) -> String {
-        let optional = !f.ty.is_non_null();
+        let ao = self.cfg.avoid_optionals.for_typescript();
+        let optional = !ao.field && !f.ty.is_non_null();
+        let ro = self.readonly_prefix();
         format!(
             "{}{}",
             node_comment(f.description.as_deref(), f.deprecation.as_deref()),
             indent(
                 &format!(
-                    "{}{}: {};",
+                    "{ro}{}{}: {};",
                     f.name,
                     if optional { "?" } else { "" },
                     self.type_string(&f.ty, false)
@@ -235,13 +274,14 @@ impl TsCtx<'_> {
 
     fn object(&self, t: &NamedType, o: &ObjectDef, is_interface: bool) -> String {
         let mut fields: Vec<String> = Vec::with_capacity(o.fields.len() + 1);
+        let ro = self.readonly_prefix();
         if !is_interface && !self.cfg.skip_typename {
             let key = if self.cfg.non_optional_typename {
                 "__typename"
             } else {
                 "__typename?"
             };
-            fields.push(indent(&format!("{key}: '{}';", t.name), 1));
+            fields.push(indent(&format!("{ro}{key}: '{}';", t.name), 1));
         }
         fields.extend(o.fields.iter().map(|f| self.field_line(f)));
         let mut decl = Decl::new()
@@ -301,10 +341,12 @@ impl TsCtx<'_> {
         } else {
             convert_name(base_name)
         };
-        let ty = wrap_input_maybe(&base, &a.ty);
+        let ty = wrap_input_maybe(&base, &a.ty, self.cfg.immutable_types);
+        let ao = self.cfg.avoid_optionals.for_typescript();
         let has_default = a.default_value.is_some();
         let non_null = a.ty.is_non_null();
-        let optional = has_default || !non_null;
+        let optional =
+            ((ao.object || !ao.default_value) && has_default) || (!ao.object && !non_null);
         format!("{}{}: {}", a.name, if optional { "?" } else { "" }, ty)
     }
 }
@@ -321,10 +363,14 @@ fn clear_input_maybe(s: String) -> String {
     s
 }
 
-fn wrap_input_maybe(base: &str, ty: &Type) -> String {
+fn wrap_input_maybe(base: &str, ty: &Type, immutable: bool) -> String {
+    let list = if immutable { "ReadonlyArray" } else { "Array" };
     match ty {
-        Type::NonNull(inner) => clear_input_maybe(wrap_input_maybe(base, inner)),
-        Type::List(inner) => format!("InputMaybe<Array<{}>>", wrap_input_maybe(base, inner)),
+        Type::NonNull(inner) => clear_input_maybe(wrap_input_maybe(base, inner, immutable)),
+        Type::List(inner) => format!(
+            "InputMaybe<{list}<{}>>",
+            wrap_input_maybe(base, inner, immutable)
+        ),
         Type::Named(_) => format!("InputMaybe<{base}>"),
     }
 }
@@ -349,4 +395,42 @@ pub fn string_literal_enum(t: &NamedType, values: &[crate::schema::EnumValue]) -
         .name(convert_name(&t.name))
         .content(format!("\n{body}"))
         .string()
+}
+
+/// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'const'`.
+fn const_object_enum(t: &NamedType, values: &[crate::schema::EnumValue]) -> String {
+    let enum_type_name = convert_name(&t.name);
+    let block = values
+        .iter()
+        .map(|v| {
+            let converted = convert_name_with(&v.name, true);
+            let option_name = if converted
+                .as_bytes()
+                .first()
+                .is_some_and(|b| b.is_ascii_digit())
+            {
+                format!("'{converted}'")
+            } else {
+                converted
+            };
+            format!(
+                "{}{}",
+                transform_comment(v.description.as_deref(), 1),
+                indent(&format!("{option_name}: '{}'", v.name), 1)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let enum_as_const = Decl::new()
+        .export(true)
+        .kind("const")
+        .name(enum_type_name.clone())
+        .comment(t.description.as_deref())
+        .block_transformer(as_const_transformer)
+        .block(block)
+        .string();
+    let type_decl = format!(
+        "export type {enum_type_name} = typeof {enum_type_name}[keyof typeof {enum_type_name}];"
+    );
+    format!("{enum_as_const}\n{type_decl}")
 }

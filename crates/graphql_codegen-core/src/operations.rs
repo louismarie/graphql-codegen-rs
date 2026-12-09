@@ -10,7 +10,7 @@ use crate::ast::{
     print_directive, Definition, Directive, Document, Field, FragmentDefinition, FragmentSpread,
     OperationDefinition, Selection, SelectionSet, Type, VariableDefinition,
 };
-use crate::config::{scalar_table, CodegenConfig};
+use crate::config::{scalar_table, CodegenConfig, InlineFragmentTypes};
 use crate::emit::{indent, node_comment, Decl};
 use crate::naming::convert_name;
 use crate::schema::{InputValue, NamedType, Schema, TypeDef, BUILT_IN_SCALARS};
@@ -92,6 +92,7 @@ impl<'a> Sel<'a> {
 }
 
 struct Usage<'a> {
+    type_name: String,
     on_type: &'a str,
     selection_nodes: Vec<Sel<'a>>,
     fragment_directives: Vec<&'a Directive>,
@@ -203,12 +204,13 @@ fn maybe(ty: String, suffix: &str) -> String {
     }
 }
 
-/// `wrapTypeWithModifiers` with `Maybe = T | null` and `Array<T>`.
-fn wrap_output(base: String, ty: &Type) -> String {
+/// `wrapTypeWithModifiers` with `Maybe = T | null` and `Array<T>` / `ReadonlyArray<T>`.
+fn wrap_output(base: String, ty: &Type, immutable: bool) -> String {
     enum M {
         Opt,
         Arr,
     }
+    let list_wrapper = if immutable { "ReadonlyArray" } else { "Array" };
     let mut modifiers = Vec::new();
     let mut current = ty;
     loop {
@@ -228,7 +230,7 @@ fn wrap_output(base: String, ty: &Type) -> String {
     for m in modifiers.iter().rev() {
         result = match m {
             M::Opt => maybe(result, NULLABLE_OUTPUT),
-            M::Arr => format!("Array<{result}>"),
+            M::Arr => format!("{list_wrapper}<{result}>"),
         };
     }
     result
@@ -295,14 +297,28 @@ pub fn operations_plugin(
     documents: &[Document],
     cfg: &CodegenConfig,
 ) -> Result<PluginOutput, CodegenError> {
+    operations_plugin_with_external_fragments(schema, documents, &[], cfg)
+}
+
+/// Emits the `typescript-operations` plugin output for `documents`, allowing spreads to resolve
+/// against `external_fragments` (used by `near-operation-file` preset).
+pub fn operations_plugin_with_external_fragments<'a>(
+    schema: &'a Schema,
+    documents: &'a [Document],
+    external_fragments: &[&'a FragmentDefinition],
+    cfg: &'a CodegenConfig,
+) -> Result<PluginOutput, CodegenError> {
     let mut fragments: Vec<&FragmentDefinition> = Vec::new();
+    let mut seen_fragment_names: HashSet<&str> = HashSet::new();
     let mut definitions: Vec<&Definition> = Vec::new();
     for doc in documents {
         for def in &doc.definitions {
             match def {
                 Definition::Fragment(f) => {
-                    fragments.push(f);
-                    definitions.push(def);
+                    if seen_fragment_names.insert(f.name.as_str()) {
+                        fragments.push(f);
+                        definitions.push(def);
+                    }
                 }
                 Definition::Operation(_) => definitions.push(def),
                 _ => {
@@ -313,7 +329,12 @@ pub fn operations_plugin(
             }
         }
     }
-    let scalars: HashMap<String, (String, String)> = scalar_table(schema, cfg, true)
+    for ext in external_fragments {
+        if seen_fragment_names.insert(ext.name.as_str()) {
+            fragments.push(ext);
+        }
+    }
+    let scalars: HashMap<String, (String, String)> = scalar_table(schema, cfg, true)?
         .into_iter()
         .map(|(n, i, o)| (n, (i, o)))
         .collect();
@@ -421,11 +442,25 @@ impl<'a> Ctx<'a> {
             match def {
                 Definition::Operation(op) => {
                     if let Some(root) = self.schema.root_type(op.kind) {
-                        self.collect_output(root, &op.selection_set, &mut used, 0);
+                        let mut visited_frags = HashSet::new();
+                        self.collect_output(
+                            root,
+                            &op.selection_set,
+                            &mut used,
+                            &mut visited_frags,
+                            0,
+                        );
                     }
                 }
                 Definition::Fragment(f) => {
-                    self.collect_output(&f.type_condition, &f.selection_set, &mut used, 0);
+                    let mut visited_frags = HashSet::new();
+                    self.collect_output(
+                        &f.type_condition,
+                        &f.selection_set,
+                        &mut used,
+                        &mut visited_frags,
+                        0,
+                    );
                 }
                 _ => {}
             }
@@ -470,6 +505,7 @@ impl<'a> Ctx<'a> {
         parent: &str,
         set: &'a SelectionSet,
         used: &mut HashMap<&'a str, UsedKind>,
+        visited_frags: &mut HashSet<&'a str>,
         depth: usize,
     ) {
         if depth > 4 * crate::parser::MAX_DEPTH {
@@ -494,14 +530,26 @@ impl<'a> Ctx<'a> {
                         }
                     }
                     if let Some(sub) = &f.selection_set {
-                        self.collect_output(named, sub, used, depth + 1);
+                        self.collect_output(named, sub, used, visited_frags, depth + 1);
                     }
                 }
                 Selection::InlineFragment(i) => {
                     let tc = i.type_condition.as_deref().unwrap_or(parent);
-                    self.collect_output(tc, &i.selection_set, used, depth + 1);
+                    self.collect_output(tc, &i.selection_set, used, visited_frags, depth + 1);
                 }
-                Selection::FragmentSpread(_) => {}
+                Selection::FragmentSpread(s) => {
+                    if let Some(frag) = self.fragment_def(&s.name) {
+                        if visited_frags.insert(frag.name.as_str()) {
+                            self.collect_output(
+                                &frag.type_condition,
+                                &frag.selection_set,
+                                used,
+                                visited_frags,
+                                depth + 1,
+                            );
+                        }
+                    }
+                }
             }
         }
     }
@@ -518,6 +566,11 @@ impl<'a> Ctx<'a> {
             .export(true)
             .name(convert_name(&t.name))
             .comment(t.description.as_deref());
+        let ro = if self.cfg.immutable_types {
+            "readonly "
+        } else {
+            ""
+        };
         if input.one_of {
             let names: Vec<&str> = input.fields.iter().map(|f| f.name.as_str()).collect();
             let fields: Vec<String> = input
@@ -531,7 +584,7 @@ impl<'a> Ctx<'a> {
                             if *n == f.name {
                                 current.clone()
                             } else {
-                                format!("{n}?: never;")
+                                format!("{ro}{n}?: never;")
                             }
                         })
                         .collect();
@@ -585,6 +638,11 @@ impl<'a> Ctx<'a> {
                 Type::Named(n) => out.push(Flat::Named(n, prev_non_null)),
             }
         }
+        let list_wrapper = if self.cfg.immutable_types {
+            "ReadonlyArray"
+        } else {
+            "Array"
+        };
         let mut nodes = Vec::new();
         flatten(&f.ty, one_of, &mut nodes);
         let mut type_part = String::new();
@@ -600,20 +658,28 @@ impl<'a> Ctx<'a> {
                     }
                 }
                 Flat::List(non_null) => {
-                    type_part = format!("Array<{type_part}>");
+                    type_part = format!("{list_wrapper}<{type_part}>");
                     if !non_null {
                         type_part = maybe(type_part, NULLABLE_INPUT);
                     }
                 }
             }
         }
-        let optional = !one_of && (!f.ty.is_non_null() || f.default_value.is_some());
+        let ao = self.cfg.avoid_optionals.for_operations();
+        let optional = !one_of
+            && !ao.input_value
+            && (!f.ty.is_non_null() || (!ao.default_value && f.default_value.is_some()));
+        let ro = if self.cfg.immutable_types {
+            "readonly "
+        } else {
+            ""
+        };
         format!(
             "{}{}",
             node_comment(f.description.as_deref(), f.deprecation.as_deref()),
             indent(
                 &format!(
-                    "{}{}: {};",
+                    "{ro}{}{}: {};",
                     f.name,
                     if optional { "?" } else { "" },
                     type_part
@@ -677,26 +743,38 @@ impl<'a> Ctx<'a> {
         let base_name = v.ty.named();
         let base = match self.scalars.get(base_name) {
             Some((input, _)) if self.schema.is_scalar(base_name) => input.clone(),
-            _ => convert_name(base_name),
+            _ => {
+                let converted = convert_name(base_name);
+                match &self.cfg.namespaced_import_name {
+                    Some(ns) if !ns.is_empty() => format!("{ns}.{converted}"),
+                    _ => converted,
+                }
+            }
         };
-        fn wrap(base: &str, ty: &Type) -> String {
+        let immutable = self.cfg.immutable_types;
+        fn wrap(base: &str, ty: &Type, immutable: bool) -> String {
+            let list_wrapper = if immutable { "ReadonlyArray" } else { "Array" };
             match ty {
                 Type::NonNull(inner) => {
-                    let t = wrap(base, inner);
+                    let t = wrap(base, inner, immutable);
                     match t.strip_suffix(NULLABLE_INPUT) {
                         Some(s) => s.to_string(),
                         None => t,
                     }
                 }
                 Type::List(inner) => {
-                    let i = wrap(base, inner);
-                    maybe(format!("Array<{i}> | {i}"), NULLABLE_INPUT)
+                    let i = wrap(base, inner, immutable);
+                    maybe(format!("{list_wrapper}<{i}> | {i}"), NULLABLE_INPUT)
                 }
                 Type::Named(_) => maybe(base.to_string(), NULLABLE_INPUT),
             }
         }
-        let ty = wrap(&base, &v.ty);
-        let optional = v.default_value.is_some() || !v.ty.is_non_null();
+        let ty = wrap(&base, &v.ty, immutable);
+        let ao = self.cfg.avoid_optionals.for_operations();
+        let has_default = v.default_value.is_some();
+        let non_null = v.ty.is_non_null();
+        let optional = ((ao.variable_value || !ao.default_value) && has_default)
+            || (!ao.variable_value && !non_null);
         format!("{}{}: {}", v.name, if optional { "?" } else { "" }, ty)
     }
 
@@ -731,22 +809,33 @@ impl<'a> Ctx<'a> {
             };
             sub_types.push((decl_name, content));
         }
+        let is_mask = self.cfg.inline_fragment_types == InlineFragmentTypes::Mask;
         if let [(_, content)] = sub_types.as_slice() {
+            let masked = if is_mask {
+                format!("{content} & {{ ' $fragmentName'?: '{merged_name}' }}")
+            } else {
+                content.clone()
+            };
             return Ok(Decl::new()
                 .export(true)
                 .kind("type")
                 .name(merged_name)
-                .content(content.clone())
+                .content(masked)
                 .string());
         }
         let mut out: Vec<String> = sub_types
             .iter()
             .map(|(name, content)| {
+                let masked = if is_mask {
+                    format!("{content} & {{ ' $fragmentName'?: '{name}' }}")
+                } else {
+                    content.clone()
+                };
                 Decl::new()
-                    .export(false)
+                    .export(self.cfg.export_fragment_spread_sub_types)
                     .kind("type")
                     .name(name.clone())
-                    .content(content.clone())
+                    .content(masked)
                     .string()
             })
             .collect();
@@ -900,15 +989,21 @@ impl<'a> Ctx<'a> {
                     other => other,
                 })
                 .collect();
-            let usage = Rc::new(Usage {
-                on_type: frag.type_condition.as_str(),
-                selection_nodes,
-                fragment_directives: spread_dirs,
-            });
-            for possible in self.schema.possible_types(&frag.type_condition) {
-                by_type
-                    .entry_or_default(possible)
-                    .push(Node::Usage(Rc::clone(&usage)));
+            let possible_types = self.schema.possible_types(&frag.type_condition);
+            let single_possible = possible_types.len() == 1;
+            for possible in possible_types {
+                let type_name = if single_possible {
+                    convert_name(&format!("{}Fragment", spread.name))
+                } else {
+                    convert_name(&format!("{}_{}_Fragment", spread.name, possible))
+                };
+                let usage = Rc::new(Usage {
+                    type_name,
+                    on_type: frag.type_condition.as_str(),
+                    selection_nodes: selection_nodes.clone(),
+                    fragment_directives: spread_dirs.clone(),
+                });
+                by_type.entry_or_default(possible).push(Node::Usage(usage));
             }
         }
         by_type
@@ -1267,17 +1362,26 @@ impl<'a> Ctx<'a> {
         Ok(SelSet::Merged(Rc::new(out)))
     }
 
-    fn format_named(name: &str, optional: bool) -> String {
-        if optional {
-            format!("{name}?")
+    fn format_named(&self, name: &str, optional: bool) -> String {
+        let ro = if self.cfg.immutable_types {
+            "readonly "
         } else {
-            name.to_string()
+            ""
+        };
+        if optional {
+            format!("{ro}{name}?")
+        } else {
+            format!("{ro}{name}")
         }
     }
 
     fn leaf_type(&self, named: &str) -> String {
         if self.schema.is_enum(named) {
-            convert_name(named)
+            let converted = convert_name(named);
+            match &self.cfg.namespaced_import_name {
+                Some(ns) if !ns.is_empty() => format!("{ns}.{converted}"),
+                _ => converted,
+            }
         } else if let Some((_, output)) = self.scalars.get(named) {
             output.clone()
         } else {
@@ -1296,6 +1400,7 @@ impl<'a> Ctx<'a> {
         let mut primitive: OrderedMap<&'a str, FieldSel<'a>> = OrderedMap::new();
         let mut aliased: OrderedMap<&'a str, FieldSel<'a>> = OrderedMap::new();
         let mut links: OrderedMap<&'a str, LinkEntry<'a>> = OrderedMap::new();
+        let mut fragment_spread_usages: Vec<String> = Vec::new();
         let mut require_typename = false;
         let mut conditional_typename = false;
         let mut inline_conditional = false;
@@ -1348,6 +1453,13 @@ impl<'a> Ctx<'a> {
                     }
                 }
                 Node::Usage(u) => {
+                    if matches!(
+                        self.cfg.inline_fragment_types,
+                        InlineFragmentTypes::Combine | InlineFragmentTypes::Mask
+                    ) {
+                        fragment_spread_usages.push(u.type_name.clone());
+                        continue;
+                    }
                     let on_type = u.on_type;
                     let applies = parent == on_type
                         || self.schema.interfaces(parent).iter().any(|x| x == on_type)
@@ -1386,15 +1498,11 @@ impl<'a> Ctx<'a> {
         let mut parts: Vec<String> = Vec::new();
         // __typename
         let typename = if require_typename {
-            Some("__typename")
+            Some(self.format_named("__typename", false))
         } else if conditional_typename {
-            Some(if self.cfg.non_optional_typename {
-                "__typename"
-            } else {
-                "__typename?"
-            })
+            Some(self.format_named("__typename", !self.cfg.non_optional_typename))
         } else if self.cfg.non_optional_typename {
-            Some("__typename")
+            Some(self.format_named("__typename", false))
         } else {
             None
         };
@@ -1412,19 +1520,24 @@ impl<'a> Ctx<'a> {
             };
             let conditional =
                 has_conditional_ast(&field.directives) || has_conditional(&f.fragment_directives);
-            let name = Self::format_named(&field.name, conditional || unset);
+            let name = self.format_named(&field.name, conditional || unset);
             if unset {
                 parts.push(format!("{name}: never"));
                 continue;
             }
-            let ty = wrap_output(self.leaf_type(fd.ty.named()), &fd.ty);
+            let ty = wrap_output(
+                self.leaf_type(fd.ty.named()),
+                &fd.ty,
+                self.cfg.immutable_types,
+            );
             parts.push(format!("{name}: {ty}"));
         }
         // aliased primitive fields
         for (alias, f) in aliased.iter() {
             let field = f.field;
             if field.name == "__typename" {
-                parts.push(format!("{alias}: '{parent}'"));
+                let key = self.format_named(alias, false);
+                parts.push(format!("{key}: '{parent}'"));
                 continue;
             }
             let Some(fd) = self.schema.field(parent, &field.name) else {
@@ -1435,12 +1548,16 @@ impl<'a> Ctx<'a> {
             };
             let conditional =
                 has_conditional_ast(&field.directives) || has_conditional(&f.fragment_directives);
-            let name = Self::format_named(alias, conditional || unset);
+            let name = self.format_named(alias, conditional || unset);
             if unset {
                 parts.push(format!("{name}: never"));
                 continue;
             }
-            let ty = wrap_output(self.leaf_type(fd.ty.named()), &fd.ty);
+            let ty = wrap_output(
+                self.leaf_type(fd.ty.named()),
+                &fd.ty,
+                self.cfg.immutable_types,
+            );
             parts.push(format!("{name}: {ty}"));
         }
         // link fields
@@ -1456,19 +1573,49 @@ impl<'a> Ctx<'a> {
                 || has_conditional(&link.field.fragment_directives)
                 || inline_conditional;
             let key = match &field.alias {
-                Some(a) => Self::format_named(a, conditional || unset),
-                None => Self::format_named(&field.name, conditional || unset),
+                Some(a) => self.format_named(a, conditional || unset),
+                None => self.format_named(&field.name, conditional || unset),
             };
             if unset {
                 parts.push(format!("{key}: never"));
                 continue;
             }
-            let ty = wrap_output(merged.replace('\n', "\n  "), link.ty);
+            let ty = wrap_output(
+                merged.replace('\n', "\n  "),
+                link.ty,
+                self.cfg.immutable_types,
+            );
             parts.push(format!("{key}: {ty}"));
         }
-        if parts.is_empty() {
-            return Ok(None);
+        let mut pieces: Vec<String> = Vec::new();
+        if !parts.is_empty() {
+            pieces.push(format!("{{ {} }}", parts.join(", ")));
         }
-        Ok(Some(format!("{{ {} }}", parts.join(", "))))
+        if !fragment_spread_usages.is_empty() {
+            match self.cfg.inline_fragment_types {
+                InlineFragmentTypes::Combine => {
+                    pieces.extend(fragment_spread_usages);
+                }
+                InlineFragmentTypes::Mask => {
+                    let refs: Vec<String> = fragment_spread_usages
+                        .iter()
+                        .map(|name| {
+                            if unset {
+                                format!("'{name}': Incremental<{name}>")
+                            } else {
+                                format!("'{name}': {name}")
+                            }
+                        })
+                        .collect();
+                    pieces.push(format!("{{ ' $fragmentRefs'?: {{ {} }} }}", refs.join(";")));
+                }
+                InlineFragmentTypes::Inline => {}
+            }
+        }
+        match pieces.len() {
+            0 => Ok(None),
+            1 => Ok(pieces.into_iter().next()),
+            _ => Ok(Some(format!("(\n  {}\n)", pieces.join("\n  & ")))),
+        }
     }
 }

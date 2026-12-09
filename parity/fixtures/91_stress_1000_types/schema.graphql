@@ -1,0 +1,6840 @@
+scalar DateTime
+scalar JSON
+scalar UUID
+scalar Decimal
+
+interface AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input OrganizationFilter {
+  ids: [ID!]
+  statuses: [OrganizationStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [OrganizationFilter!]
+}
+
+type Organization implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: OrganizationStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [OrganizationNote!]!
+  businessUnit: BusinessUnit
+}
+
+type OrganizationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Organization!
+}
+
+union OrganizationSearchHit = Organization | OrganizationNote
+
+type OrganizationEdge {
+  cursor: String!
+  node: Organization!
+}
+
+type OrganizationConnection {
+  edges: [OrganizationEdge!]!
+  nextCursor: String
+}
+
+type OrganizationEvent {
+  occurredAt: DateTime!
+  previousStatus: OrganizationStatus
+  record: Organization!
+}
+
+enum BusinessUnitStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BusinessUnitFilter {
+  ids: [ID!]
+  statuses: [BusinessUnitStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BusinessUnitFilter!]
+}
+
+type BusinessUnit implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BusinessUnitStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BusinessUnitNote!]!
+  subsidiary: Subsidiary
+}
+
+type BusinessUnitNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BusinessUnit!
+}
+
+union BusinessUnitSearchHit = BusinessUnit | BusinessUnitNote
+
+type BusinessUnitEdge {
+  cursor: String!
+  node: BusinessUnit!
+}
+
+type BusinessUnitConnection {
+  edges: [BusinessUnitEdge!]!
+  nextCursor: String
+}
+
+type BusinessUnitEvent {
+  occurredAt: DateTime!
+  previousStatus: BusinessUnitStatus
+  record: BusinessUnit!
+}
+
+enum SubsidiaryStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SubsidiaryFilter {
+  ids: [ID!]
+  statuses: [SubsidiaryStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SubsidiaryFilter!]
+}
+
+type Subsidiary implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SubsidiaryStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SubsidiaryNote!]!
+  costCenter: CostCenter
+}
+
+type SubsidiaryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Subsidiary!
+}
+
+union SubsidiarySearchHit = Subsidiary | SubsidiaryNote
+
+type SubsidiaryEdge {
+  cursor: String!
+  node: Subsidiary!
+}
+
+type SubsidiaryConnection {
+  edges: [SubsidiaryEdge!]!
+  nextCursor: String
+}
+
+type SubsidiaryEvent {
+  occurredAt: DateTime!
+  previousStatus: SubsidiaryStatus
+  record: Subsidiary!
+}
+
+enum CostCenterStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CostCenterFilter {
+  ids: [ID!]
+  statuses: [CostCenterStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CostCenterFilter!]
+}
+
+type CostCenter implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CostCenterStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CostCenterNote!]!
+  profitCenter: ProfitCenter
+}
+
+type CostCenterNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CostCenter!
+}
+
+union CostCenterSearchHit = CostCenter | CostCenterNote
+
+type CostCenterEdge {
+  cursor: String!
+  node: CostCenter!
+}
+
+type CostCenterConnection {
+  edges: [CostCenterEdge!]!
+  nextCursor: String
+}
+
+type CostCenterEvent {
+  occurredAt: DateTime!
+  previousStatus: CostCenterStatus
+  record: CostCenter!
+}
+
+enum ProfitCenterStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ProfitCenterFilter {
+  ids: [ID!]
+  statuses: [ProfitCenterStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ProfitCenterFilter!]
+}
+
+type ProfitCenter implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ProfitCenterStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ProfitCenterNote!]!
+  department: Department
+}
+
+type ProfitCenterNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ProfitCenter!
+}
+
+union ProfitCenterSearchHit = ProfitCenter | ProfitCenterNote
+
+type ProfitCenterEdge {
+  cursor: String!
+  node: ProfitCenter!
+}
+
+type ProfitCenterConnection {
+  edges: [ProfitCenterEdge!]!
+  nextCursor: String
+}
+
+type ProfitCenterEvent {
+  occurredAt: DateTime!
+  previousStatus: ProfitCenterStatus
+  record: ProfitCenter!
+}
+
+enum DepartmentStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DepartmentFilter {
+  ids: [ID!]
+  statuses: [DepartmentStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DepartmentFilter!]
+}
+
+type Department implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DepartmentStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DepartmentNote!]!
+  employee: Employee
+}
+
+type DepartmentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Department!
+}
+
+union DepartmentSearchHit = Department | DepartmentNote
+
+type DepartmentEdge {
+  cursor: String!
+  node: Department!
+}
+
+type DepartmentConnection {
+  edges: [DepartmentEdge!]!
+  nextCursor: String
+}
+
+type DepartmentEvent {
+  occurredAt: DateTime!
+  previousStatus: DepartmentStatus
+  record: Department!
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input EmployeeFilter {
+  ids: [ID!]
+  statuses: [EmployeeStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [EmployeeFilter!]
+}
+
+type Employee implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: EmployeeStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [EmployeeNote!]!
+  contractor: Contractor
+}
+
+type EmployeeNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Employee!
+}
+
+union EmployeeSearchHit = Employee | EmployeeNote
+
+type EmployeeEdge {
+  cursor: String!
+  node: Employee!
+}
+
+type EmployeeConnection {
+  edges: [EmployeeEdge!]!
+  nextCursor: String
+}
+
+type EmployeeEvent {
+  occurredAt: DateTime!
+  previousStatus: EmployeeStatus
+  record: Employee!
+}
+
+enum ContractorStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ContractorFilter {
+  ids: [ID!]
+  statuses: [ContractorStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ContractorFilter!]
+}
+
+type Contractor implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ContractorStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ContractorNote!]!
+  team: Team
+}
+
+type ContractorNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Contractor!
+}
+
+union ContractorSearchHit = Contractor | ContractorNote
+
+type ContractorEdge {
+  cursor: String!
+  node: Contractor!
+}
+
+type ContractorConnection {
+  edges: [ContractorEdge!]!
+  nextCursor: String
+}
+
+type ContractorEvent {
+  occurredAt: DateTime!
+  previousStatus: ContractorStatus
+  record: Contractor!
+}
+
+enum TeamStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input TeamFilter {
+  ids: [ID!]
+  statuses: [TeamStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [TeamFilter!]
+}
+
+type Team implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: TeamStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [TeamNote!]!
+  shiftSchedule: ShiftSchedule
+}
+
+type TeamNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Team!
+}
+
+union TeamSearchHit = Team | TeamNote
+
+type TeamEdge {
+  cursor: String!
+  node: Team!
+}
+
+type TeamConnection {
+  edges: [TeamEdge!]!
+  nextCursor: String
+}
+
+type TeamEvent {
+  occurredAt: DateTime!
+  previousStatus: TeamStatus
+  record: Team!
+}
+
+enum ShiftScheduleStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ShiftScheduleFilter {
+  ids: [ID!]
+  statuses: [ShiftScheduleStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ShiftScheduleFilter!]
+}
+
+type ShiftSchedule implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ShiftScheduleStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ShiftScheduleNote!]!
+  timeEntry: TimeEntry
+}
+
+type ShiftScheduleNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ShiftSchedule!
+}
+
+union ShiftScheduleSearchHit = ShiftSchedule | ShiftScheduleNote
+
+type ShiftScheduleEdge {
+  cursor: String!
+  node: ShiftSchedule!
+}
+
+type ShiftScheduleConnection {
+  edges: [ShiftScheduleEdge!]!
+  nextCursor: String
+}
+
+type ShiftScheduleEvent {
+  occurredAt: DateTime!
+  previousStatus: ShiftScheduleStatus
+  record: ShiftSchedule!
+}
+
+enum TimeEntryStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input TimeEntryFilter {
+  ids: [ID!]
+  statuses: [TimeEntryStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [TimeEntryFilter!]
+}
+
+type TimeEntry implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: TimeEntryStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [TimeEntryNote!]!
+  payrollRun: PayrollRun
+}
+
+type TimeEntryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: TimeEntry!
+}
+
+union TimeEntrySearchHit = TimeEntry | TimeEntryNote
+
+type TimeEntryEdge {
+  cursor: String!
+  node: TimeEntry!
+}
+
+type TimeEntryConnection {
+  edges: [TimeEntryEdge!]!
+  nextCursor: String
+}
+
+type TimeEntryEvent {
+  occurredAt: DateTime!
+  previousStatus: TimeEntryStatus
+  record: TimeEntry!
+}
+
+enum PayrollRunStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PayrollRunFilter {
+  ids: [ID!]
+  statuses: [PayrollRunStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PayrollRunFilter!]
+}
+
+type PayrollRun implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PayrollRunStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PayrollRunNote!]!
+  payStub: PayStub
+}
+
+type PayrollRunNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PayrollRun!
+}
+
+union PayrollRunSearchHit = PayrollRun | PayrollRunNote
+
+type PayrollRunEdge {
+  cursor: String!
+  node: PayrollRun!
+}
+
+type PayrollRunConnection {
+  edges: [PayrollRunEdge!]!
+  nextCursor: String
+}
+
+type PayrollRunEvent {
+  occurredAt: DateTime!
+  previousStatus: PayrollRunStatus
+  record: PayrollRun!
+}
+
+enum PayStubStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PayStubFilter {
+  ids: [ID!]
+  statuses: [PayStubStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PayStubFilter!]
+}
+
+type PayStub implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PayStubStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PayStubNote!]!
+  benefitPlan: BenefitPlan
+}
+
+type PayStubNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PayStub!
+}
+
+union PayStubSearchHit = PayStub | PayStubNote
+
+type PayStubEdge {
+  cursor: String!
+  node: PayStub!
+}
+
+type PayStubConnection {
+  edges: [PayStubEdge!]!
+  nextCursor: String
+}
+
+type PayStubEvent {
+  occurredAt: DateTime!
+  previousStatus: PayStubStatus
+  record: PayStub!
+}
+
+enum BenefitPlanStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BenefitPlanFilter {
+  ids: [ID!]
+  statuses: [BenefitPlanStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BenefitPlanFilter!]
+}
+
+type BenefitPlan implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BenefitPlanStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BenefitPlanNote!]!
+  expenseClaim: ExpenseClaim
+}
+
+type BenefitPlanNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BenefitPlan!
+}
+
+union BenefitPlanSearchHit = BenefitPlan | BenefitPlanNote
+
+type BenefitPlanEdge {
+  cursor: String!
+  node: BenefitPlan!
+}
+
+type BenefitPlanConnection {
+  edges: [BenefitPlanEdge!]!
+  nextCursor: String
+}
+
+type BenefitPlanEvent {
+  occurredAt: DateTime!
+  previousStatus: BenefitPlanStatus
+  record: BenefitPlan!
+}
+
+enum ExpenseClaimStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ExpenseClaimFilter {
+  ids: [ID!]
+  statuses: [ExpenseClaimStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ExpenseClaimFilter!]
+}
+
+type ExpenseClaim implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ExpenseClaimStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ExpenseClaimNote!]!
+  expensePolicy: ExpensePolicy
+}
+
+type ExpenseClaimNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ExpenseClaim!
+}
+
+union ExpenseClaimSearchHit = ExpenseClaim | ExpenseClaimNote
+
+type ExpenseClaimEdge {
+  cursor: String!
+  node: ExpenseClaim!
+}
+
+type ExpenseClaimConnection {
+  edges: [ExpenseClaimEdge!]!
+  nextCursor: String
+}
+
+type ExpenseClaimEvent {
+  occurredAt: DateTime!
+  previousStatus: ExpenseClaimStatus
+  record: ExpenseClaim!
+}
+
+enum ExpensePolicyStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ExpensePolicyFilter {
+  ids: [ID!]
+  statuses: [ExpensePolicyStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ExpensePolicyFilter!]
+}
+
+type ExpensePolicy implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ExpensePolicyStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ExpensePolicyNote!]!
+  travelRequest: TravelRequest
+}
+
+type ExpensePolicyNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ExpensePolicy!
+}
+
+union ExpensePolicySearchHit = ExpensePolicy | ExpensePolicyNote
+
+type ExpensePolicyEdge {
+  cursor: String!
+  node: ExpensePolicy!
+}
+
+type ExpensePolicyConnection {
+  edges: [ExpensePolicyEdge!]!
+  nextCursor: String
+}
+
+type ExpensePolicyEvent {
+  occurredAt: DateTime!
+  previousStatus: ExpensePolicyStatus
+  record: ExpensePolicy!
+}
+
+enum TravelRequestStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input TravelRequestFilter {
+  ids: [ID!]
+  statuses: [TravelRequestStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [TravelRequestFilter!]
+}
+
+type TravelRequest implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: TravelRequestStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [TravelRequestNote!]!
+  approvalChain: ApprovalChain
+}
+
+type TravelRequestNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: TravelRequest!
+}
+
+union TravelRequestSearchHit = TravelRequest | TravelRequestNote
+
+type TravelRequestEdge {
+  cursor: String!
+  node: TravelRequest!
+}
+
+type TravelRequestConnection {
+  edges: [TravelRequestEdge!]!
+  nextCursor: String
+}
+
+type TravelRequestEvent {
+  occurredAt: DateTime!
+  previousStatus: TravelRequestStatus
+  record: TravelRequest!
+}
+
+enum ApprovalChainStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ApprovalChainFilter {
+  ids: [ID!]
+  statuses: [ApprovalChainStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ApprovalChainFilter!]
+}
+
+type ApprovalChain implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ApprovalChainStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ApprovalChainNote!]!
+  ledgerAccount: LedgerAccount
+}
+
+type ApprovalChainNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ApprovalChain!
+}
+
+union ApprovalChainSearchHit = ApprovalChain | ApprovalChainNote
+
+type ApprovalChainEdge {
+  cursor: String!
+  node: ApprovalChain!
+}
+
+type ApprovalChainConnection {
+  edges: [ApprovalChainEdge!]!
+  nextCursor: String
+}
+
+type ApprovalChainEvent {
+  occurredAt: DateTime!
+  previousStatus: ApprovalChainStatus
+  record: ApprovalChain!
+}
+
+enum LedgerAccountStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input LedgerAccountFilter {
+  ids: [ID!]
+  statuses: [LedgerAccountStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [LedgerAccountFilter!]
+}
+
+type LedgerAccount implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: LedgerAccountStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [LedgerAccountNote!]!
+  journalEntry: JournalEntry
+}
+
+type LedgerAccountNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: LedgerAccount!
+}
+
+union LedgerAccountSearchHit = LedgerAccount | LedgerAccountNote
+
+type LedgerAccountEdge {
+  cursor: String!
+  node: LedgerAccount!
+}
+
+type LedgerAccountConnection {
+  edges: [LedgerAccountEdge!]!
+  nextCursor: String
+}
+
+type LedgerAccountEvent {
+  occurredAt: DateTime!
+  previousStatus: LedgerAccountStatus
+  record: LedgerAccount!
+}
+
+enum JournalEntryStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input JournalEntryFilter {
+  ids: [ID!]
+  statuses: [JournalEntryStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [JournalEntryFilter!]
+}
+
+type JournalEntry implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: JournalEntryStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [JournalEntryNote!]!
+  journalLine: JournalLine
+}
+
+type JournalEntryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: JournalEntry!
+}
+
+union JournalEntrySearchHit = JournalEntry | JournalEntryNote
+
+type JournalEntryEdge {
+  cursor: String!
+  node: JournalEntry!
+}
+
+type JournalEntryConnection {
+  edges: [JournalEntryEdge!]!
+  nextCursor: String
+}
+
+type JournalEntryEvent {
+  occurredAt: DateTime!
+  previousStatus: JournalEntryStatus
+  record: JournalEntry!
+}
+
+enum JournalLineStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input JournalLineFilter {
+  ids: [ID!]
+  statuses: [JournalLineStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [JournalLineFilter!]
+}
+
+type JournalLine implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: JournalLineStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [JournalLineNote!]!
+  fiscalPeriod: FiscalPeriod
+}
+
+type JournalLineNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: JournalLine!
+}
+
+union JournalLineSearchHit = JournalLine | JournalLineNote
+
+type JournalLineEdge {
+  cursor: String!
+  node: JournalLine!
+}
+
+type JournalLineConnection {
+  edges: [JournalLineEdge!]!
+  nextCursor: String
+}
+
+type JournalLineEvent {
+  occurredAt: DateTime!
+  previousStatus: JournalLineStatus
+  record: JournalLine!
+}
+
+enum FiscalPeriodStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input FiscalPeriodFilter {
+  ids: [ID!]
+  statuses: [FiscalPeriodStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [FiscalPeriodFilter!]
+}
+
+type FiscalPeriod implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: FiscalPeriodStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [FiscalPeriodNote!]!
+  trialBalance: TrialBalance
+}
+
+type FiscalPeriodNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: FiscalPeriod!
+}
+
+union FiscalPeriodSearchHit = FiscalPeriod | FiscalPeriodNote
+
+type FiscalPeriodEdge {
+  cursor: String!
+  node: FiscalPeriod!
+}
+
+type FiscalPeriodConnection {
+  edges: [FiscalPeriodEdge!]!
+  nextCursor: String
+}
+
+type FiscalPeriodEvent {
+  occurredAt: DateTime!
+  previousStatus: FiscalPeriodStatus
+  record: FiscalPeriod!
+}
+
+enum TrialBalanceStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input TrialBalanceFilter {
+  ids: [ID!]
+  statuses: [TrialBalanceStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [TrialBalanceFilter!]
+}
+
+type TrialBalance implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: TrialBalanceStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [TrialBalanceNote!]!
+  budgetPlan: BudgetPlan
+}
+
+type TrialBalanceNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: TrialBalance!
+}
+
+union TrialBalanceSearchHit = TrialBalance | TrialBalanceNote
+
+type TrialBalanceEdge {
+  cursor: String!
+  node: TrialBalance!
+}
+
+type TrialBalanceConnection {
+  edges: [TrialBalanceEdge!]!
+  nextCursor: String
+}
+
+type TrialBalanceEvent {
+  occurredAt: DateTime!
+  previousStatus: TrialBalanceStatus
+  record: TrialBalance!
+}
+
+enum BudgetPlanStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BudgetPlanFilter {
+  ids: [ID!]
+  statuses: [BudgetPlanStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BudgetPlanFilter!]
+}
+
+type BudgetPlan implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BudgetPlanStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BudgetPlanNote!]!
+  budgetAllocation: BudgetAllocation
+}
+
+type BudgetPlanNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BudgetPlan!
+}
+
+union BudgetPlanSearchHit = BudgetPlan | BudgetPlanNote
+
+type BudgetPlanEdge {
+  cursor: String!
+  node: BudgetPlan!
+}
+
+type BudgetPlanConnection {
+  edges: [BudgetPlanEdge!]!
+  nextCursor: String
+}
+
+type BudgetPlanEvent {
+  occurredAt: DateTime!
+  previousStatus: BudgetPlanStatus
+  record: BudgetPlan!
+}
+
+enum BudgetAllocationStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BudgetAllocationFilter {
+  ids: [ID!]
+  statuses: [BudgetAllocationStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BudgetAllocationFilter!]
+}
+
+type BudgetAllocation implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BudgetAllocationStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BudgetAllocationNote!]!
+  forecastModel: ForecastModel
+}
+
+type BudgetAllocationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BudgetAllocation!
+}
+
+union BudgetAllocationSearchHit = BudgetAllocation | BudgetAllocationNote
+
+type BudgetAllocationEdge {
+  cursor: String!
+  node: BudgetAllocation!
+}
+
+type BudgetAllocationConnection {
+  edges: [BudgetAllocationEdge!]!
+  nextCursor: String
+}
+
+type BudgetAllocationEvent {
+  occurredAt: DateTime!
+  previousStatus: BudgetAllocationStatus
+  record: BudgetAllocation!
+}
+
+enum ForecastModelStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ForecastModelFilter {
+  ids: [ID!]
+  statuses: [ForecastModelStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ForecastModelFilter!]
+}
+
+type ForecastModel implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ForecastModelStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ForecastModelNote!]!
+  cashFlowItem: CashFlowItem
+}
+
+type ForecastModelNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ForecastModel!
+}
+
+union ForecastModelSearchHit = ForecastModel | ForecastModelNote
+
+type ForecastModelEdge {
+  cursor: String!
+  node: ForecastModel!
+}
+
+type ForecastModelConnection {
+  edges: [ForecastModelEdge!]!
+  nextCursor: String
+}
+
+type ForecastModelEvent {
+  occurredAt: DateTime!
+  previousStatus: ForecastModelStatus
+  record: ForecastModel!
+}
+
+enum CashFlowItemStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CashFlowItemFilter {
+  ids: [ID!]
+  statuses: [CashFlowItemStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CashFlowItemFilter!]
+}
+
+type CashFlowItem implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CashFlowItemStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CashFlowItemNote!]!
+  bankAccount: BankAccount
+}
+
+type CashFlowItemNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CashFlowItem!
+}
+
+union CashFlowItemSearchHit = CashFlowItem | CashFlowItemNote
+
+type CashFlowItemEdge {
+  cursor: String!
+  node: CashFlowItem!
+}
+
+type CashFlowItemConnection {
+  edges: [CashFlowItemEdge!]!
+  nextCursor: String
+}
+
+type CashFlowItemEvent {
+  occurredAt: DateTime!
+  previousStatus: CashFlowItemStatus
+  record: CashFlowItem!
+}
+
+enum BankAccountStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BankAccountFilter {
+  ids: [ID!]
+  statuses: [BankAccountStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BankAccountFilter!]
+}
+
+type BankAccount implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BankAccountStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BankAccountNote!]!
+  bankStatement: BankStatement
+}
+
+type BankAccountNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BankAccount!
+}
+
+union BankAccountSearchHit = BankAccount | BankAccountNote
+
+type BankAccountEdge {
+  cursor: String!
+  node: BankAccount!
+}
+
+type BankAccountConnection {
+  edges: [BankAccountEdge!]!
+  nextCursor: String
+}
+
+type BankAccountEvent {
+  occurredAt: DateTime!
+  previousStatus: BankAccountStatus
+  record: BankAccount!
+}
+
+enum BankStatementStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BankStatementFilter {
+  ids: [ID!]
+  statuses: [BankStatementStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BankStatementFilter!]
+}
+
+type BankStatement implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BankStatementStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BankStatementNote!]!
+  reconciliation: Reconciliation
+}
+
+type BankStatementNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BankStatement!
+}
+
+union BankStatementSearchHit = BankStatement | BankStatementNote
+
+type BankStatementEdge {
+  cursor: String!
+  node: BankStatement!
+}
+
+type BankStatementConnection {
+  edges: [BankStatementEdge!]!
+  nextCursor: String
+}
+
+type BankStatementEvent {
+  occurredAt: DateTime!
+  previousStatus: BankStatementStatus
+  record: BankStatement!
+}
+
+enum ReconciliationStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ReconciliationFilter {
+  ids: [ID!]
+  statuses: [ReconciliationStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ReconciliationFilter!]
+}
+
+type Reconciliation implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ReconciliationStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ReconciliationNote!]!
+  taxCode: TaxCode
+}
+
+type ReconciliationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Reconciliation!
+}
+
+union ReconciliationSearchHit = Reconciliation | ReconciliationNote
+
+type ReconciliationEdge {
+  cursor: String!
+  node: Reconciliation!
+}
+
+type ReconciliationConnection {
+  edges: [ReconciliationEdge!]!
+  nextCursor: String
+}
+
+type ReconciliationEvent {
+  occurredAt: DateTime!
+  previousStatus: ReconciliationStatus
+  record: Reconciliation!
+}
+
+enum TaxCodeStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input TaxCodeFilter {
+  ids: [ID!]
+  statuses: [TaxCodeStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [TaxCodeFilter!]
+}
+
+type TaxCode implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: TaxCodeStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [TaxCodeNote!]!
+  taxReturn: TaxReturn
+}
+
+type TaxCodeNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: TaxCode!
+}
+
+union TaxCodeSearchHit = TaxCode | TaxCodeNote
+
+type TaxCodeEdge {
+  cursor: String!
+  node: TaxCode!
+}
+
+type TaxCodeConnection {
+  edges: [TaxCodeEdge!]!
+  nextCursor: String
+}
+
+type TaxCodeEvent {
+  occurredAt: DateTime!
+  previousStatus: TaxCodeStatus
+  record: TaxCode!
+}
+
+enum TaxReturnStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input TaxReturnFilter {
+  ids: [ID!]
+  statuses: [TaxReturnStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [TaxReturnFilter!]
+}
+
+type TaxReturn implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: TaxReturnStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [TaxReturnNote!]!
+  currencyRate: CurrencyRate
+}
+
+type TaxReturnNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: TaxReturn!
+}
+
+union TaxReturnSearchHit = TaxReturn | TaxReturnNote
+
+type TaxReturnEdge {
+  cursor: String!
+  node: TaxReturn!
+}
+
+type TaxReturnConnection {
+  edges: [TaxReturnEdge!]!
+  nextCursor: String
+}
+
+type TaxReturnEvent {
+  occurredAt: DateTime!
+  previousStatus: TaxReturnStatus
+  record: TaxReturn!
+}
+
+enum CurrencyRateStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CurrencyRateFilter {
+  ids: [ID!]
+  statuses: [CurrencyRateStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CurrencyRateFilter!]
+}
+
+type CurrencyRate implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CurrencyRateStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CurrencyRateNote!]!
+  fixedAsset: FixedAsset
+}
+
+type CurrencyRateNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CurrencyRate!
+}
+
+union CurrencyRateSearchHit = CurrencyRate | CurrencyRateNote
+
+type CurrencyRateEdge {
+  cursor: String!
+  node: CurrencyRate!
+}
+
+type CurrencyRateConnection {
+  edges: [CurrencyRateEdge!]!
+  nextCursor: String
+}
+
+type CurrencyRateEvent {
+  occurredAt: DateTime!
+  previousStatus: CurrencyRateStatus
+  record: CurrencyRate!
+}
+
+enum FixedAssetStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input FixedAssetFilter {
+  ids: [ID!]
+  statuses: [FixedAssetStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [FixedAssetFilter!]
+}
+
+type FixedAsset implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: FixedAssetStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [FixedAssetNote!]!
+  depreciationRule: DepreciationRule
+}
+
+type FixedAssetNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: FixedAsset!
+}
+
+union FixedAssetSearchHit = FixedAsset | FixedAssetNote
+
+type FixedAssetEdge {
+  cursor: String!
+  node: FixedAsset!
+}
+
+type FixedAssetConnection {
+  edges: [FixedAssetEdge!]!
+  nextCursor: String
+}
+
+type FixedAssetEvent {
+  occurredAt: DateTime!
+  previousStatus: FixedAssetStatus
+  record: FixedAsset!
+}
+
+enum DepreciationRuleStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DepreciationRuleFilter {
+  ids: [ID!]
+  statuses: [DepreciationRuleStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DepreciationRuleFilter!]
+}
+
+type DepreciationRule implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DepreciationRuleStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DepreciationRuleNote!]!
+  auditTrail: AuditTrail
+}
+
+type DepreciationRuleNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: DepreciationRule!
+}
+
+union DepreciationRuleSearchHit = DepreciationRule | DepreciationRuleNote
+
+type DepreciationRuleEdge {
+  cursor: String!
+  node: DepreciationRule!
+}
+
+type DepreciationRuleConnection {
+  edges: [DepreciationRuleEdge!]!
+  nextCursor: String
+}
+
+type DepreciationRuleEvent {
+  occurredAt: DateTime!
+  previousStatus: DepreciationRuleStatus
+  record: DepreciationRule!
+}
+
+enum AuditTrailStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input AuditTrailFilter {
+  ids: [ID!]
+  statuses: [AuditTrailStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [AuditTrailFilter!]
+}
+
+type AuditTrail implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: AuditTrailStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [AuditTrailNote!]!
+  customerAccount: CustomerAccount
+}
+
+type AuditTrailNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: AuditTrail!
+}
+
+union AuditTrailSearchHit = AuditTrail | AuditTrailNote
+
+type AuditTrailEdge {
+  cursor: String!
+  node: AuditTrail!
+}
+
+type AuditTrailConnection {
+  edges: [AuditTrailEdge!]!
+  nextCursor: String
+}
+
+type AuditTrailEvent {
+  occurredAt: DateTime!
+  previousStatus: AuditTrailStatus
+  record: AuditTrail!
+}
+
+enum CustomerAccountStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CustomerAccountFilter {
+  ids: [ID!]
+  statuses: [CustomerAccountStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CustomerAccountFilter!]
+}
+
+type CustomerAccount implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CustomerAccountStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CustomerAccountNote!]!
+  customerContact: CustomerContact
+}
+
+type CustomerAccountNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CustomerAccount!
+}
+
+union CustomerAccountSearchHit = CustomerAccount | CustomerAccountNote
+
+type CustomerAccountEdge {
+  cursor: String!
+  node: CustomerAccount!
+}
+
+type CustomerAccountConnection {
+  edges: [CustomerAccountEdge!]!
+  nextCursor: String
+}
+
+type CustomerAccountEvent {
+  occurredAt: DateTime!
+  previousStatus: CustomerAccountStatus
+  record: CustomerAccount!
+}
+
+enum CustomerContactStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CustomerContactFilter {
+  ids: [ID!]
+  statuses: [CustomerContactStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CustomerContactFilter!]
+}
+
+type CustomerContact implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CustomerContactStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CustomerContactNote!]!
+  customerAddress: CustomerAddress
+}
+
+type CustomerContactNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CustomerContact!
+}
+
+union CustomerContactSearchHit = CustomerContact | CustomerContactNote
+
+type CustomerContactEdge {
+  cursor: String!
+  node: CustomerContact!
+}
+
+type CustomerContactConnection {
+  edges: [CustomerContactEdge!]!
+  nextCursor: String
+}
+
+type CustomerContactEvent {
+  occurredAt: DateTime!
+  previousStatus: CustomerContactStatus
+  record: CustomerContact!
+}
+
+enum CustomerAddressStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CustomerAddressFilter {
+  ids: [ID!]
+  statuses: [CustomerAddressStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CustomerAddressFilter!]
+}
+
+type CustomerAddress implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CustomerAddressStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CustomerAddressNote!]!
+  creditLimit: CreditLimit
+}
+
+type CustomerAddressNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CustomerAddress!
+}
+
+union CustomerAddressSearchHit = CustomerAddress | CustomerAddressNote
+
+type CustomerAddressEdge {
+  cursor: String!
+  node: CustomerAddress!
+}
+
+type CustomerAddressConnection {
+  edges: [CustomerAddressEdge!]!
+  nextCursor: String
+}
+
+type CustomerAddressEvent {
+  occurredAt: DateTime!
+  previousStatus: CustomerAddressStatus
+  record: CustomerAddress!
+}
+
+enum CreditLimitStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CreditLimitFilter {
+  ids: [ID!]
+  statuses: [CreditLimitStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CreditLimitFilter!]
+}
+
+type CreditLimit implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CreditLimitStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CreditLimitNote!]!
+  priceList: PriceList
+}
+
+type CreditLimitNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CreditLimit!
+}
+
+union CreditLimitSearchHit = CreditLimit | CreditLimitNote
+
+type CreditLimitEdge {
+  cursor: String!
+  node: CreditLimit!
+}
+
+type CreditLimitConnection {
+  edges: [CreditLimitEdge!]!
+  nextCursor: String
+}
+
+type CreditLimitEvent {
+  occurredAt: DateTime!
+  previousStatus: CreditLimitStatus
+  record: CreditLimit!
+}
+
+enum PriceListStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PriceListFilter {
+  ids: [ID!]
+  statuses: [PriceListStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PriceListFilter!]
+}
+
+type PriceList implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PriceListStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PriceListNote!]!
+  discountRule: DiscountRule
+}
+
+type PriceListNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PriceList!
+}
+
+union PriceListSearchHit = PriceList | PriceListNote
+
+type PriceListEdge {
+  cursor: String!
+  node: PriceList!
+}
+
+type PriceListConnection {
+  edges: [PriceListEdge!]!
+  nextCursor: String
+}
+
+type PriceListEvent {
+  occurredAt: DateTime!
+  previousStatus: PriceListStatus
+  record: PriceList!
+}
+
+enum DiscountRuleStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DiscountRuleFilter {
+  ids: [ID!]
+  statuses: [DiscountRuleStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DiscountRuleFilter!]
+}
+
+type DiscountRule implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DiscountRuleStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DiscountRuleNote!]!
+  quote: Quote
+}
+
+type DiscountRuleNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: DiscountRule!
+}
+
+union DiscountRuleSearchHit = DiscountRule | DiscountRuleNote
+
+type DiscountRuleEdge {
+  cursor: String!
+  node: DiscountRule!
+}
+
+type DiscountRuleConnection {
+  edges: [DiscountRuleEdge!]!
+  nextCursor: String
+}
+
+type DiscountRuleEvent {
+  occurredAt: DateTime!
+  previousStatus: DiscountRuleStatus
+  record: DiscountRule!
+}
+
+enum QuoteStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input QuoteFilter {
+  ids: [ID!]
+  statuses: [QuoteStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [QuoteFilter!]
+}
+
+type Quote implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: QuoteStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [QuoteNote!]!
+  quoteLine: QuoteLine
+}
+
+type QuoteNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Quote!
+}
+
+union QuoteSearchHit = Quote | QuoteNote
+
+type QuoteEdge {
+  cursor: String!
+  node: Quote!
+}
+
+type QuoteConnection {
+  edges: [QuoteEdge!]!
+  nextCursor: String
+}
+
+type QuoteEvent {
+  occurredAt: DateTime!
+  previousStatus: QuoteStatus
+  record: Quote!
+}
+
+enum QuoteLineStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input QuoteLineFilter {
+  ids: [ID!]
+  statuses: [QuoteLineStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [QuoteLineFilter!]
+}
+
+type QuoteLine implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: QuoteLineStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [QuoteLineNote!]!
+  salesOrder: SalesOrder
+}
+
+type QuoteLineNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: QuoteLine!
+}
+
+union QuoteLineSearchHit = QuoteLine | QuoteLineNote
+
+type QuoteLineEdge {
+  cursor: String!
+  node: QuoteLine!
+}
+
+type QuoteLineConnection {
+  edges: [QuoteLineEdge!]!
+  nextCursor: String
+}
+
+type QuoteLineEvent {
+  occurredAt: DateTime!
+  previousStatus: QuoteLineStatus
+  record: QuoteLine!
+}
+
+enum SalesOrderStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SalesOrderFilter {
+  ids: [ID!]
+  statuses: [SalesOrderStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SalesOrderFilter!]
+}
+
+type SalesOrder implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SalesOrderStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SalesOrderNote!]!
+  salesOrderLine: SalesOrderLine
+}
+
+type SalesOrderNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SalesOrder!
+}
+
+union SalesOrderSearchHit = SalesOrder | SalesOrderNote
+
+type SalesOrderEdge {
+  cursor: String!
+  node: SalesOrder!
+}
+
+type SalesOrderConnection {
+  edges: [SalesOrderEdge!]!
+  nextCursor: String
+}
+
+type SalesOrderEvent {
+  occurredAt: DateTime!
+  previousStatus: SalesOrderStatus
+  record: SalesOrder!
+}
+
+enum SalesOrderLineStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SalesOrderLineFilter {
+  ids: [ID!]
+  statuses: [SalesOrderLineStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SalesOrderLineFilter!]
+}
+
+type SalesOrderLine implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SalesOrderLineStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SalesOrderLineNote!]!
+  salesReturn: SalesReturn
+}
+
+type SalesOrderLineNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SalesOrderLine!
+}
+
+union SalesOrderLineSearchHit = SalesOrderLine | SalesOrderLineNote
+
+type SalesOrderLineEdge {
+  cursor: String!
+  node: SalesOrderLine!
+}
+
+type SalesOrderLineConnection {
+  edges: [SalesOrderLineEdge!]!
+  nextCursor: String
+}
+
+type SalesOrderLineEvent {
+  occurredAt: DateTime!
+  previousStatus: SalesOrderLineStatus
+  record: SalesOrderLine!
+}
+
+enum SalesReturnStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SalesReturnFilter {
+  ids: [ID!]
+  statuses: [SalesReturnStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SalesReturnFilter!]
+}
+
+type SalesReturn implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SalesReturnStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SalesReturnNote!]!
+  creditMemo: CreditMemo
+}
+
+type SalesReturnNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SalesReturn!
+}
+
+union SalesReturnSearchHit = SalesReturn | SalesReturnNote
+
+type SalesReturnEdge {
+  cursor: String!
+  node: SalesReturn!
+}
+
+type SalesReturnConnection {
+  edges: [SalesReturnEdge!]!
+  nextCursor: String
+}
+
+type SalesReturnEvent {
+  occurredAt: DateTime!
+  previousStatus: SalesReturnStatus
+  record: SalesReturn!
+}
+
+enum CreditMemoStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CreditMemoFilter {
+  ids: [ID!]
+  statuses: [CreditMemoStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CreditMemoFilter!]
+}
+
+type CreditMemo implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CreditMemoStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CreditMemoNote!]!
+  billingSchedule: BillingSchedule
+}
+
+type CreditMemoNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CreditMemo!
+}
+
+union CreditMemoSearchHit = CreditMemo | CreditMemoNote
+
+type CreditMemoEdge {
+  cursor: String!
+  node: CreditMemo!
+}
+
+type CreditMemoConnection {
+  edges: [CreditMemoEdge!]!
+  nextCursor: String
+}
+
+type CreditMemoEvent {
+  occurredAt: DateTime!
+  previousStatus: CreditMemoStatus
+  record: CreditMemo!
+}
+
+enum BillingScheduleStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BillingScheduleFilter {
+  ids: [ID!]
+  statuses: [BillingScheduleStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BillingScheduleFilter!]
+}
+
+type BillingSchedule implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BillingScheduleStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BillingScheduleNote!]!
+  invoice: Invoice
+}
+
+type BillingScheduleNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BillingSchedule!
+}
+
+union BillingScheduleSearchHit = BillingSchedule | BillingScheduleNote
+
+type BillingScheduleEdge {
+  cursor: String!
+  node: BillingSchedule!
+}
+
+type BillingScheduleConnection {
+  edges: [BillingScheduleEdge!]!
+  nextCursor: String
+}
+
+type BillingScheduleEvent {
+  occurredAt: DateTime!
+  previousStatus: BillingScheduleStatus
+  record: BillingSchedule!
+}
+
+enum InvoiceStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input InvoiceFilter {
+  ids: [ID!]
+  statuses: [InvoiceStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [InvoiceFilter!]
+}
+
+type Invoice implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: InvoiceStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [InvoiceNote!]!
+  invoiceLine: InvoiceLine
+}
+
+type InvoiceNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Invoice!
+}
+
+union InvoiceSearchHit = Invoice | InvoiceNote
+
+type InvoiceEdge {
+  cursor: String!
+  node: Invoice!
+}
+
+type InvoiceConnection {
+  edges: [InvoiceEdge!]!
+  nextCursor: String
+}
+
+type InvoiceEvent {
+  occurredAt: DateTime!
+  previousStatus: InvoiceStatus
+  record: Invoice!
+}
+
+enum InvoiceLineStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input InvoiceLineFilter {
+  ids: [ID!]
+  statuses: [InvoiceLineStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [InvoiceLineFilter!]
+}
+
+type InvoiceLine implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: InvoiceLineStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [InvoiceLineNote!]!
+  paymentReceipt: PaymentReceipt
+}
+
+type InvoiceLineNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: InvoiceLine!
+}
+
+union InvoiceLineSearchHit = InvoiceLine | InvoiceLineNote
+
+type InvoiceLineEdge {
+  cursor: String!
+  node: InvoiceLine!
+}
+
+type InvoiceLineConnection {
+  edges: [InvoiceLineEdge!]!
+  nextCursor: String
+}
+
+type InvoiceLineEvent {
+  occurredAt: DateTime!
+  previousStatus: InvoiceLineStatus
+  record: InvoiceLine!
+}
+
+enum PaymentReceiptStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PaymentReceiptFilter {
+  ids: [ID!]
+  statuses: [PaymentReceiptStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PaymentReceiptFilter!]
+}
+
+type PaymentReceipt implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PaymentReceiptStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PaymentReceiptNote!]!
+  paymentAllocation: PaymentAllocation
+}
+
+type PaymentReceiptNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PaymentReceipt!
+}
+
+union PaymentReceiptSearchHit = PaymentReceipt | PaymentReceiptNote
+
+type PaymentReceiptEdge {
+  cursor: String!
+  node: PaymentReceipt!
+}
+
+type PaymentReceiptConnection {
+  edges: [PaymentReceiptEdge!]!
+  nextCursor: String
+}
+
+type PaymentReceiptEvent {
+  occurredAt: DateTime!
+  previousStatus: PaymentReceiptStatus
+  record: PaymentReceipt!
+}
+
+enum PaymentAllocationStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PaymentAllocationFilter {
+  ids: [ID!]
+  statuses: [PaymentAllocationStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PaymentAllocationFilter!]
+}
+
+type PaymentAllocation implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PaymentAllocationStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PaymentAllocationNote!]!
+  dunningNotice: DunningNotice
+}
+
+type PaymentAllocationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PaymentAllocation!
+}
+
+union PaymentAllocationSearchHit = PaymentAllocation | PaymentAllocationNote
+
+type PaymentAllocationEdge {
+  cursor: String!
+  node: PaymentAllocation!
+}
+
+type PaymentAllocationConnection {
+  edges: [PaymentAllocationEdge!]!
+  nextCursor: String
+}
+
+type PaymentAllocationEvent {
+  occurredAt: DateTime!
+  previousStatus: PaymentAllocationStatus
+  record: PaymentAllocation!
+}
+
+enum DunningNoticeStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DunningNoticeFilter {
+  ids: [ID!]
+  statuses: [DunningNoticeStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DunningNoticeFilter!]
+}
+
+type DunningNotice implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DunningNoticeStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DunningNoticeNote!]!
+  subscriptionPlan: SubscriptionPlan
+}
+
+type DunningNoticeNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: DunningNotice!
+}
+
+union DunningNoticeSearchHit = DunningNotice | DunningNoticeNote
+
+type DunningNoticeEdge {
+  cursor: String!
+  node: DunningNotice!
+}
+
+type DunningNoticeConnection {
+  edges: [DunningNoticeEdge!]!
+  nextCursor: String
+}
+
+type DunningNoticeEvent {
+  occurredAt: DateTime!
+  previousStatus: DunningNoticeStatus
+  record: DunningNotice!
+}
+
+enum SubscriptionPlanStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SubscriptionPlanFilter {
+  ids: [ID!]
+  statuses: [SubscriptionPlanStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SubscriptionPlanFilter!]
+}
+
+type SubscriptionPlan implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SubscriptionPlanStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SubscriptionPlanNote!]!
+  subscriptionContract: SubscriptionContract
+}
+
+type SubscriptionPlanNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SubscriptionPlan!
+}
+
+union SubscriptionPlanSearchHit = SubscriptionPlan | SubscriptionPlanNote
+
+type SubscriptionPlanEdge {
+  cursor: String!
+  node: SubscriptionPlan!
+}
+
+type SubscriptionPlanConnection {
+  edges: [SubscriptionPlanEdge!]!
+  nextCursor: String
+}
+
+type SubscriptionPlanEvent {
+  occurredAt: DateTime!
+  previousStatus: SubscriptionPlanStatus
+  record: SubscriptionPlan!
+}
+
+enum SubscriptionContractStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SubscriptionContractFilter {
+  ids: [ID!]
+  statuses: [SubscriptionContractStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SubscriptionContractFilter!]
+}
+
+type SubscriptionContract implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SubscriptionContractStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SubscriptionContractNote!]!
+  usageRecord: UsageRecord
+}
+
+type SubscriptionContractNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SubscriptionContract!
+}
+
+union SubscriptionContractSearchHit = SubscriptionContract | SubscriptionContractNote
+
+type SubscriptionContractEdge {
+  cursor: String!
+  node: SubscriptionContract!
+}
+
+type SubscriptionContractConnection {
+  edges: [SubscriptionContractEdge!]!
+  nextCursor: String
+}
+
+type SubscriptionContractEvent {
+  occurredAt: DateTime!
+  previousStatus: SubscriptionContractStatus
+  record: SubscriptionContract!
+}
+
+enum UsageRecordStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input UsageRecordFilter {
+  ids: [ID!]
+  statuses: [UsageRecordStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [UsageRecordFilter!]
+}
+
+type UsageRecord implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: UsageRecordStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [UsageRecordNote!]!
+  renewalNotice: RenewalNotice
+}
+
+type UsageRecordNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: UsageRecord!
+}
+
+union UsageRecordSearchHit = UsageRecord | UsageRecordNote
+
+type UsageRecordEdge {
+  cursor: String!
+  node: UsageRecord!
+}
+
+type UsageRecordConnection {
+  edges: [UsageRecordEdge!]!
+  nextCursor: String
+}
+
+type UsageRecordEvent {
+  occurredAt: DateTime!
+  previousStatus: UsageRecordStatus
+  record: UsageRecord!
+}
+
+enum RenewalNoticeStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input RenewalNoticeFilter {
+  ids: [ID!]
+  statuses: [RenewalNoticeStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [RenewalNoticeFilter!]
+}
+
+type RenewalNotice implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: RenewalNoticeStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [RenewalNoticeNote!]!
+  commissionRule: CommissionRule
+}
+
+type RenewalNoticeNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: RenewalNotice!
+}
+
+union RenewalNoticeSearchHit = RenewalNotice | RenewalNoticeNote
+
+type RenewalNoticeEdge {
+  cursor: String!
+  node: RenewalNotice!
+}
+
+type RenewalNoticeConnection {
+  edges: [RenewalNoticeEdge!]!
+  nextCursor: String
+}
+
+type RenewalNoticeEvent {
+  occurredAt: DateTime!
+  previousStatus: RenewalNoticeStatus
+  record: RenewalNotice!
+}
+
+enum CommissionRuleStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CommissionRuleFilter {
+  ids: [ID!]
+  statuses: [CommissionRuleStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CommissionRuleFilter!]
+}
+
+type CommissionRule implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CommissionRuleStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CommissionRuleNote!]!
+  salesTerritory: SalesTerritory
+}
+
+type CommissionRuleNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CommissionRule!
+}
+
+union CommissionRuleSearchHit = CommissionRule | CommissionRuleNote
+
+type CommissionRuleEdge {
+  cursor: String!
+  node: CommissionRule!
+}
+
+type CommissionRuleConnection {
+  edges: [CommissionRuleEdge!]!
+  nextCursor: String
+}
+
+type CommissionRuleEvent {
+  occurredAt: DateTime!
+  previousStatus: CommissionRuleStatus
+  record: CommissionRule!
+}
+
+enum SalesTerritoryStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SalesTerritoryFilter {
+  ids: [ID!]
+  statuses: [SalesTerritoryStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SalesTerritoryFilter!]
+}
+
+type SalesTerritory implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SalesTerritoryStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SalesTerritoryNote!]!
+  vendor: Vendor
+}
+
+type SalesTerritoryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SalesTerritory!
+}
+
+union SalesTerritorySearchHit = SalesTerritory | SalesTerritoryNote
+
+type SalesTerritoryEdge {
+  cursor: String!
+  node: SalesTerritory!
+}
+
+type SalesTerritoryConnection {
+  edges: [SalesTerritoryEdge!]!
+  nextCursor: String
+}
+
+type SalesTerritoryEvent {
+  occurredAt: DateTime!
+  previousStatus: SalesTerritoryStatus
+  record: SalesTerritory!
+}
+
+enum VendorStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input VendorFilter {
+  ids: [ID!]
+  statuses: [VendorStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [VendorFilter!]
+}
+
+type Vendor implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: VendorStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [VendorNote!]!
+  vendorContact: VendorContact
+}
+
+type VendorNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Vendor!
+}
+
+union VendorSearchHit = Vendor | VendorNote
+
+type VendorEdge {
+  cursor: String!
+  node: Vendor!
+}
+
+type VendorConnection {
+  edges: [VendorEdge!]!
+  nextCursor: String
+}
+
+type VendorEvent {
+  occurredAt: DateTime!
+  previousStatus: VendorStatus
+  record: Vendor!
+}
+
+enum VendorContactStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input VendorContactFilter {
+  ids: [ID!]
+  statuses: [VendorContactStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [VendorContactFilter!]
+}
+
+type VendorContact implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: VendorContactStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [VendorContactNote!]!
+  vendorRating: VendorRating
+}
+
+type VendorContactNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: VendorContact!
+}
+
+union VendorContactSearchHit = VendorContact | VendorContactNote
+
+type VendorContactEdge {
+  cursor: String!
+  node: VendorContact!
+}
+
+type VendorContactConnection {
+  edges: [VendorContactEdge!]!
+  nextCursor: String
+}
+
+type VendorContactEvent {
+  occurredAt: DateTime!
+  previousStatus: VendorContactStatus
+  record: VendorContact!
+}
+
+enum VendorRatingStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input VendorRatingFilter {
+  ids: [ID!]
+  statuses: [VendorRatingStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [VendorRatingFilter!]
+}
+
+type VendorRating implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: VendorRatingStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [VendorRatingNote!]!
+  purchaseRequisition: PurchaseRequisition
+}
+
+type VendorRatingNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: VendorRating!
+}
+
+union VendorRatingSearchHit = VendorRating | VendorRatingNote
+
+type VendorRatingEdge {
+  cursor: String!
+  node: VendorRating!
+}
+
+type VendorRatingConnection {
+  edges: [VendorRatingEdge!]!
+  nextCursor: String
+}
+
+type VendorRatingEvent {
+  occurredAt: DateTime!
+  previousStatus: VendorRatingStatus
+  record: VendorRating!
+}
+
+enum PurchaseRequisitionStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PurchaseRequisitionFilter {
+  ids: [ID!]
+  statuses: [PurchaseRequisitionStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PurchaseRequisitionFilter!]
+}
+
+type PurchaseRequisition implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PurchaseRequisitionStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PurchaseRequisitionNote!]!
+  requestForQuote: RequestForQuote
+}
+
+type PurchaseRequisitionNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PurchaseRequisition!
+}
+
+union PurchaseRequisitionSearchHit = PurchaseRequisition | PurchaseRequisitionNote
+
+type PurchaseRequisitionEdge {
+  cursor: String!
+  node: PurchaseRequisition!
+}
+
+type PurchaseRequisitionConnection {
+  edges: [PurchaseRequisitionEdge!]!
+  nextCursor: String
+}
+
+type PurchaseRequisitionEvent {
+  occurredAt: DateTime!
+  previousStatus: PurchaseRequisitionStatus
+  record: PurchaseRequisition!
+}
+
+enum RequestForQuoteStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input RequestForQuoteFilter {
+  ids: [ID!]
+  statuses: [RequestForQuoteStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [RequestForQuoteFilter!]
+}
+
+type RequestForQuote implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: RequestForQuoteStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [RequestForQuoteNote!]!
+  vendorBid: VendorBid
+}
+
+type RequestForQuoteNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: RequestForQuote!
+}
+
+union RequestForQuoteSearchHit = RequestForQuote | RequestForQuoteNote
+
+type RequestForQuoteEdge {
+  cursor: String!
+  node: RequestForQuote!
+}
+
+type RequestForQuoteConnection {
+  edges: [RequestForQuoteEdge!]!
+  nextCursor: String
+}
+
+type RequestForQuoteEvent {
+  occurredAt: DateTime!
+  previousStatus: RequestForQuoteStatus
+  record: RequestForQuote!
+}
+
+enum VendorBidStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input VendorBidFilter {
+  ids: [ID!]
+  statuses: [VendorBidStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [VendorBidFilter!]
+}
+
+type VendorBid implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: VendorBidStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [VendorBidNote!]!
+  purchaseOrder: PurchaseOrder
+}
+
+type VendorBidNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: VendorBid!
+}
+
+union VendorBidSearchHit = VendorBid | VendorBidNote
+
+type VendorBidEdge {
+  cursor: String!
+  node: VendorBid!
+}
+
+type VendorBidConnection {
+  edges: [VendorBidEdge!]!
+  nextCursor: String
+}
+
+type VendorBidEvent {
+  occurredAt: DateTime!
+  previousStatus: VendorBidStatus
+  record: VendorBid!
+}
+
+enum PurchaseOrderStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PurchaseOrderFilter {
+  ids: [ID!]
+  statuses: [PurchaseOrderStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PurchaseOrderFilter!]
+}
+
+type PurchaseOrder implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PurchaseOrderStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PurchaseOrderNote!]!
+  purchaseOrderLine: PurchaseOrderLine
+}
+
+type PurchaseOrderNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PurchaseOrder!
+}
+
+union PurchaseOrderSearchHit = PurchaseOrder | PurchaseOrderNote
+
+type PurchaseOrderEdge {
+  cursor: String!
+  node: PurchaseOrder!
+}
+
+type PurchaseOrderConnection {
+  edges: [PurchaseOrderEdge!]!
+  nextCursor: String
+}
+
+type PurchaseOrderEvent {
+  occurredAt: DateTime!
+  previousStatus: PurchaseOrderStatus
+  record: PurchaseOrder!
+}
+
+enum PurchaseOrderLineStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PurchaseOrderLineFilter {
+  ids: [ID!]
+  statuses: [PurchaseOrderLineStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PurchaseOrderLineFilter!]
+}
+
+type PurchaseOrderLine implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PurchaseOrderLineStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PurchaseOrderLineNote!]!
+  goodsReceipt: GoodsReceipt
+}
+
+type PurchaseOrderLineNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PurchaseOrderLine!
+}
+
+union PurchaseOrderLineSearchHit = PurchaseOrderLine | PurchaseOrderLineNote
+
+type PurchaseOrderLineEdge {
+  cursor: String!
+  node: PurchaseOrderLine!
+}
+
+type PurchaseOrderLineConnection {
+  edges: [PurchaseOrderLineEdge!]!
+  nextCursor: String
+}
+
+type PurchaseOrderLineEvent {
+  occurredAt: DateTime!
+  previousStatus: PurchaseOrderLineStatus
+  record: PurchaseOrderLine!
+}
+
+enum GoodsReceiptStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input GoodsReceiptFilter {
+  ids: [ID!]
+  statuses: [GoodsReceiptStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [GoodsReceiptFilter!]
+}
+
+type GoodsReceipt implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: GoodsReceiptStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [GoodsReceiptNote!]!
+  vendorBill: VendorBill
+}
+
+type GoodsReceiptNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: GoodsReceipt!
+}
+
+union GoodsReceiptSearchHit = GoodsReceipt | GoodsReceiptNote
+
+type GoodsReceiptEdge {
+  cursor: String!
+  node: GoodsReceipt!
+}
+
+type GoodsReceiptConnection {
+  edges: [GoodsReceiptEdge!]!
+  nextCursor: String
+}
+
+type GoodsReceiptEvent {
+  occurredAt: DateTime!
+  previousStatus: GoodsReceiptStatus
+  record: GoodsReceipt!
+}
+
+enum VendorBillStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input VendorBillFilter {
+  ids: [ID!]
+  statuses: [VendorBillStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [VendorBillFilter!]
+}
+
+type VendorBill implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: VendorBillStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [VendorBillNote!]!
+  vendorPayment: VendorPayment
+}
+
+type VendorBillNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: VendorBill!
+}
+
+union VendorBillSearchHit = VendorBill | VendorBillNote
+
+type VendorBillEdge {
+  cursor: String!
+  node: VendorBill!
+}
+
+type VendorBillConnection {
+  edges: [VendorBillEdge!]!
+  nextCursor: String
+}
+
+type VendorBillEvent {
+  occurredAt: DateTime!
+  previousStatus: VendorBillStatus
+  record: VendorBill!
+}
+
+enum VendorPaymentStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input VendorPaymentFilter {
+  ids: [ID!]
+  statuses: [VendorPaymentStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [VendorPaymentFilter!]
+}
+
+type VendorPayment implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: VendorPaymentStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [VendorPaymentNote!]!
+  debitMemo: DebitMemo
+}
+
+type VendorPaymentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: VendorPayment!
+}
+
+union VendorPaymentSearchHit = VendorPayment | VendorPaymentNote
+
+type VendorPaymentEdge {
+  cursor: String!
+  node: VendorPayment!
+}
+
+type VendorPaymentConnection {
+  edges: [VendorPaymentEdge!]!
+  nextCursor: String
+}
+
+type VendorPaymentEvent {
+  occurredAt: DateTime!
+  previousStatus: VendorPaymentStatus
+  record: VendorPayment!
+}
+
+enum DebitMemoStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DebitMemoFilter {
+  ids: [ID!]
+  statuses: [DebitMemoStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DebitMemoFilter!]
+}
+
+type DebitMemo implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DebitMemoStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DebitMemoNote!]!
+  itemMaster: ItemMaster
+}
+
+type DebitMemoNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: DebitMemo!
+}
+
+union DebitMemoSearchHit = DebitMemo | DebitMemoNote
+
+type DebitMemoEdge {
+  cursor: String!
+  node: DebitMemo!
+}
+
+type DebitMemoConnection {
+  edges: [DebitMemoEdge!]!
+  nextCursor: String
+}
+
+type DebitMemoEvent {
+  occurredAt: DateTime!
+  previousStatus: DebitMemoStatus
+  record: DebitMemo!
+}
+
+enum ItemMasterStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ItemMasterFilter {
+  ids: [ID!]
+  statuses: [ItemMasterStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ItemMasterFilter!]
+}
+
+type ItemMaster implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ItemMasterStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ItemMasterNote!]!
+  itemVariant: ItemVariant
+}
+
+type ItemMasterNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ItemMaster!
+}
+
+union ItemMasterSearchHit = ItemMaster | ItemMasterNote
+
+type ItemMasterEdge {
+  cursor: String!
+  node: ItemMaster!
+}
+
+type ItemMasterConnection {
+  edges: [ItemMasterEdge!]!
+  nextCursor: String
+}
+
+type ItemMasterEvent {
+  occurredAt: DateTime!
+  previousStatus: ItemMasterStatus
+  record: ItemMaster!
+}
+
+enum ItemVariantStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ItemVariantFilter {
+  ids: [ID!]
+  statuses: [ItemVariantStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ItemVariantFilter!]
+}
+
+type ItemVariant implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ItemVariantStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ItemVariantNote!]!
+  itemCategory: ItemCategory
+}
+
+type ItemVariantNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ItemVariant!
+}
+
+union ItemVariantSearchHit = ItemVariant | ItemVariantNote
+
+type ItemVariantEdge {
+  cursor: String!
+  node: ItemVariant!
+}
+
+type ItemVariantConnection {
+  edges: [ItemVariantEdge!]!
+  nextCursor: String
+}
+
+type ItemVariantEvent {
+  occurredAt: DateTime!
+  previousStatus: ItemVariantStatus
+  record: ItemVariant!
+}
+
+enum ItemCategoryStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ItemCategoryFilter {
+  ids: [ID!]
+  statuses: [ItemCategoryStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ItemCategoryFilter!]
+}
+
+type ItemCategory implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ItemCategoryStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ItemCategoryNote!]!
+  itemAttribute: ItemAttribute
+}
+
+type ItemCategoryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ItemCategory!
+}
+
+union ItemCategorySearchHit = ItemCategory | ItemCategoryNote
+
+type ItemCategoryEdge {
+  cursor: String!
+  node: ItemCategory!
+}
+
+type ItemCategoryConnection {
+  edges: [ItemCategoryEdge!]!
+  nextCursor: String
+}
+
+type ItemCategoryEvent {
+  occurredAt: DateTime!
+  previousStatus: ItemCategoryStatus
+  record: ItemCategory!
+}
+
+enum ItemAttributeStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ItemAttributeFilter {
+  ids: [ID!]
+  statuses: [ItemAttributeStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ItemAttributeFilter!]
+}
+
+type ItemAttribute implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ItemAttributeStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ItemAttributeNote!]!
+  unitOfMeasure: UnitOfMeasure
+}
+
+type ItemAttributeNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ItemAttribute!
+}
+
+union ItemAttributeSearchHit = ItemAttribute | ItemAttributeNote
+
+type ItemAttributeEdge {
+  cursor: String!
+  node: ItemAttribute!
+}
+
+type ItemAttributeConnection {
+  edges: [ItemAttributeEdge!]!
+  nextCursor: String
+}
+
+type ItemAttributeEvent {
+  occurredAt: DateTime!
+  previousStatus: ItemAttributeStatus
+  record: ItemAttribute!
+}
+
+enum UnitOfMeasureStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input UnitOfMeasureFilter {
+  ids: [ID!]
+  statuses: [UnitOfMeasureStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [UnitOfMeasureFilter!]
+}
+
+type UnitOfMeasure implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: UnitOfMeasureStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [UnitOfMeasureNote!]!
+  barcodeRecord: BarcodeRecord
+}
+
+type UnitOfMeasureNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: UnitOfMeasure!
+}
+
+union UnitOfMeasureSearchHit = UnitOfMeasure | UnitOfMeasureNote
+
+type UnitOfMeasureEdge {
+  cursor: String!
+  node: UnitOfMeasure!
+}
+
+type UnitOfMeasureConnection {
+  edges: [UnitOfMeasureEdge!]!
+  nextCursor: String
+}
+
+type UnitOfMeasureEvent {
+  occurredAt: DateTime!
+  previousStatus: UnitOfMeasureStatus
+  record: UnitOfMeasure!
+}
+
+enum BarcodeRecordStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BarcodeRecordFilter {
+  ids: [ID!]
+  statuses: [BarcodeRecordStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BarcodeRecordFilter!]
+}
+
+type BarcodeRecord implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BarcodeRecordStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BarcodeRecordNote!]!
+  warehouse: Warehouse
+}
+
+type BarcodeRecordNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BarcodeRecord!
+}
+
+union BarcodeRecordSearchHit = BarcodeRecord | BarcodeRecordNote
+
+type BarcodeRecordEdge {
+  cursor: String!
+  node: BarcodeRecord!
+}
+
+type BarcodeRecordConnection {
+  edges: [BarcodeRecordEdge!]!
+  nextCursor: String
+}
+
+type BarcodeRecordEvent {
+  occurredAt: DateTime!
+  previousStatus: BarcodeRecordStatus
+  record: BarcodeRecord!
+}
+
+enum WarehouseStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WarehouseFilter {
+  ids: [ID!]
+  statuses: [WarehouseStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WarehouseFilter!]
+}
+
+type Warehouse implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: WarehouseStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WarehouseNote!]!
+  warehouseZone: WarehouseZone
+}
+
+type WarehouseNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Warehouse!
+}
+
+union WarehouseSearchHit = Warehouse | WarehouseNote
+
+type WarehouseEdge {
+  cursor: String!
+  node: Warehouse!
+}
+
+type WarehouseConnection {
+  edges: [WarehouseEdge!]!
+  nextCursor: String
+}
+
+type WarehouseEvent {
+  occurredAt: DateTime!
+  previousStatus: WarehouseStatus
+  record: Warehouse!
+}
+
+enum WarehouseZoneStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WarehouseZoneFilter {
+  ids: [ID!]
+  statuses: [WarehouseZoneStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WarehouseZoneFilter!]
+}
+
+type WarehouseZone implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: WarehouseZoneStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WarehouseZoneNote!]!
+  storageBin: StorageBin
+}
+
+type WarehouseZoneNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: WarehouseZone!
+}
+
+union WarehouseZoneSearchHit = WarehouseZone | WarehouseZoneNote
+
+type WarehouseZoneEdge {
+  cursor: String!
+  node: WarehouseZone!
+}
+
+type WarehouseZoneConnection {
+  edges: [WarehouseZoneEdge!]!
+  nextCursor: String
+}
+
+type WarehouseZoneEvent {
+  occurredAt: DateTime!
+  previousStatus: WarehouseZoneStatus
+  record: WarehouseZone!
+}
+
+enum StorageBinStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input StorageBinFilter {
+  ids: [ID!]
+  statuses: [StorageBinStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [StorageBinFilter!]
+}
+
+type StorageBin implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: StorageBinStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [StorageBinNote!]!
+  inventoryBalance: InventoryBalance
+}
+
+type StorageBinNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: StorageBin!
+}
+
+union StorageBinSearchHit = StorageBin | StorageBinNote
+
+type StorageBinEdge {
+  cursor: String!
+  node: StorageBin!
+}
+
+type StorageBinConnection {
+  edges: [StorageBinEdge!]!
+  nextCursor: String
+}
+
+type StorageBinEvent {
+  occurredAt: DateTime!
+  previousStatus: StorageBinStatus
+  record: StorageBin!
+}
+
+enum InventoryBalanceStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input InventoryBalanceFilter {
+  ids: [ID!]
+  statuses: [InventoryBalanceStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [InventoryBalanceFilter!]
+}
+
+type InventoryBalance implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: InventoryBalanceStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [InventoryBalanceNote!]!
+  stockMovement: StockMovement
+}
+
+type InventoryBalanceNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: InventoryBalance!
+}
+
+union InventoryBalanceSearchHit = InventoryBalance | InventoryBalanceNote
+
+type InventoryBalanceEdge {
+  cursor: String!
+  node: InventoryBalance!
+}
+
+type InventoryBalanceConnection {
+  edges: [InventoryBalanceEdge!]!
+  nextCursor: String
+}
+
+type InventoryBalanceEvent {
+  occurredAt: DateTime!
+  previousStatus: InventoryBalanceStatus
+  record: InventoryBalance!
+}
+
+enum StockMovementStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input StockMovementFilter {
+  ids: [ID!]
+  statuses: [StockMovementStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [StockMovementFilter!]
+}
+
+type StockMovement implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: StockMovementStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [StockMovementNote!]!
+  stockReservation: StockReservation
+}
+
+type StockMovementNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: StockMovement!
+}
+
+union StockMovementSearchHit = StockMovement | StockMovementNote
+
+type StockMovementEdge {
+  cursor: String!
+  node: StockMovement!
+}
+
+type StockMovementConnection {
+  edges: [StockMovementEdge!]!
+  nextCursor: String
+}
+
+type StockMovementEvent {
+  occurredAt: DateTime!
+  previousStatus: StockMovementStatus
+  record: StockMovement!
+}
+
+enum StockReservationStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input StockReservationFilter {
+  ids: [ID!]
+  statuses: [StockReservationStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [StockReservationFilter!]
+}
+
+type StockReservation implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: StockReservationStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [StockReservationNote!]!
+  cycleCount: CycleCount
+}
+
+type StockReservationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: StockReservation!
+}
+
+union StockReservationSearchHit = StockReservation | StockReservationNote
+
+type StockReservationEdge {
+  cursor: String!
+  node: StockReservation!
+}
+
+type StockReservationConnection {
+  edges: [StockReservationEdge!]!
+  nextCursor: String
+}
+
+type StockReservationEvent {
+  occurredAt: DateTime!
+  previousStatus: StockReservationStatus
+  record: StockReservation!
+}
+
+enum CycleCountStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CycleCountFilter {
+  ids: [ID!]
+  statuses: [CycleCountStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CycleCountFilter!]
+}
+
+type CycleCount implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CycleCountStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CycleCountNote!]!
+  stockAdjustment: StockAdjustment
+}
+
+type CycleCountNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CycleCount!
+}
+
+union CycleCountSearchHit = CycleCount | CycleCountNote
+
+type CycleCountEdge {
+  cursor: String!
+  node: CycleCount!
+}
+
+type CycleCountConnection {
+  edges: [CycleCountEdge!]!
+  nextCursor: String
+}
+
+type CycleCountEvent {
+  occurredAt: DateTime!
+  previousStatus: CycleCountStatus
+  record: CycleCount!
+}
+
+enum StockAdjustmentStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input StockAdjustmentFilter {
+  ids: [ID!]
+  statuses: [StockAdjustmentStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [StockAdjustmentFilter!]
+}
+
+type StockAdjustment implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: StockAdjustmentStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [StockAdjustmentNote!]!
+  lotBatch: LotBatch
+}
+
+type StockAdjustmentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: StockAdjustment!
+}
+
+union StockAdjustmentSearchHit = StockAdjustment | StockAdjustmentNote
+
+type StockAdjustmentEdge {
+  cursor: String!
+  node: StockAdjustment!
+}
+
+type StockAdjustmentConnection {
+  edges: [StockAdjustmentEdge!]!
+  nextCursor: String
+}
+
+type StockAdjustmentEvent {
+  occurredAt: DateTime!
+  previousStatus: StockAdjustmentStatus
+  record: StockAdjustment!
+}
+
+enum LotBatchStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input LotBatchFilter {
+  ids: [ID!]
+  statuses: [LotBatchStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [LotBatchFilter!]
+}
+
+type LotBatch implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: LotBatchStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [LotBatchNote!]!
+  serialNumber: SerialNumber
+}
+
+type LotBatchNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: LotBatch!
+}
+
+union LotBatchSearchHit = LotBatch | LotBatchNote
+
+type LotBatchEdge {
+  cursor: String!
+  node: LotBatch!
+}
+
+type LotBatchConnection {
+  edges: [LotBatchEdge!]!
+  nextCursor: String
+}
+
+type LotBatchEvent {
+  occurredAt: DateTime!
+  previousStatus: LotBatchStatus
+  record: LotBatch!
+}
+
+enum SerialNumberStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SerialNumberFilter {
+  ids: [ID!]
+  statuses: [SerialNumberStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SerialNumberFilter!]
+}
+
+type SerialNumber implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SerialNumberStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SerialNumberNote!]!
+  expiryAlert: ExpiryAlert
+}
+
+type SerialNumberNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SerialNumber!
+}
+
+union SerialNumberSearchHit = SerialNumber | SerialNumberNote
+
+type SerialNumberEdge {
+  cursor: String!
+  node: SerialNumber!
+}
+
+type SerialNumberConnection {
+  edges: [SerialNumberEdge!]!
+  nextCursor: String
+}
+
+type SerialNumberEvent {
+  occurredAt: DateTime!
+  previousStatus: SerialNumberStatus
+  record: SerialNumber!
+}
+
+enum ExpiryAlertStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ExpiryAlertFilter {
+  ids: [ID!]
+  statuses: [ExpiryAlertStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ExpiryAlertFilter!]
+}
+
+type ExpiryAlert implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ExpiryAlertStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ExpiryAlertNote!]!
+  reorderPolicy: ReorderPolicy
+}
+
+type ExpiryAlertNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ExpiryAlert!
+}
+
+union ExpiryAlertSearchHit = ExpiryAlert | ExpiryAlertNote
+
+type ExpiryAlertEdge {
+  cursor: String!
+  node: ExpiryAlert!
+}
+
+type ExpiryAlertConnection {
+  edges: [ExpiryAlertEdge!]!
+  nextCursor: String
+}
+
+type ExpiryAlertEvent {
+  occurredAt: DateTime!
+  previousStatus: ExpiryAlertStatus
+  record: ExpiryAlert!
+}
+
+enum ReorderPolicyStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ReorderPolicyFilter {
+  ids: [ID!]
+  statuses: [ReorderPolicyStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ReorderPolicyFilter!]
+}
+
+type ReorderPolicy implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ReorderPolicyStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ReorderPolicyNote!]!
+  billOfMaterials: BillOfMaterials
+}
+
+type ReorderPolicyNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ReorderPolicy!
+}
+
+union ReorderPolicySearchHit = ReorderPolicy | ReorderPolicyNote
+
+type ReorderPolicyEdge {
+  cursor: String!
+  node: ReorderPolicy!
+}
+
+type ReorderPolicyConnection {
+  edges: [ReorderPolicyEdge!]!
+  nextCursor: String
+}
+
+type ReorderPolicyEvent {
+  occurredAt: DateTime!
+  previousStatus: ReorderPolicyStatus
+  record: ReorderPolicy!
+}
+
+enum BillOfMaterialsStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BillOfMaterialsFilter {
+  ids: [ID!]
+  statuses: [BillOfMaterialsStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BillOfMaterialsFilter!]
+}
+
+type BillOfMaterials implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BillOfMaterialsStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BillOfMaterialsNote!]!
+  bomComponent: BomComponent
+}
+
+type BillOfMaterialsNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BillOfMaterials!
+}
+
+union BillOfMaterialsSearchHit = BillOfMaterials | BillOfMaterialsNote
+
+type BillOfMaterialsEdge {
+  cursor: String!
+  node: BillOfMaterials!
+}
+
+type BillOfMaterialsConnection {
+  edges: [BillOfMaterialsEdge!]!
+  nextCursor: String
+}
+
+type BillOfMaterialsEvent {
+  occurredAt: DateTime!
+  previousStatus: BillOfMaterialsStatus
+  record: BillOfMaterials!
+}
+
+enum BomComponentStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input BomComponentFilter {
+  ids: [ID!]
+  statuses: [BomComponentStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [BomComponentFilter!]
+}
+
+type BomComponent implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: BomComponentStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [BomComponentNote!]!
+  workCenter: WorkCenter
+}
+
+type BomComponentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: BomComponent!
+}
+
+union BomComponentSearchHit = BomComponent | BomComponentNote
+
+type BomComponentEdge {
+  cursor: String!
+  node: BomComponent!
+}
+
+type BomComponentConnection {
+  edges: [BomComponentEdge!]!
+  nextCursor: String
+}
+
+type BomComponentEvent {
+  occurredAt: DateTime!
+  previousStatus: BomComponentStatus
+  record: BomComponent!
+}
+
+enum WorkCenterStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WorkCenterFilter {
+  ids: [ID!]
+  statuses: [WorkCenterStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WorkCenterFilter!]
+}
+
+type WorkCenter implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: WorkCenterStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WorkCenterNote!]!
+  machineAsset: MachineAsset
+}
+
+type WorkCenterNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: WorkCenter!
+}
+
+union WorkCenterSearchHit = WorkCenter | WorkCenterNote
+
+type WorkCenterEdge {
+  cursor: String!
+  node: WorkCenter!
+}
+
+type WorkCenterConnection {
+  edges: [WorkCenterEdge!]!
+  nextCursor: String
+}
+
+type WorkCenterEvent {
+  occurredAt: DateTime!
+  previousStatus: WorkCenterStatus
+  record: WorkCenter!
+}
+
+enum MachineAssetStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input MachineAssetFilter {
+  ids: [ID!]
+  statuses: [MachineAssetStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [MachineAssetFilter!]
+}
+
+type MachineAsset implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: MachineAssetStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [MachineAssetNote!]!
+  routingStep: RoutingStep
+}
+
+type MachineAssetNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: MachineAsset!
+}
+
+union MachineAssetSearchHit = MachineAsset | MachineAssetNote
+
+type MachineAssetEdge {
+  cursor: String!
+  node: MachineAsset!
+}
+
+type MachineAssetConnection {
+  edges: [MachineAssetEdge!]!
+  nextCursor: String
+}
+
+type MachineAssetEvent {
+  occurredAt: DateTime!
+  previousStatus: MachineAssetStatus
+  record: MachineAsset!
+}
+
+enum RoutingStepStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input RoutingStepFilter {
+  ids: [ID!]
+  statuses: [RoutingStepStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [RoutingStepFilter!]
+}
+
+type RoutingStep implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: RoutingStepStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [RoutingStepNote!]!
+  productionPlan: ProductionPlan
+}
+
+type RoutingStepNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: RoutingStep!
+}
+
+union RoutingStepSearchHit = RoutingStep | RoutingStepNote
+
+type RoutingStepEdge {
+  cursor: String!
+  node: RoutingStep!
+}
+
+type RoutingStepConnection {
+  edges: [RoutingStepEdge!]!
+  nextCursor: String
+}
+
+type RoutingStepEvent {
+  occurredAt: DateTime!
+  previousStatus: RoutingStepStatus
+  record: RoutingStep!
+}
+
+enum ProductionPlanStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ProductionPlanFilter {
+  ids: [ID!]
+  statuses: [ProductionPlanStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ProductionPlanFilter!]
+}
+
+type ProductionPlan implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ProductionPlanStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ProductionPlanNote!]!
+  workOrder: WorkOrder
+}
+
+type ProductionPlanNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ProductionPlan!
+}
+
+union ProductionPlanSearchHit = ProductionPlan | ProductionPlanNote
+
+type ProductionPlanEdge {
+  cursor: String!
+  node: ProductionPlan!
+}
+
+type ProductionPlanConnection {
+  edges: [ProductionPlanEdge!]!
+  nextCursor: String
+}
+
+type ProductionPlanEvent {
+  occurredAt: DateTime!
+  previousStatus: ProductionPlanStatus
+  record: ProductionPlan!
+}
+
+enum WorkOrderStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WorkOrderFilter {
+  ids: [ID!]
+  statuses: [WorkOrderStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WorkOrderFilter!]
+}
+
+type WorkOrder implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: WorkOrderStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WorkOrderNote!]!
+  workOrderTask: WorkOrderTask
+}
+
+type WorkOrderNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: WorkOrder!
+}
+
+union WorkOrderSearchHit = WorkOrder | WorkOrderNote
+
+type WorkOrderEdge {
+  cursor: String!
+  node: WorkOrder!
+}
+
+type WorkOrderConnection {
+  edges: [WorkOrderEdge!]!
+  nextCursor: String
+}
+
+type WorkOrderEvent {
+  occurredAt: DateTime!
+  previousStatus: WorkOrderStatus
+  record: WorkOrder!
+}
+
+enum WorkOrderTaskStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WorkOrderTaskFilter {
+  ids: [ID!]
+  statuses: [WorkOrderTaskStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WorkOrderTaskFilter!]
+}
+
+type WorkOrderTask implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: WorkOrderTaskStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WorkOrderTaskNote!]!
+  materialIssue: MaterialIssue
+}
+
+type WorkOrderTaskNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: WorkOrderTask!
+}
+
+union WorkOrderTaskSearchHit = WorkOrderTask | WorkOrderTaskNote
+
+type WorkOrderTaskEdge {
+  cursor: String!
+  node: WorkOrderTask!
+}
+
+type WorkOrderTaskConnection {
+  edges: [WorkOrderTaskEdge!]!
+  nextCursor: String
+}
+
+type WorkOrderTaskEvent {
+  occurredAt: DateTime!
+  previousStatus: WorkOrderTaskStatus
+  record: WorkOrderTask!
+}
+
+enum MaterialIssueStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input MaterialIssueFilter {
+  ids: [ID!]
+  statuses: [MaterialIssueStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [MaterialIssueFilter!]
+}
+
+type MaterialIssue implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: MaterialIssueStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [MaterialIssueNote!]!
+  shopFloorLog: ShopFloorLog
+}
+
+type MaterialIssueNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: MaterialIssue!
+}
+
+union MaterialIssueSearchHit = MaterialIssue | MaterialIssueNote
+
+type MaterialIssueEdge {
+  cursor: String!
+  node: MaterialIssue!
+}
+
+type MaterialIssueConnection {
+  edges: [MaterialIssueEdge!]!
+  nextCursor: String
+}
+
+type MaterialIssueEvent {
+  occurredAt: DateTime!
+  previousStatus: MaterialIssueStatus
+  record: MaterialIssue!
+}
+
+enum ShopFloorLogStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ShopFloorLogFilter {
+  ids: [ID!]
+  statuses: [ShopFloorLogStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ShopFloorLogFilter!]
+}
+
+type ShopFloorLog implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ShopFloorLogStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ShopFloorLogNote!]!
+  scrapReport: ScrapReport
+}
+
+type ShopFloorLogNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ShopFloorLog!
+}
+
+union ShopFloorLogSearchHit = ShopFloorLog | ShopFloorLogNote
+
+type ShopFloorLogEdge {
+  cursor: String!
+  node: ShopFloorLog!
+}
+
+type ShopFloorLogConnection {
+  edges: [ShopFloorLogEdge!]!
+  nextCursor: String
+}
+
+type ShopFloorLogEvent {
+  occurredAt: DateTime!
+  previousStatus: ShopFloorLogStatus
+  record: ShopFloorLog!
+}
+
+enum ScrapReportStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ScrapReportFilter {
+  ids: [ID!]
+  statuses: [ScrapReportStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ScrapReportFilter!]
+}
+
+type ScrapReport implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ScrapReportStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ScrapReportNote!]!
+  yieldMetric: YieldMetric
+}
+
+type ScrapReportNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ScrapReport!
+}
+
+union ScrapReportSearchHit = ScrapReport | ScrapReportNote
+
+type ScrapReportEdge {
+  cursor: String!
+  node: ScrapReport!
+}
+
+type ScrapReportConnection {
+  edges: [ScrapReportEdge!]!
+  nextCursor: String
+}
+
+type ScrapReportEvent {
+  occurredAt: DateTime!
+  previousStatus: ScrapReportStatus
+  record: ScrapReport!
+}
+
+enum YieldMetricStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input YieldMetricFilter {
+  ids: [ID!]
+  statuses: [YieldMetricStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [YieldMetricFilter!]
+}
+
+type YieldMetric implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: YieldMetricStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [YieldMetricNote!]!
+  qualityPlan: QualityPlan
+}
+
+type YieldMetricNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: YieldMetric!
+}
+
+union YieldMetricSearchHit = YieldMetric | YieldMetricNote
+
+type YieldMetricEdge {
+  cursor: String!
+  node: YieldMetric!
+}
+
+type YieldMetricConnection {
+  edges: [YieldMetricEdge!]!
+  nextCursor: String
+}
+
+type YieldMetricEvent {
+  occurredAt: DateTime!
+  previousStatus: YieldMetricStatus
+  record: YieldMetric!
+}
+
+enum QualityPlanStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input QualityPlanFilter {
+  ids: [ID!]
+  statuses: [QualityPlanStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [QualityPlanFilter!]
+}
+
+type QualityPlan implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: QualityPlanStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [QualityPlanNote!]!
+  inspectionCheck: InspectionCheck
+}
+
+type QualityPlanNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: QualityPlan!
+}
+
+union QualityPlanSearchHit = QualityPlan | QualityPlanNote
+
+type QualityPlanEdge {
+  cursor: String!
+  node: QualityPlan!
+}
+
+type QualityPlanConnection {
+  edges: [QualityPlanEdge!]!
+  nextCursor: String
+}
+
+type QualityPlanEvent {
+  occurredAt: DateTime!
+  previousStatus: QualityPlanStatus
+  record: QualityPlan!
+}
+
+enum InspectionCheckStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input InspectionCheckFilter {
+  ids: [ID!]
+  statuses: [InspectionCheckStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [InspectionCheckFilter!]
+}
+
+type InspectionCheck implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: InspectionCheckStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [InspectionCheckNote!]!
+  nonConformance: NonConformance
+}
+
+type InspectionCheckNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: InspectionCheck!
+}
+
+union InspectionCheckSearchHit = InspectionCheck | InspectionCheckNote
+
+type InspectionCheckEdge {
+  cursor: String!
+  node: InspectionCheck!
+}
+
+type InspectionCheckConnection {
+  edges: [InspectionCheckEdge!]!
+  nextCursor: String
+}
+
+type InspectionCheckEvent {
+  occurredAt: DateTime!
+  previousStatus: InspectionCheckStatus
+  record: InspectionCheck!
+}
+
+enum NonConformanceStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input NonConformanceFilter {
+  ids: [ID!]
+  statuses: [NonConformanceStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [NonConformanceFilter!]
+}
+
+type NonConformance implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: NonConformanceStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [NonConformanceNote!]!
+  correctiveAction: CorrectiveAction
+}
+
+type NonConformanceNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: NonConformance!
+}
+
+union NonConformanceSearchHit = NonConformance | NonConformanceNote
+
+type NonConformanceEdge {
+  cursor: String!
+  node: NonConformance!
+}
+
+type NonConformanceConnection {
+  edges: [NonConformanceEdge!]!
+  nextCursor: String
+}
+
+type NonConformanceEvent {
+  occurredAt: DateTime!
+  previousStatus: NonConformanceStatus
+  record: NonConformance!
+}
+
+enum CorrectiveActionStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CorrectiveActionFilter {
+  ids: [ID!]
+  statuses: [CorrectiveActionStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CorrectiveActionFilter!]
+}
+
+type CorrectiveAction implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CorrectiveActionStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CorrectiveActionNote!]!
+  calibrationLog: CalibrationLog
+}
+
+type CorrectiveActionNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CorrectiveAction!
+}
+
+union CorrectiveActionSearchHit = CorrectiveAction | CorrectiveActionNote
+
+type CorrectiveActionEdge {
+  cursor: String!
+  node: CorrectiveAction!
+}
+
+type CorrectiveActionConnection {
+  edges: [CorrectiveActionEdge!]!
+  nextCursor: String
+}
+
+type CorrectiveActionEvent {
+  occurredAt: DateTime!
+  previousStatus: CorrectiveActionStatus
+  record: CorrectiveAction!
+}
+
+enum CalibrationLogStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CalibrationLogFilter {
+  ids: [ID!]
+  statuses: [CalibrationLogStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CalibrationLogFilter!]
+}
+
+type CalibrationLog implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CalibrationLogStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CalibrationLogNote!]!
+  complianceCert: ComplianceCert
+}
+
+type CalibrationLogNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CalibrationLog!
+}
+
+union CalibrationLogSearchHit = CalibrationLog | CalibrationLogNote
+
+type CalibrationLogEdge {
+  cursor: String!
+  node: CalibrationLog!
+}
+
+type CalibrationLogConnection {
+  edges: [CalibrationLogEdge!]!
+  nextCursor: String
+}
+
+type CalibrationLogEvent {
+  occurredAt: DateTime!
+  previousStatus: CalibrationLogStatus
+  record: CalibrationLog!
+}
+
+enum ComplianceCertStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ComplianceCertFilter {
+  ids: [ID!]
+  statuses: [ComplianceCertStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ComplianceCertFilter!]
+}
+
+type ComplianceCert implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ComplianceCertStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ComplianceCertNote!]!
+  maintenancePlan: MaintenancePlan
+}
+
+type ComplianceCertNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ComplianceCert!
+}
+
+union ComplianceCertSearchHit = ComplianceCert | ComplianceCertNote
+
+type ComplianceCertEdge {
+  cursor: String!
+  node: ComplianceCert!
+}
+
+type ComplianceCertConnection {
+  edges: [ComplianceCertEdge!]!
+  nextCursor: String
+}
+
+type ComplianceCertEvent {
+  occurredAt: DateTime!
+  previousStatus: ComplianceCertStatus
+  record: ComplianceCert!
+}
+
+enum MaintenancePlanStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input MaintenancePlanFilter {
+  ids: [ID!]
+  statuses: [MaintenancePlanStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [MaintenancePlanFilter!]
+}
+
+type MaintenancePlan implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: MaintenancePlanStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [MaintenancePlanNote!]!
+  maintenanceTicket: MaintenanceTicket
+}
+
+type MaintenancePlanNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: MaintenancePlan!
+}
+
+union MaintenancePlanSearchHit = MaintenancePlan | MaintenancePlanNote
+
+type MaintenancePlanEdge {
+  cursor: String!
+  node: MaintenancePlan!
+}
+
+type MaintenancePlanConnection {
+  edges: [MaintenancePlanEdge!]!
+  nextCursor: String
+}
+
+type MaintenancePlanEvent {
+  occurredAt: DateTime!
+  previousStatus: MaintenancePlanStatus
+  record: MaintenancePlan!
+}
+
+enum MaintenanceTicketStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input MaintenanceTicketFilter {
+  ids: [ID!]
+  statuses: [MaintenanceTicketStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [MaintenanceTicketFilter!]
+}
+
+type MaintenanceTicket implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: MaintenanceTicketStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [MaintenanceTicketNote!]!
+  sparePart: SparePart
+}
+
+type MaintenanceTicketNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: MaintenanceTicket!
+}
+
+union MaintenanceTicketSearchHit = MaintenanceTicket | MaintenanceTicketNote
+
+type MaintenanceTicketEdge {
+  cursor: String!
+  node: MaintenanceTicket!
+}
+
+type MaintenanceTicketConnection {
+  edges: [MaintenanceTicketEdge!]!
+  nextCursor: String
+}
+
+type MaintenanceTicketEvent {
+  occurredAt: DateTime!
+  previousStatus: MaintenanceTicketStatus
+  record: MaintenanceTicket!
+}
+
+enum SparePartStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SparePartFilter {
+  ids: [ID!]
+  statuses: [SparePartStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SparePartFilter!]
+}
+
+type SparePart implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: SparePartStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SparePartNote!]!
+  equipmentMeter: EquipmentMeter
+}
+
+type SparePartNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SparePart!
+}
+
+union SparePartSearchHit = SparePart | SparePartNote
+
+type SparePartEdge {
+  cursor: String!
+  node: SparePart!
+}
+
+type SparePartConnection {
+  edges: [SparePartEdge!]!
+  nextCursor: String
+}
+
+type SparePartEvent {
+  occurredAt: DateTime!
+  previousStatus: SparePartStatus
+  record: SparePart!
+}
+
+enum EquipmentMeterStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input EquipmentMeterFilter {
+  ids: [ID!]
+  statuses: [EquipmentMeterStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [EquipmentMeterFilter!]
+}
+
+type EquipmentMeter implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: EquipmentMeterStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [EquipmentMeterNote!]!
+  carrier: Carrier
+}
+
+type EquipmentMeterNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: EquipmentMeter!
+}
+
+union EquipmentMeterSearchHit = EquipmentMeter | EquipmentMeterNote
+
+type EquipmentMeterEdge {
+  cursor: String!
+  node: EquipmentMeter!
+}
+
+type EquipmentMeterConnection {
+  edges: [EquipmentMeterEdge!]!
+  nextCursor: String
+}
+
+type EquipmentMeterEvent {
+  occurredAt: DateTime!
+  previousStatus: EquipmentMeterStatus
+  record: EquipmentMeter!
+}
+
+enum CarrierStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CarrierFilter {
+  ids: [ID!]
+  statuses: [CarrierStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CarrierFilter!]
+}
+
+type Carrier implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CarrierStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CarrierNote!]!
+  shippingRate: ShippingRate
+}
+
+type CarrierNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Carrier!
+}
+
+union CarrierSearchHit = Carrier | CarrierNote
+
+type CarrierEdge {
+  cursor: String!
+  node: Carrier!
+}
+
+type CarrierConnection {
+  edges: [CarrierEdge!]!
+  nextCursor: String
+}
+
+type CarrierEvent {
+  occurredAt: DateTime!
+  previousStatus: CarrierStatus
+  record: Carrier!
+}
+
+enum ShippingRateStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ShippingRateFilter {
+  ids: [ID!]
+  statuses: [ShippingRateStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ShippingRateFilter!]
+}
+
+type ShippingRate implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ShippingRateStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ShippingRateNote!]!
+  shipment: Shipment
+}
+
+type ShippingRateNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ShippingRate!
+}
+
+union ShippingRateSearchHit = ShippingRate | ShippingRateNote
+
+type ShippingRateEdge {
+  cursor: String!
+  node: ShippingRate!
+}
+
+type ShippingRateConnection {
+  edges: [ShippingRateEdge!]!
+  nextCursor: String
+}
+
+type ShippingRateEvent {
+  occurredAt: DateTime!
+  previousStatus: ShippingRateStatus
+  record: ShippingRate!
+}
+
+enum ShipmentStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ShipmentFilter {
+  ids: [ID!]
+  statuses: [ShipmentStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ShipmentFilter!]
+}
+
+type Shipment implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ShipmentStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ShipmentNote!]!
+  shipmentParcel: ShipmentParcel
+}
+
+type ShipmentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Shipment!
+}
+
+union ShipmentSearchHit = Shipment | ShipmentNote
+
+type ShipmentEdge {
+  cursor: String!
+  node: Shipment!
+}
+
+type ShipmentConnection {
+  edges: [ShipmentEdge!]!
+  nextCursor: String
+}
+
+type ShipmentEvent {
+  occurredAt: DateTime!
+  previousStatus: ShipmentStatus
+  record: Shipment!
+}
+
+enum ShipmentParcelStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ShipmentParcelFilter {
+  ids: [ID!]
+  statuses: [ShipmentParcelStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ShipmentParcelFilter!]
+}
+
+type ShipmentParcel implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: ShipmentParcelStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ShipmentParcelNote!]!
+  pickWave: PickWave
+}
+
+type ShipmentParcelNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: ShipmentParcel!
+}
+
+union ShipmentParcelSearchHit = ShipmentParcel | ShipmentParcelNote
+
+type ShipmentParcelEdge {
+  cursor: String!
+  node: ShipmentParcel!
+}
+
+type ShipmentParcelConnection {
+  edges: [ShipmentParcelEdge!]!
+  nextCursor: String
+}
+
+type ShipmentParcelEvent {
+  occurredAt: DateTime!
+  previousStatus: ShipmentParcelStatus
+  record: ShipmentParcel!
+}
+
+enum PickWaveStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PickWaveFilter {
+  ids: [ID!]
+  statuses: [PickWaveStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PickWaveFilter!]
+}
+
+type PickWave implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PickWaveStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PickWaveNote!]!
+  packSlip: PackSlip
+}
+
+type PickWaveNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PickWave!
+}
+
+union PickWaveSearchHit = PickWave | PickWaveNote
+
+type PickWaveEdge {
+  cursor: String!
+  node: PickWave!
+}
+
+type PickWaveConnection {
+  edges: [PickWaveEdge!]!
+  nextCursor: String
+}
+
+type PickWaveEvent {
+  occurredAt: DateTime!
+  previousStatus: PickWaveStatus
+  record: PickWave!
+}
+
+enum PackSlipStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PackSlipFilter {
+  ids: [ID!]
+  statuses: [PackSlipStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PackSlipFilter!]
+}
+
+type PackSlip implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: PackSlipStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PackSlipNote!]!
+  deliveryRoute: DeliveryRoute
+}
+
+type PackSlipNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PackSlip!
+}
+
+union PackSlipSearchHit = PackSlip | PackSlipNote
+
+type PackSlipEdge {
+  cursor: String!
+  node: PackSlip!
+}
+
+type PackSlipConnection {
+  edges: [PackSlipEdge!]!
+  nextCursor: String
+}
+
+type PackSlipEvent {
+  occurredAt: DateTime!
+  previousStatus: PackSlipStatus
+  record: PackSlip!
+}
+
+enum DeliveryRouteStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DeliveryRouteFilter {
+  ids: [ID!]
+  statuses: [DeliveryRouteStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DeliveryRouteFilter!]
+}
+
+type DeliveryRoute implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DeliveryRouteStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DeliveryRouteNote!]!
+  fleetVehicle: FleetVehicle
+}
+
+type DeliveryRouteNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: DeliveryRoute!
+}
+
+union DeliveryRouteSearchHit = DeliveryRoute | DeliveryRouteNote
+
+type DeliveryRouteEdge {
+  cursor: String!
+  node: DeliveryRoute!
+}
+
+type DeliveryRouteConnection {
+  edges: [DeliveryRouteEdge!]!
+  nextCursor: String
+}
+
+type DeliveryRouteEvent {
+  occurredAt: DateTime!
+  previousStatus: DeliveryRouteStatus
+  record: DeliveryRoute!
+}
+
+enum FleetVehicleStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input FleetVehicleFilter {
+  ids: [ID!]
+  statuses: [FleetVehicleStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [FleetVehicleFilter!]
+}
+
+type FleetVehicle implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: FleetVehicleStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [FleetVehicleNote!]!
+  driverLog: DriverLog
+}
+
+type FleetVehicleNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: FleetVehicle!
+}
+
+union FleetVehicleSearchHit = FleetVehicle | FleetVehicleNote
+
+type FleetVehicleEdge {
+  cursor: String!
+  node: FleetVehicle!
+}
+
+type FleetVehicleConnection {
+  edges: [FleetVehicleEdge!]!
+  nextCursor: String
+}
+
+type FleetVehicleEvent {
+  occurredAt: DateTime!
+  previousStatus: FleetVehicleStatus
+  record: FleetVehicle!
+}
+
+enum DriverLogStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DriverLogFilter {
+  ids: [ID!]
+  statuses: [DriverLogStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DriverLogFilter!]
+}
+
+type DriverLog implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: DriverLogStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DriverLogNote!]!
+  customsDeclaration: CustomsDeclaration
+}
+
+type DriverLogNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: DriverLog!
+}
+
+union DriverLogSearchHit = DriverLog | DriverLogNote
+
+type DriverLogEdge {
+  cursor: String!
+  node: DriverLog!
+}
+
+type DriverLogConnection {
+  edges: [DriverLogEdge!]!
+  nextCursor: String
+}
+
+type DriverLogEvent {
+  occurredAt: DateTime!
+  previousStatus: DriverLogStatus
+  record: DriverLog!
+}
+
+enum CustomsDeclarationStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CustomsDeclarationFilter {
+  ids: [ID!]
+  statuses: [CustomsDeclarationStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CustomsDeclarationFilter!]
+}
+
+type CustomsDeclaration implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: CustomsDeclarationStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CustomsDeclarationNote!]!
+  warehouseTransfer: WarehouseTransfer
+}
+
+type CustomsDeclarationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: CustomsDeclaration!
+}
+
+union CustomsDeclarationSearchHit = CustomsDeclaration | CustomsDeclarationNote
+
+type CustomsDeclarationEdge {
+  cursor: String!
+  node: CustomsDeclaration!
+}
+
+type CustomsDeclarationConnection {
+  edges: [CustomsDeclarationEdge!]!
+  nextCursor: String
+}
+
+type CustomsDeclarationEvent {
+  occurredAt: DateTime!
+  previousStatus: CustomsDeclarationStatus
+  record: CustomsDeclaration!
+}
+
+enum WarehouseTransferStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WarehouseTransferFilter {
+  ids: [ID!]
+  statuses: [WarehouseTransferStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WarehouseTransferFilter!]
+}
+
+type WarehouseTransfer implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: WarehouseTransferStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WarehouseTransferNote!]!
+  kpiSnapshot: KpiSnapshot
+}
+
+type WarehouseTransferNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: WarehouseTransfer!
+}
+
+union WarehouseTransferSearchHit = WarehouseTransfer | WarehouseTransferNote
+
+type WarehouseTransferEdge {
+  cursor: String!
+  node: WarehouseTransfer!
+}
+
+type WarehouseTransferConnection {
+  edges: [WarehouseTransferEdge!]!
+  nextCursor: String
+}
+
+type WarehouseTransferEvent {
+  occurredAt: DateTime!
+  previousStatus: WarehouseTransferStatus
+  record: WarehouseTransfer!
+}
+
+enum KpiSnapshotStatus {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input KpiSnapshotFilter {
+  ids: [ID!]
+  statuses: [KpiSnapshotStatus!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [KpiSnapshotFilter!]
+}
+
+type KpiSnapshot implements AuditableRecord {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  code: String!
+  status: KpiSnapshotStatus!
+  amount: Decimal!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [KpiSnapshotNote!]!
+  organization: Organization
+}
+
+type KpiSnapshotNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: KpiSnapshot!
+}
+
+union KpiSnapshotSearchHit = KpiSnapshot | KpiSnapshotNote
+
+type KpiSnapshotEdge {
+  cursor: String!
+  node: KpiSnapshot!
+}
+
+type KpiSnapshotConnection {
+  edges: [KpiSnapshotEdge!]!
+  nextCursor: String
+}
+
+type KpiSnapshotEvent {
+  occurredAt: DateTime!
+  previousStatus: KpiSnapshotStatus
+  record: KpiSnapshot!
+}
+
+type Query {
+  node(id: ID!): AuditableRecord
+  organizationPage(filter: OrganizationFilter, first: Int = 20, after: String): OrganizationConnection!
+  searchOrganization(text: String!): [OrganizationSearchHit!]!
+  businessUnitPage(filter: BusinessUnitFilter, first: Int = 20, after: String): BusinessUnitConnection!
+  searchBusinessUnit(text: String!): [BusinessUnitSearchHit!]!
+  subsidiaryPage(filter: SubsidiaryFilter, first: Int = 20, after: String): SubsidiaryConnection!
+  searchSubsidiary(text: String!): [SubsidiarySearchHit!]!
+  costCenterPage(filter: CostCenterFilter, first: Int = 20, after: String): CostCenterConnection!
+  searchCostCenter(text: String!): [CostCenterSearchHit!]!
+  profitCenterPage(filter: ProfitCenterFilter, first: Int = 20, after: String): ProfitCenterConnection!
+  searchProfitCenter(text: String!): [ProfitCenterSearchHit!]!
+  departmentPage(filter: DepartmentFilter, first: Int = 20, after: String): DepartmentConnection!
+  searchDepartment(text: String!): [DepartmentSearchHit!]!
+  employeePage(filter: EmployeeFilter, first: Int = 20, after: String): EmployeeConnection!
+  searchEmployee(text: String!): [EmployeeSearchHit!]!
+  contractorPage(filter: ContractorFilter, first: Int = 20, after: String): ContractorConnection!
+  searchContractor(text: String!): [ContractorSearchHit!]!
+  teamPage(filter: TeamFilter, first: Int = 20, after: String): TeamConnection!
+  searchTeam(text: String!): [TeamSearchHit!]!
+  shiftSchedulePage(filter: ShiftScheduleFilter, first: Int = 20, after: String): ShiftScheduleConnection!
+  searchShiftSchedule(text: String!): [ShiftScheduleSearchHit!]!
+  timeEntryPage(filter: TimeEntryFilter, first: Int = 20, after: String): TimeEntryConnection!
+  searchTimeEntry(text: String!): [TimeEntrySearchHit!]!
+  payrollRunPage(filter: PayrollRunFilter, first: Int = 20, after: String): PayrollRunConnection!
+  searchPayrollRun(text: String!): [PayrollRunSearchHit!]!
+  payStubPage(filter: PayStubFilter, first: Int = 20, after: String): PayStubConnection!
+  searchPayStub(text: String!): [PayStubSearchHit!]!
+  benefitPlanPage(filter: BenefitPlanFilter, first: Int = 20, after: String): BenefitPlanConnection!
+  searchBenefitPlan(text: String!): [BenefitPlanSearchHit!]!
+  expenseClaimPage(filter: ExpenseClaimFilter, first: Int = 20, after: String): ExpenseClaimConnection!
+  searchExpenseClaim(text: String!): [ExpenseClaimSearchHit!]!
+  expensePolicyPage(filter: ExpensePolicyFilter, first: Int = 20, after: String): ExpensePolicyConnection!
+  searchExpensePolicy(text: String!): [ExpensePolicySearchHit!]!
+  travelRequestPage(filter: TravelRequestFilter, first: Int = 20, after: String): TravelRequestConnection!
+  searchTravelRequest(text: String!): [TravelRequestSearchHit!]!
+  approvalChainPage(filter: ApprovalChainFilter, first: Int = 20, after: String): ApprovalChainConnection!
+  searchApprovalChain(text: String!): [ApprovalChainSearchHit!]!
+  ledgerAccountPage(filter: LedgerAccountFilter, first: Int = 20, after: String): LedgerAccountConnection!
+  searchLedgerAccount(text: String!): [LedgerAccountSearchHit!]!
+  journalEntryPage(filter: JournalEntryFilter, first: Int = 20, after: String): JournalEntryConnection!
+  searchJournalEntry(text: String!): [JournalEntrySearchHit!]!
+  journalLinePage(filter: JournalLineFilter, first: Int = 20, after: String): JournalLineConnection!
+  searchJournalLine(text: String!): [JournalLineSearchHit!]!
+  fiscalPeriodPage(filter: FiscalPeriodFilter, first: Int = 20, after: String): FiscalPeriodConnection!
+  searchFiscalPeriod(text: String!): [FiscalPeriodSearchHit!]!
+  trialBalancePage(filter: TrialBalanceFilter, first: Int = 20, after: String): TrialBalanceConnection!
+  searchTrialBalance(text: String!): [TrialBalanceSearchHit!]!
+  budgetPlanPage(filter: BudgetPlanFilter, first: Int = 20, after: String): BudgetPlanConnection!
+  searchBudgetPlan(text: String!): [BudgetPlanSearchHit!]!
+  budgetAllocationPage(filter: BudgetAllocationFilter, first: Int = 20, after: String): BudgetAllocationConnection!
+  searchBudgetAllocation(text: String!): [BudgetAllocationSearchHit!]!
+  forecastModelPage(filter: ForecastModelFilter, first: Int = 20, after: String): ForecastModelConnection!
+  searchForecastModel(text: String!): [ForecastModelSearchHit!]!
+  cashFlowItemPage(filter: CashFlowItemFilter, first: Int = 20, after: String): CashFlowItemConnection!
+  searchCashFlowItem(text: String!): [CashFlowItemSearchHit!]!
+  bankAccountPage(filter: BankAccountFilter, first: Int = 20, after: String): BankAccountConnection!
+  searchBankAccount(text: String!): [BankAccountSearchHit!]!
+  bankStatementPage(filter: BankStatementFilter, first: Int = 20, after: String): BankStatementConnection!
+  searchBankStatement(text: String!): [BankStatementSearchHit!]!
+  reconciliationPage(filter: ReconciliationFilter, first: Int = 20, after: String): ReconciliationConnection!
+  searchReconciliation(text: String!): [ReconciliationSearchHit!]!
+  taxCodePage(filter: TaxCodeFilter, first: Int = 20, after: String): TaxCodeConnection!
+  searchTaxCode(text: String!): [TaxCodeSearchHit!]!
+  taxReturnPage(filter: TaxReturnFilter, first: Int = 20, after: String): TaxReturnConnection!
+  searchTaxReturn(text: String!): [TaxReturnSearchHit!]!
+  currencyRatePage(filter: CurrencyRateFilter, first: Int = 20, after: String): CurrencyRateConnection!
+  searchCurrencyRate(text: String!): [CurrencyRateSearchHit!]!
+  fixedAssetPage(filter: FixedAssetFilter, first: Int = 20, after: String): FixedAssetConnection!
+  searchFixedAsset(text: String!): [FixedAssetSearchHit!]!
+  depreciationRulePage(filter: DepreciationRuleFilter, first: Int = 20, after: String): DepreciationRuleConnection!
+  searchDepreciationRule(text: String!): [DepreciationRuleSearchHit!]!
+  auditTrailPage(filter: AuditTrailFilter, first: Int = 20, after: String): AuditTrailConnection!
+  searchAuditTrail(text: String!): [AuditTrailSearchHit!]!
+  customerAccountPage(filter: CustomerAccountFilter, first: Int = 20, after: String): CustomerAccountConnection!
+  searchCustomerAccount(text: String!): [CustomerAccountSearchHit!]!
+  customerContactPage(filter: CustomerContactFilter, first: Int = 20, after: String): CustomerContactConnection!
+  searchCustomerContact(text: String!): [CustomerContactSearchHit!]!
+  customerAddressPage(filter: CustomerAddressFilter, first: Int = 20, after: String): CustomerAddressConnection!
+  searchCustomerAddress(text: String!): [CustomerAddressSearchHit!]!
+  creditLimitPage(filter: CreditLimitFilter, first: Int = 20, after: String): CreditLimitConnection!
+  searchCreditLimit(text: String!): [CreditLimitSearchHit!]!
+  priceListPage(filter: PriceListFilter, first: Int = 20, after: String): PriceListConnection!
+  searchPriceList(text: String!): [PriceListSearchHit!]!
+  discountRulePage(filter: DiscountRuleFilter, first: Int = 20, after: String): DiscountRuleConnection!
+  searchDiscountRule(text: String!): [DiscountRuleSearchHit!]!
+  quotePage(filter: QuoteFilter, first: Int = 20, after: String): QuoteConnection!
+  searchQuote(text: String!): [QuoteSearchHit!]!
+  quoteLinePage(filter: QuoteLineFilter, first: Int = 20, after: String): QuoteLineConnection!
+  searchQuoteLine(text: String!): [QuoteLineSearchHit!]!
+  salesOrderPage(filter: SalesOrderFilter, first: Int = 20, after: String): SalesOrderConnection!
+  searchSalesOrder(text: String!): [SalesOrderSearchHit!]!
+  salesOrderLinePage(filter: SalesOrderLineFilter, first: Int = 20, after: String): SalesOrderLineConnection!
+  searchSalesOrderLine(text: String!): [SalesOrderLineSearchHit!]!
+  salesReturnPage(filter: SalesReturnFilter, first: Int = 20, after: String): SalesReturnConnection!
+  searchSalesReturn(text: String!): [SalesReturnSearchHit!]!
+  creditMemoPage(filter: CreditMemoFilter, first: Int = 20, after: String): CreditMemoConnection!
+  searchCreditMemo(text: String!): [CreditMemoSearchHit!]!
+  billingSchedulePage(filter: BillingScheduleFilter, first: Int = 20, after: String): BillingScheduleConnection!
+  searchBillingSchedule(text: String!): [BillingScheduleSearchHit!]!
+  invoicePage(filter: InvoiceFilter, first: Int = 20, after: String): InvoiceConnection!
+  searchInvoice(text: String!): [InvoiceSearchHit!]!
+  invoiceLinePage(filter: InvoiceLineFilter, first: Int = 20, after: String): InvoiceLineConnection!
+  searchInvoiceLine(text: String!): [InvoiceLineSearchHit!]!
+  paymentReceiptPage(filter: PaymentReceiptFilter, first: Int = 20, after: String): PaymentReceiptConnection!
+  searchPaymentReceipt(text: String!): [PaymentReceiptSearchHit!]!
+  paymentAllocationPage(filter: PaymentAllocationFilter, first: Int = 20, after: String): PaymentAllocationConnection!
+  searchPaymentAllocation(text: String!): [PaymentAllocationSearchHit!]!
+  dunningNoticePage(filter: DunningNoticeFilter, first: Int = 20, after: String): DunningNoticeConnection!
+  searchDunningNotice(text: String!): [DunningNoticeSearchHit!]!
+  subscriptionPlanPage(filter: SubscriptionPlanFilter, first: Int = 20, after: String): SubscriptionPlanConnection!
+  searchSubscriptionPlan(text: String!): [SubscriptionPlanSearchHit!]!
+  subscriptionContractPage(filter: SubscriptionContractFilter, first: Int = 20, after: String): SubscriptionContractConnection!
+  searchSubscriptionContract(text: String!): [SubscriptionContractSearchHit!]!
+  usageRecordPage(filter: UsageRecordFilter, first: Int = 20, after: String): UsageRecordConnection!
+  searchUsageRecord(text: String!): [UsageRecordSearchHit!]!
+  renewalNoticePage(filter: RenewalNoticeFilter, first: Int = 20, after: String): RenewalNoticeConnection!
+  searchRenewalNotice(text: String!): [RenewalNoticeSearchHit!]!
+  commissionRulePage(filter: CommissionRuleFilter, first: Int = 20, after: String): CommissionRuleConnection!
+  searchCommissionRule(text: String!): [CommissionRuleSearchHit!]!
+  salesTerritoryPage(filter: SalesTerritoryFilter, first: Int = 20, after: String): SalesTerritoryConnection!
+  searchSalesTerritory(text: String!): [SalesTerritorySearchHit!]!
+  vendorPage(filter: VendorFilter, first: Int = 20, after: String): VendorConnection!
+  searchVendor(text: String!): [VendorSearchHit!]!
+  vendorContactPage(filter: VendorContactFilter, first: Int = 20, after: String): VendorContactConnection!
+  searchVendorContact(text: String!): [VendorContactSearchHit!]!
+  vendorRatingPage(filter: VendorRatingFilter, first: Int = 20, after: String): VendorRatingConnection!
+  searchVendorRating(text: String!): [VendorRatingSearchHit!]!
+  purchaseRequisitionPage(filter: PurchaseRequisitionFilter, first: Int = 20, after: String): PurchaseRequisitionConnection!
+  searchPurchaseRequisition(text: String!): [PurchaseRequisitionSearchHit!]!
+  requestForQuotePage(filter: RequestForQuoteFilter, first: Int = 20, after: String): RequestForQuoteConnection!
+  searchRequestForQuote(text: String!): [RequestForQuoteSearchHit!]!
+  vendorBidPage(filter: VendorBidFilter, first: Int = 20, after: String): VendorBidConnection!
+  searchVendorBid(text: String!): [VendorBidSearchHit!]!
+  purchaseOrderPage(filter: PurchaseOrderFilter, first: Int = 20, after: String): PurchaseOrderConnection!
+  searchPurchaseOrder(text: String!): [PurchaseOrderSearchHit!]!
+  purchaseOrderLinePage(filter: PurchaseOrderLineFilter, first: Int = 20, after: String): PurchaseOrderLineConnection!
+  searchPurchaseOrderLine(text: String!): [PurchaseOrderLineSearchHit!]!
+  goodsReceiptPage(filter: GoodsReceiptFilter, first: Int = 20, after: String): GoodsReceiptConnection!
+  searchGoodsReceipt(text: String!): [GoodsReceiptSearchHit!]!
+  vendorBillPage(filter: VendorBillFilter, first: Int = 20, after: String): VendorBillConnection!
+  searchVendorBill(text: String!): [VendorBillSearchHit!]!
+  vendorPaymentPage(filter: VendorPaymentFilter, first: Int = 20, after: String): VendorPaymentConnection!
+  searchVendorPayment(text: String!): [VendorPaymentSearchHit!]!
+  debitMemoPage(filter: DebitMemoFilter, first: Int = 20, after: String): DebitMemoConnection!
+  searchDebitMemo(text: String!): [DebitMemoSearchHit!]!
+  itemMasterPage(filter: ItemMasterFilter, first: Int = 20, after: String): ItemMasterConnection!
+  searchItemMaster(text: String!): [ItemMasterSearchHit!]!
+  itemVariantPage(filter: ItemVariantFilter, first: Int = 20, after: String): ItemVariantConnection!
+  searchItemVariant(text: String!): [ItemVariantSearchHit!]!
+  itemCategoryPage(filter: ItemCategoryFilter, first: Int = 20, after: String): ItemCategoryConnection!
+  searchItemCategory(text: String!): [ItemCategorySearchHit!]!
+  itemAttributePage(filter: ItemAttributeFilter, first: Int = 20, after: String): ItemAttributeConnection!
+  searchItemAttribute(text: String!): [ItemAttributeSearchHit!]!
+  unitOfMeasurePage(filter: UnitOfMeasureFilter, first: Int = 20, after: String): UnitOfMeasureConnection!
+  searchUnitOfMeasure(text: String!): [UnitOfMeasureSearchHit!]!
+  barcodeRecordPage(filter: BarcodeRecordFilter, first: Int = 20, after: String): BarcodeRecordConnection!
+  searchBarcodeRecord(text: String!): [BarcodeRecordSearchHit!]!
+  warehousePage(filter: WarehouseFilter, first: Int = 20, after: String): WarehouseConnection!
+  searchWarehouse(text: String!): [WarehouseSearchHit!]!
+  warehouseZonePage(filter: WarehouseZoneFilter, first: Int = 20, after: String): WarehouseZoneConnection!
+  searchWarehouseZone(text: String!): [WarehouseZoneSearchHit!]!
+  storageBinPage(filter: StorageBinFilter, first: Int = 20, after: String): StorageBinConnection!
+  searchStorageBin(text: String!): [StorageBinSearchHit!]!
+  inventoryBalancePage(filter: InventoryBalanceFilter, first: Int = 20, after: String): InventoryBalanceConnection!
+  searchInventoryBalance(text: String!): [InventoryBalanceSearchHit!]!
+  stockMovementPage(filter: StockMovementFilter, first: Int = 20, after: String): StockMovementConnection!
+  searchStockMovement(text: String!): [StockMovementSearchHit!]!
+  stockReservationPage(filter: StockReservationFilter, first: Int = 20, after: String): StockReservationConnection!
+  searchStockReservation(text: String!): [StockReservationSearchHit!]!
+  cycleCountPage(filter: CycleCountFilter, first: Int = 20, after: String): CycleCountConnection!
+  searchCycleCount(text: String!): [CycleCountSearchHit!]!
+  stockAdjustmentPage(filter: StockAdjustmentFilter, first: Int = 20, after: String): StockAdjustmentConnection!
+  searchStockAdjustment(text: String!): [StockAdjustmentSearchHit!]!
+  lotBatchPage(filter: LotBatchFilter, first: Int = 20, after: String): LotBatchConnection!
+  searchLotBatch(text: String!): [LotBatchSearchHit!]!
+  serialNumberPage(filter: SerialNumberFilter, first: Int = 20, after: String): SerialNumberConnection!
+  searchSerialNumber(text: String!): [SerialNumberSearchHit!]!
+  expiryAlertPage(filter: ExpiryAlertFilter, first: Int = 20, after: String): ExpiryAlertConnection!
+  searchExpiryAlert(text: String!): [ExpiryAlertSearchHit!]!
+  reorderPolicyPage(filter: ReorderPolicyFilter, first: Int = 20, after: String): ReorderPolicyConnection!
+  searchReorderPolicy(text: String!): [ReorderPolicySearchHit!]!
+  billOfMaterialsPage(filter: BillOfMaterialsFilter, first: Int = 20, after: String): BillOfMaterialsConnection!
+  searchBillOfMaterials(text: String!): [BillOfMaterialsSearchHit!]!
+  bomComponentPage(filter: BomComponentFilter, first: Int = 20, after: String): BomComponentConnection!
+  searchBomComponent(text: String!): [BomComponentSearchHit!]!
+  workCenterPage(filter: WorkCenterFilter, first: Int = 20, after: String): WorkCenterConnection!
+  searchWorkCenter(text: String!): [WorkCenterSearchHit!]!
+  machineAssetPage(filter: MachineAssetFilter, first: Int = 20, after: String): MachineAssetConnection!
+  searchMachineAsset(text: String!): [MachineAssetSearchHit!]!
+  routingStepPage(filter: RoutingStepFilter, first: Int = 20, after: String): RoutingStepConnection!
+  searchRoutingStep(text: String!): [RoutingStepSearchHit!]!
+  productionPlanPage(filter: ProductionPlanFilter, first: Int = 20, after: String): ProductionPlanConnection!
+  searchProductionPlan(text: String!): [ProductionPlanSearchHit!]!
+  workOrderPage(filter: WorkOrderFilter, first: Int = 20, after: String): WorkOrderConnection!
+  searchWorkOrder(text: String!): [WorkOrderSearchHit!]!
+  workOrderTaskPage(filter: WorkOrderTaskFilter, first: Int = 20, after: String): WorkOrderTaskConnection!
+  searchWorkOrderTask(text: String!): [WorkOrderTaskSearchHit!]!
+  materialIssuePage(filter: MaterialIssueFilter, first: Int = 20, after: String): MaterialIssueConnection!
+  searchMaterialIssue(text: String!): [MaterialIssueSearchHit!]!
+  shopFloorLogPage(filter: ShopFloorLogFilter, first: Int = 20, after: String): ShopFloorLogConnection!
+  searchShopFloorLog(text: String!): [ShopFloorLogSearchHit!]!
+  scrapReportPage(filter: ScrapReportFilter, first: Int = 20, after: String): ScrapReportConnection!
+  searchScrapReport(text: String!): [ScrapReportSearchHit!]!
+  yieldMetricPage(filter: YieldMetricFilter, first: Int = 20, after: String): YieldMetricConnection!
+  searchYieldMetric(text: String!): [YieldMetricSearchHit!]!
+  qualityPlanPage(filter: QualityPlanFilter, first: Int = 20, after: String): QualityPlanConnection!
+  searchQualityPlan(text: String!): [QualityPlanSearchHit!]!
+  inspectionCheckPage(filter: InspectionCheckFilter, first: Int = 20, after: String): InspectionCheckConnection!
+  searchInspectionCheck(text: String!): [InspectionCheckSearchHit!]!
+  nonConformancePage(filter: NonConformanceFilter, first: Int = 20, after: String): NonConformanceConnection!
+  searchNonConformance(text: String!): [NonConformanceSearchHit!]!
+  correctiveActionPage(filter: CorrectiveActionFilter, first: Int = 20, after: String): CorrectiveActionConnection!
+  searchCorrectiveAction(text: String!): [CorrectiveActionSearchHit!]!
+  calibrationLogPage(filter: CalibrationLogFilter, first: Int = 20, after: String): CalibrationLogConnection!
+  searchCalibrationLog(text: String!): [CalibrationLogSearchHit!]!
+  complianceCertPage(filter: ComplianceCertFilter, first: Int = 20, after: String): ComplianceCertConnection!
+  searchComplianceCert(text: String!): [ComplianceCertSearchHit!]!
+  maintenancePlanPage(filter: MaintenancePlanFilter, first: Int = 20, after: String): MaintenancePlanConnection!
+  searchMaintenancePlan(text: String!): [MaintenancePlanSearchHit!]!
+  maintenanceTicketPage(filter: MaintenanceTicketFilter, first: Int = 20, after: String): MaintenanceTicketConnection!
+  searchMaintenanceTicket(text: String!): [MaintenanceTicketSearchHit!]!
+  sparePartPage(filter: SparePartFilter, first: Int = 20, after: String): SparePartConnection!
+  searchSparePart(text: String!): [SparePartSearchHit!]!
+  equipmentMeterPage(filter: EquipmentMeterFilter, first: Int = 20, after: String): EquipmentMeterConnection!
+  searchEquipmentMeter(text: String!): [EquipmentMeterSearchHit!]!
+  carrierPage(filter: CarrierFilter, first: Int = 20, after: String): CarrierConnection!
+  searchCarrier(text: String!): [CarrierSearchHit!]!
+  shippingRatePage(filter: ShippingRateFilter, first: Int = 20, after: String): ShippingRateConnection!
+  searchShippingRate(text: String!): [ShippingRateSearchHit!]!
+  shipmentPage(filter: ShipmentFilter, first: Int = 20, after: String): ShipmentConnection!
+  searchShipment(text: String!): [ShipmentSearchHit!]!
+  shipmentParcelPage(filter: ShipmentParcelFilter, first: Int = 20, after: String): ShipmentParcelConnection!
+  searchShipmentParcel(text: String!): [ShipmentParcelSearchHit!]!
+  pickWavePage(filter: PickWaveFilter, first: Int = 20, after: String): PickWaveConnection!
+  searchPickWave(text: String!): [PickWaveSearchHit!]!
+  packSlipPage(filter: PackSlipFilter, first: Int = 20, after: String): PackSlipConnection!
+  searchPackSlip(text: String!): [PackSlipSearchHit!]!
+  deliveryRoutePage(filter: DeliveryRouteFilter, first: Int = 20, after: String): DeliveryRouteConnection!
+  searchDeliveryRoute(text: String!): [DeliveryRouteSearchHit!]!
+  fleetVehiclePage(filter: FleetVehicleFilter, first: Int = 20, after: String): FleetVehicleConnection!
+  searchFleetVehicle(text: String!): [FleetVehicleSearchHit!]!
+  driverLogPage(filter: DriverLogFilter, first: Int = 20, after: String): DriverLogConnection!
+  searchDriverLog(text: String!): [DriverLogSearchHit!]!
+  customsDeclarationPage(filter: CustomsDeclarationFilter, first: Int = 20, after: String): CustomsDeclarationConnection!
+  searchCustomsDeclaration(text: String!): [CustomsDeclarationSearchHit!]!
+  warehouseTransferPage(filter: WarehouseTransferFilter, first: Int = 20, after: String): WarehouseTransferConnection!
+  searchWarehouseTransfer(text: String!): [WarehouseTransferSearchHit!]!
+  kpiSnapshotPage(filter: KpiSnapshotFilter, first: Int = 20, after: String): KpiSnapshotConnection!
+  searchKpiSnapshot(text: String!): [KpiSnapshotSearchHit!]!
+}
+
+type Mutation {
+  setOrganizationStatus(id: ID!, status: OrganizationStatus!): OrganizationEvent!
+  setBusinessUnitStatus(id: ID!, status: BusinessUnitStatus!): BusinessUnitEvent!
+  setSubsidiaryStatus(id: ID!, status: SubsidiaryStatus!): SubsidiaryEvent!
+  setCostCenterStatus(id: ID!, status: CostCenterStatus!): CostCenterEvent!
+  setProfitCenterStatus(id: ID!, status: ProfitCenterStatus!): ProfitCenterEvent!
+  setDepartmentStatus(id: ID!, status: DepartmentStatus!): DepartmentEvent!
+  setEmployeeStatus(id: ID!, status: EmployeeStatus!): EmployeeEvent!
+  setContractorStatus(id: ID!, status: ContractorStatus!): ContractorEvent!
+  setTeamStatus(id: ID!, status: TeamStatus!): TeamEvent!
+  setShiftScheduleStatus(id: ID!, status: ShiftScheduleStatus!): ShiftScheduleEvent!
+  setTimeEntryStatus(id: ID!, status: TimeEntryStatus!): TimeEntryEvent!
+  setPayrollRunStatus(id: ID!, status: PayrollRunStatus!): PayrollRunEvent!
+  setPayStubStatus(id: ID!, status: PayStubStatus!): PayStubEvent!
+  setBenefitPlanStatus(id: ID!, status: BenefitPlanStatus!): BenefitPlanEvent!
+  setExpenseClaimStatus(id: ID!, status: ExpenseClaimStatus!): ExpenseClaimEvent!
+  setExpensePolicyStatus(id: ID!, status: ExpensePolicyStatus!): ExpensePolicyEvent!
+  setTravelRequestStatus(id: ID!, status: TravelRequestStatus!): TravelRequestEvent!
+  setApprovalChainStatus(id: ID!, status: ApprovalChainStatus!): ApprovalChainEvent!
+  setLedgerAccountStatus(id: ID!, status: LedgerAccountStatus!): LedgerAccountEvent!
+  setJournalEntryStatus(id: ID!, status: JournalEntryStatus!): JournalEntryEvent!
+  setJournalLineStatus(id: ID!, status: JournalLineStatus!): JournalLineEvent!
+  setFiscalPeriodStatus(id: ID!, status: FiscalPeriodStatus!): FiscalPeriodEvent!
+  setTrialBalanceStatus(id: ID!, status: TrialBalanceStatus!): TrialBalanceEvent!
+  setBudgetPlanStatus(id: ID!, status: BudgetPlanStatus!): BudgetPlanEvent!
+  setBudgetAllocationStatus(id: ID!, status: BudgetAllocationStatus!): BudgetAllocationEvent!
+  setForecastModelStatus(id: ID!, status: ForecastModelStatus!): ForecastModelEvent!
+  setCashFlowItemStatus(id: ID!, status: CashFlowItemStatus!): CashFlowItemEvent!
+  setBankAccountStatus(id: ID!, status: BankAccountStatus!): BankAccountEvent!
+  setBankStatementStatus(id: ID!, status: BankStatementStatus!): BankStatementEvent!
+  setReconciliationStatus(id: ID!, status: ReconciliationStatus!): ReconciliationEvent!
+  setTaxCodeStatus(id: ID!, status: TaxCodeStatus!): TaxCodeEvent!
+  setTaxReturnStatus(id: ID!, status: TaxReturnStatus!): TaxReturnEvent!
+  setCurrencyRateStatus(id: ID!, status: CurrencyRateStatus!): CurrencyRateEvent!
+  setFixedAssetStatus(id: ID!, status: FixedAssetStatus!): FixedAssetEvent!
+  setDepreciationRuleStatus(id: ID!, status: DepreciationRuleStatus!): DepreciationRuleEvent!
+  setAuditTrailStatus(id: ID!, status: AuditTrailStatus!): AuditTrailEvent!
+  setCustomerAccountStatus(id: ID!, status: CustomerAccountStatus!): CustomerAccountEvent!
+  setCustomerContactStatus(id: ID!, status: CustomerContactStatus!): CustomerContactEvent!
+  setCustomerAddressStatus(id: ID!, status: CustomerAddressStatus!): CustomerAddressEvent!
+  setCreditLimitStatus(id: ID!, status: CreditLimitStatus!): CreditLimitEvent!
+  setPriceListStatus(id: ID!, status: PriceListStatus!): PriceListEvent!
+  setDiscountRuleStatus(id: ID!, status: DiscountRuleStatus!): DiscountRuleEvent!
+  setQuoteStatus(id: ID!, status: QuoteStatus!): QuoteEvent!
+  setQuoteLineStatus(id: ID!, status: QuoteLineStatus!): QuoteLineEvent!
+  setSalesOrderStatus(id: ID!, status: SalesOrderStatus!): SalesOrderEvent!
+  setSalesOrderLineStatus(id: ID!, status: SalesOrderLineStatus!): SalesOrderLineEvent!
+  setSalesReturnStatus(id: ID!, status: SalesReturnStatus!): SalesReturnEvent!
+  setCreditMemoStatus(id: ID!, status: CreditMemoStatus!): CreditMemoEvent!
+  setBillingScheduleStatus(id: ID!, status: BillingScheduleStatus!): BillingScheduleEvent!
+  setInvoiceStatus(id: ID!, status: InvoiceStatus!): InvoiceEvent!
+  setInvoiceLineStatus(id: ID!, status: InvoiceLineStatus!): InvoiceLineEvent!
+  setPaymentReceiptStatus(id: ID!, status: PaymentReceiptStatus!): PaymentReceiptEvent!
+  setPaymentAllocationStatus(id: ID!, status: PaymentAllocationStatus!): PaymentAllocationEvent!
+  setDunningNoticeStatus(id: ID!, status: DunningNoticeStatus!): DunningNoticeEvent!
+  setSubscriptionPlanStatus(id: ID!, status: SubscriptionPlanStatus!): SubscriptionPlanEvent!
+  setSubscriptionContractStatus(id: ID!, status: SubscriptionContractStatus!): SubscriptionContractEvent!
+  setUsageRecordStatus(id: ID!, status: UsageRecordStatus!): UsageRecordEvent!
+  setRenewalNoticeStatus(id: ID!, status: RenewalNoticeStatus!): RenewalNoticeEvent!
+  setCommissionRuleStatus(id: ID!, status: CommissionRuleStatus!): CommissionRuleEvent!
+  setSalesTerritoryStatus(id: ID!, status: SalesTerritoryStatus!): SalesTerritoryEvent!
+  setVendorStatus(id: ID!, status: VendorStatus!): VendorEvent!
+  setVendorContactStatus(id: ID!, status: VendorContactStatus!): VendorContactEvent!
+  setVendorRatingStatus(id: ID!, status: VendorRatingStatus!): VendorRatingEvent!
+  setPurchaseRequisitionStatus(id: ID!, status: PurchaseRequisitionStatus!): PurchaseRequisitionEvent!
+  setRequestForQuoteStatus(id: ID!, status: RequestForQuoteStatus!): RequestForQuoteEvent!
+  setVendorBidStatus(id: ID!, status: VendorBidStatus!): VendorBidEvent!
+  setPurchaseOrderStatus(id: ID!, status: PurchaseOrderStatus!): PurchaseOrderEvent!
+  setPurchaseOrderLineStatus(id: ID!, status: PurchaseOrderLineStatus!): PurchaseOrderLineEvent!
+  setGoodsReceiptStatus(id: ID!, status: GoodsReceiptStatus!): GoodsReceiptEvent!
+  setVendorBillStatus(id: ID!, status: VendorBillStatus!): VendorBillEvent!
+  setVendorPaymentStatus(id: ID!, status: VendorPaymentStatus!): VendorPaymentEvent!
+  setDebitMemoStatus(id: ID!, status: DebitMemoStatus!): DebitMemoEvent!
+  setItemMasterStatus(id: ID!, status: ItemMasterStatus!): ItemMasterEvent!
+  setItemVariantStatus(id: ID!, status: ItemVariantStatus!): ItemVariantEvent!
+  setItemCategoryStatus(id: ID!, status: ItemCategoryStatus!): ItemCategoryEvent!
+  setItemAttributeStatus(id: ID!, status: ItemAttributeStatus!): ItemAttributeEvent!
+  setUnitOfMeasureStatus(id: ID!, status: UnitOfMeasureStatus!): UnitOfMeasureEvent!
+  setBarcodeRecordStatus(id: ID!, status: BarcodeRecordStatus!): BarcodeRecordEvent!
+  setWarehouseStatus(id: ID!, status: WarehouseStatus!): WarehouseEvent!
+  setWarehouseZoneStatus(id: ID!, status: WarehouseZoneStatus!): WarehouseZoneEvent!
+  setStorageBinStatus(id: ID!, status: StorageBinStatus!): StorageBinEvent!
+  setInventoryBalanceStatus(id: ID!, status: InventoryBalanceStatus!): InventoryBalanceEvent!
+  setStockMovementStatus(id: ID!, status: StockMovementStatus!): StockMovementEvent!
+  setStockReservationStatus(id: ID!, status: StockReservationStatus!): StockReservationEvent!
+  setCycleCountStatus(id: ID!, status: CycleCountStatus!): CycleCountEvent!
+  setStockAdjustmentStatus(id: ID!, status: StockAdjustmentStatus!): StockAdjustmentEvent!
+  setLotBatchStatus(id: ID!, status: LotBatchStatus!): LotBatchEvent!
+  setSerialNumberStatus(id: ID!, status: SerialNumberStatus!): SerialNumberEvent!
+  setExpiryAlertStatus(id: ID!, status: ExpiryAlertStatus!): ExpiryAlertEvent!
+  setReorderPolicyStatus(id: ID!, status: ReorderPolicyStatus!): ReorderPolicyEvent!
+  setBillOfMaterialsStatus(id: ID!, status: BillOfMaterialsStatus!): BillOfMaterialsEvent!
+  setBomComponentStatus(id: ID!, status: BomComponentStatus!): BomComponentEvent!
+  setWorkCenterStatus(id: ID!, status: WorkCenterStatus!): WorkCenterEvent!
+  setMachineAssetStatus(id: ID!, status: MachineAssetStatus!): MachineAssetEvent!
+  setRoutingStepStatus(id: ID!, status: RoutingStepStatus!): RoutingStepEvent!
+  setProductionPlanStatus(id: ID!, status: ProductionPlanStatus!): ProductionPlanEvent!
+  setWorkOrderStatus(id: ID!, status: WorkOrderStatus!): WorkOrderEvent!
+  setWorkOrderTaskStatus(id: ID!, status: WorkOrderTaskStatus!): WorkOrderTaskEvent!
+  setMaterialIssueStatus(id: ID!, status: MaterialIssueStatus!): MaterialIssueEvent!
+  setShopFloorLogStatus(id: ID!, status: ShopFloorLogStatus!): ShopFloorLogEvent!
+  setScrapReportStatus(id: ID!, status: ScrapReportStatus!): ScrapReportEvent!
+  setYieldMetricStatus(id: ID!, status: YieldMetricStatus!): YieldMetricEvent!
+  setQualityPlanStatus(id: ID!, status: QualityPlanStatus!): QualityPlanEvent!
+  setInspectionCheckStatus(id: ID!, status: InspectionCheckStatus!): InspectionCheckEvent!
+  setNonConformanceStatus(id: ID!, status: NonConformanceStatus!): NonConformanceEvent!
+  setCorrectiveActionStatus(id: ID!, status: CorrectiveActionStatus!): CorrectiveActionEvent!
+  setCalibrationLogStatus(id: ID!, status: CalibrationLogStatus!): CalibrationLogEvent!
+  setComplianceCertStatus(id: ID!, status: ComplianceCertStatus!): ComplianceCertEvent!
+  setMaintenancePlanStatus(id: ID!, status: MaintenancePlanStatus!): MaintenancePlanEvent!
+  setMaintenanceTicketStatus(id: ID!, status: MaintenanceTicketStatus!): MaintenanceTicketEvent!
+  setSparePartStatus(id: ID!, status: SparePartStatus!): SparePartEvent!
+  setEquipmentMeterStatus(id: ID!, status: EquipmentMeterStatus!): EquipmentMeterEvent!
+  setCarrierStatus(id: ID!, status: CarrierStatus!): CarrierEvent!
+  setShippingRateStatus(id: ID!, status: ShippingRateStatus!): ShippingRateEvent!
+  setShipmentStatus(id: ID!, status: ShipmentStatus!): ShipmentEvent!
+  setShipmentParcelStatus(id: ID!, status: ShipmentParcelStatus!): ShipmentParcelEvent!
+  setPickWaveStatus(id: ID!, status: PickWaveStatus!): PickWaveEvent!
+  setPackSlipStatus(id: ID!, status: PackSlipStatus!): PackSlipEvent!
+  setDeliveryRouteStatus(id: ID!, status: DeliveryRouteStatus!): DeliveryRouteEvent!
+  setFleetVehicleStatus(id: ID!, status: FleetVehicleStatus!): FleetVehicleEvent!
+  setDriverLogStatus(id: ID!, status: DriverLogStatus!): DriverLogEvent!
+  setCustomsDeclarationStatus(id: ID!, status: CustomsDeclarationStatus!): CustomsDeclarationEvent!
+  setWarehouseTransferStatus(id: ID!, status: WarehouseTransferStatus!): WarehouseTransferEvent!
+  setKpiSnapshotStatus(id: ID!, status: KpiSnapshotStatus!): KpiSnapshotEvent!
+}
+
+type Subscription {
+  watchOrganization(ids: [ID!]!): OrganizationEvent!
+  watchBusinessUnit(ids: [ID!]!): BusinessUnitEvent!
+  watchSubsidiary(ids: [ID!]!): SubsidiaryEvent!
+  watchCostCenter(ids: [ID!]!): CostCenterEvent!
+  watchProfitCenter(ids: [ID!]!): ProfitCenterEvent!
+  watchDepartment(ids: [ID!]!): DepartmentEvent!
+  watchEmployee(ids: [ID!]!): EmployeeEvent!
+  watchContractor(ids: [ID!]!): ContractorEvent!
+  watchTeam(ids: [ID!]!): TeamEvent!
+  watchShiftSchedule(ids: [ID!]!): ShiftScheduleEvent!
+  watchTimeEntry(ids: [ID!]!): TimeEntryEvent!
+  watchPayrollRun(ids: [ID!]!): PayrollRunEvent!
+  watchPayStub(ids: [ID!]!): PayStubEvent!
+  watchBenefitPlan(ids: [ID!]!): BenefitPlanEvent!
+  watchExpenseClaim(ids: [ID!]!): ExpenseClaimEvent!
+  watchExpensePolicy(ids: [ID!]!): ExpensePolicyEvent!
+  watchTravelRequest(ids: [ID!]!): TravelRequestEvent!
+  watchApprovalChain(ids: [ID!]!): ApprovalChainEvent!
+  watchLedgerAccount(ids: [ID!]!): LedgerAccountEvent!
+  watchJournalEntry(ids: [ID!]!): JournalEntryEvent!
+  watchJournalLine(ids: [ID!]!): JournalLineEvent!
+  watchFiscalPeriod(ids: [ID!]!): FiscalPeriodEvent!
+  watchTrialBalance(ids: [ID!]!): TrialBalanceEvent!
+  watchBudgetPlan(ids: [ID!]!): BudgetPlanEvent!
+  watchBudgetAllocation(ids: [ID!]!): BudgetAllocationEvent!
+  watchForecastModel(ids: [ID!]!): ForecastModelEvent!
+  watchCashFlowItem(ids: [ID!]!): CashFlowItemEvent!
+  watchBankAccount(ids: [ID!]!): BankAccountEvent!
+  watchBankStatement(ids: [ID!]!): BankStatementEvent!
+  watchReconciliation(ids: [ID!]!): ReconciliationEvent!
+  watchTaxCode(ids: [ID!]!): TaxCodeEvent!
+  watchTaxReturn(ids: [ID!]!): TaxReturnEvent!
+  watchCurrencyRate(ids: [ID!]!): CurrencyRateEvent!
+  watchFixedAsset(ids: [ID!]!): FixedAssetEvent!
+  watchDepreciationRule(ids: [ID!]!): DepreciationRuleEvent!
+  watchAuditTrail(ids: [ID!]!): AuditTrailEvent!
+  watchCustomerAccount(ids: [ID!]!): CustomerAccountEvent!
+  watchCustomerContact(ids: [ID!]!): CustomerContactEvent!
+  watchCustomerAddress(ids: [ID!]!): CustomerAddressEvent!
+  watchCreditLimit(ids: [ID!]!): CreditLimitEvent!
+  watchPriceList(ids: [ID!]!): PriceListEvent!
+  watchDiscountRule(ids: [ID!]!): DiscountRuleEvent!
+  watchQuote(ids: [ID!]!): QuoteEvent!
+  watchQuoteLine(ids: [ID!]!): QuoteLineEvent!
+  watchSalesOrder(ids: [ID!]!): SalesOrderEvent!
+  watchSalesOrderLine(ids: [ID!]!): SalesOrderLineEvent!
+  watchSalesReturn(ids: [ID!]!): SalesReturnEvent!
+  watchCreditMemo(ids: [ID!]!): CreditMemoEvent!
+  watchBillingSchedule(ids: [ID!]!): BillingScheduleEvent!
+  watchInvoice(ids: [ID!]!): InvoiceEvent!
+  watchInvoiceLine(ids: [ID!]!): InvoiceLineEvent!
+  watchPaymentReceipt(ids: [ID!]!): PaymentReceiptEvent!
+  watchPaymentAllocation(ids: [ID!]!): PaymentAllocationEvent!
+  watchDunningNotice(ids: [ID!]!): DunningNoticeEvent!
+  watchSubscriptionPlan(ids: [ID!]!): SubscriptionPlanEvent!
+  watchSubscriptionContract(ids: [ID!]!): SubscriptionContractEvent!
+  watchUsageRecord(ids: [ID!]!): UsageRecordEvent!
+  watchRenewalNotice(ids: [ID!]!): RenewalNoticeEvent!
+  watchCommissionRule(ids: [ID!]!): CommissionRuleEvent!
+  watchSalesTerritory(ids: [ID!]!): SalesTerritoryEvent!
+  watchVendor(ids: [ID!]!): VendorEvent!
+  watchVendorContact(ids: [ID!]!): VendorContactEvent!
+  watchVendorRating(ids: [ID!]!): VendorRatingEvent!
+  watchPurchaseRequisition(ids: [ID!]!): PurchaseRequisitionEvent!
+  watchRequestForQuote(ids: [ID!]!): RequestForQuoteEvent!
+  watchVendorBid(ids: [ID!]!): VendorBidEvent!
+  watchPurchaseOrder(ids: [ID!]!): PurchaseOrderEvent!
+  watchPurchaseOrderLine(ids: [ID!]!): PurchaseOrderLineEvent!
+  watchGoodsReceipt(ids: [ID!]!): GoodsReceiptEvent!
+  watchVendorBill(ids: [ID!]!): VendorBillEvent!
+  watchVendorPayment(ids: [ID!]!): VendorPaymentEvent!
+  watchDebitMemo(ids: [ID!]!): DebitMemoEvent!
+  watchItemMaster(ids: [ID!]!): ItemMasterEvent!
+  watchItemVariant(ids: [ID!]!): ItemVariantEvent!
+  watchItemCategory(ids: [ID!]!): ItemCategoryEvent!
+  watchItemAttribute(ids: [ID!]!): ItemAttributeEvent!
+  watchUnitOfMeasure(ids: [ID!]!): UnitOfMeasureEvent!
+  watchBarcodeRecord(ids: [ID!]!): BarcodeRecordEvent!
+  watchWarehouse(ids: [ID!]!): WarehouseEvent!
+  watchWarehouseZone(ids: [ID!]!): WarehouseZoneEvent!
+  watchStorageBin(ids: [ID!]!): StorageBinEvent!
+  watchInventoryBalance(ids: [ID!]!): InventoryBalanceEvent!
+  watchStockMovement(ids: [ID!]!): StockMovementEvent!
+  watchStockReservation(ids: [ID!]!): StockReservationEvent!
+  watchCycleCount(ids: [ID!]!): CycleCountEvent!
+  watchStockAdjustment(ids: [ID!]!): StockAdjustmentEvent!
+  watchLotBatch(ids: [ID!]!): LotBatchEvent!
+  watchSerialNumber(ids: [ID!]!): SerialNumberEvent!
+  watchExpiryAlert(ids: [ID!]!): ExpiryAlertEvent!
+  watchReorderPolicy(ids: [ID!]!): ReorderPolicyEvent!
+  watchBillOfMaterials(ids: [ID!]!): BillOfMaterialsEvent!
+  watchBomComponent(ids: [ID!]!): BomComponentEvent!
+  watchWorkCenter(ids: [ID!]!): WorkCenterEvent!
+  watchMachineAsset(ids: [ID!]!): MachineAssetEvent!
+  watchRoutingStep(ids: [ID!]!): RoutingStepEvent!
+  watchProductionPlan(ids: [ID!]!): ProductionPlanEvent!
+  watchWorkOrder(ids: [ID!]!): WorkOrderEvent!
+  watchWorkOrderTask(ids: [ID!]!): WorkOrderTaskEvent!
+  watchMaterialIssue(ids: [ID!]!): MaterialIssueEvent!
+  watchShopFloorLog(ids: [ID!]!): ShopFloorLogEvent!
+  watchScrapReport(ids: [ID!]!): ScrapReportEvent!
+  watchYieldMetric(ids: [ID!]!): YieldMetricEvent!
+  watchQualityPlan(ids: [ID!]!): QualityPlanEvent!
+  watchInspectionCheck(ids: [ID!]!): InspectionCheckEvent!
+  watchNonConformance(ids: [ID!]!): NonConformanceEvent!
+  watchCorrectiveAction(ids: [ID!]!): CorrectiveActionEvent!
+  watchCalibrationLog(ids: [ID!]!): CalibrationLogEvent!
+  watchComplianceCert(ids: [ID!]!): ComplianceCertEvent!
+  watchMaintenancePlan(ids: [ID!]!): MaintenancePlanEvent!
+  watchMaintenanceTicket(ids: [ID!]!): MaintenanceTicketEvent!
+  watchSparePart(ids: [ID!]!): SparePartEvent!
+  watchEquipmentMeter(ids: [ID!]!): EquipmentMeterEvent!
+  watchCarrier(ids: [ID!]!): CarrierEvent!
+  watchShippingRate(ids: [ID!]!): ShippingRateEvent!
+  watchShipment(ids: [ID!]!): ShipmentEvent!
+  watchShipmentParcel(ids: [ID!]!): ShipmentParcelEvent!
+  watchPickWave(ids: [ID!]!): PickWaveEvent!
+  watchPackSlip(ids: [ID!]!): PackSlipEvent!
+  watchDeliveryRoute(ids: [ID!]!): DeliveryRouteEvent!
+  watchFleetVehicle(ids: [ID!]!): FleetVehicleEvent!
+  watchDriverLog(ids: [ID!]!): DriverLogEvent!
+  watchCustomsDeclaration(ids: [ID!]!): CustomsDeclarationEvent!
+  watchWarehouseTransfer(ids: [ID!]!): WarehouseTransferEvent!
+  watchKpiSnapshot(ids: [ID!]!): KpiSnapshotEvent!
+}

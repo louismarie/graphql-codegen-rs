@@ -1,0 +1,9 @@
+query ListOrders {
+  orders {
+    id
+    total
+    buyer {
+      ...UserCard
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "dedupeFragments": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

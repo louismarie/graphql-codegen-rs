@@ -1,0 +1,4914 @@
+fragment OrganizationSummary on Organization {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BusinessUnitSummary on BusinessUnit {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SubsidiarySummary on Subsidiary {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CostCenterSummary on CostCenter {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ProfitCenterSummary on ProfitCenter {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DepartmentSummary on Department {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment EmployeeSummary on Employee {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ContractorSummary on Contractor {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment TeamSummary on Team {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ShiftScheduleSummary on ShiftSchedule {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment TimeEntrySummary on TimeEntry {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PayrollRunSummary on PayrollRun {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PayStubSummary on PayStub {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BenefitPlanSummary on BenefitPlan {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ExpenseClaimSummary on ExpenseClaim {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ExpensePolicySummary on ExpensePolicy {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment TravelRequestSummary on TravelRequest {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ApprovalChainSummary on ApprovalChain {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment LedgerAccountSummary on LedgerAccount {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment JournalEntrySummary on JournalEntry {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment JournalLineSummary on JournalLine {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment FiscalPeriodSummary on FiscalPeriod {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment TrialBalanceSummary on TrialBalance {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BudgetPlanSummary on BudgetPlan {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BudgetAllocationSummary on BudgetAllocation {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ForecastModelSummary on ForecastModel {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CashFlowItemSummary on CashFlowItem {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BankAccountSummary on BankAccount {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BankStatementSummary on BankStatement {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ReconciliationSummary on Reconciliation {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment TaxCodeSummary on TaxCode {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment TaxReturnSummary on TaxReturn {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CurrencyRateSummary on CurrencyRate {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment FixedAssetSummary on FixedAsset {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DepreciationRuleSummary on DepreciationRule {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment AuditTrailSummary on AuditTrail {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CustomerAccountSummary on CustomerAccount {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CustomerContactSummary on CustomerContact {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CustomerAddressSummary on CustomerAddress {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CreditLimitSummary on CreditLimit {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PriceListSummary on PriceList {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DiscountRuleSummary on DiscountRule {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment QuoteSummary on Quote {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment QuoteLineSummary on QuoteLine {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SalesOrderSummary on SalesOrder {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SalesOrderLineSummary on SalesOrderLine {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SalesReturnSummary on SalesReturn {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CreditMemoSummary on CreditMemo {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BillingScheduleSummary on BillingSchedule {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment InvoiceSummary on Invoice {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment InvoiceLineSummary on InvoiceLine {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PaymentReceiptSummary on PaymentReceipt {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PaymentAllocationSummary on PaymentAllocation {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DunningNoticeSummary on DunningNotice {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SubscriptionPlanSummary on SubscriptionPlan {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SubscriptionContractSummary on SubscriptionContract {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment UsageRecordSummary on UsageRecord {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment RenewalNoticeSummary on RenewalNotice {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CommissionRuleSummary on CommissionRule {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SalesTerritorySummary on SalesTerritory {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment VendorSummary on Vendor {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment VendorContactSummary on VendorContact {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment VendorRatingSummary on VendorRating {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PurchaseRequisitionSummary on PurchaseRequisition {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment RequestForQuoteSummary on RequestForQuote {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment VendorBidSummary on VendorBid {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PurchaseOrderSummary on PurchaseOrder {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PurchaseOrderLineSummary on PurchaseOrderLine {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment GoodsReceiptSummary on GoodsReceipt {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment VendorBillSummary on VendorBill {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment VendorPaymentSummary on VendorPayment {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DebitMemoSummary on DebitMemo {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ItemMasterSummary on ItemMaster {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ItemVariantSummary on ItemVariant {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ItemCategorySummary on ItemCategory {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ItemAttributeSummary on ItemAttribute {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment UnitOfMeasureSummary on UnitOfMeasure {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BarcodeRecordSummary on BarcodeRecord {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment WarehouseSummary on Warehouse {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment WarehouseZoneSummary on WarehouseZone {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment StorageBinSummary on StorageBin {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment InventoryBalanceSummary on InventoryBalance {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment StockMovementSummary on StockMovement {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment StockReservationSummary on StockReservation {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CycleCountSummary on CycleCount {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment StockAdjustmentSummary on StockAdjustment {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment LotBatchSummary on LotBatch {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SerialNumberSummary on SerialNumber {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ExpiryAlertSummary on ExpiryAlert {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ReorderPolicySummary on ReorderPolicy {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BillOfMaterialsSummary on BillOfMaterials {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment BomComponentSummary on BomComponent {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment WorkCenterSummary on WorkCenter {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment MachineAssetSummary on MachineAsset {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment RoutingStepSummary on RoutingStep {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ProductionPlanSummary on ProductionPlan {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment WorkOrderSummary on WorkOrder {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment WorkOrderTaskSummary on WorkOrderTask {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment MaterialIssueSummary on MaterialIssue {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ShopFloorLogSummary on ShopFloorLog {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ScrapReportSummary on ScrapReport {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment YieldMetricSummary on YieldMetric {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment QualityPlanSummary on QualityPlan {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment InspectionCheckSummary on InspectionCheck {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment NonConformanceSummary on NonConformance {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CorrectiveActionSummary on CorrectiveAction {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CalibrationLogSummary on CalibrationLog {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ComplianceCertSummary on ComplianceCert {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment MaintenancePlanSummary on MaintenancePlan {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment MaintenanceTicketSummary on MaintenanceTicket {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment SparePartSummary on SparePart {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment EquipmentMeterSummary on EquipmentMeter {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CarrierSummary on Carrier {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ShippingRateSummary on ShippingRate {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ShipmentSummary on Shipment {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment ShipmentParcelSummary on ShipmentParcel {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PickWaveSummary on PickWave {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment PackSlipSummary on PackSlip {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DeliveryRouteSummary on DeliveryRoute {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment FleetVehicleSummary on FleetVehicle {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment DriverLogSummary on DriverLog {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment CustomsDeclarationSummary on CustomsDeclaration {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment WarehouseTransferSummary on WarehouseTransfer {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+fragment KpiSnapshotSummary on KpiSnapshot {
+  id
+  publicId
+  code
+  status
+  updatedAt
+  amount
+  tags
+}
+
+query BrowseOrganization($filter: OrganizationFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: organizationPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...OrganizationSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: businessUnit {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchOrganization(text: $text) {
+    __typename
+    ... on Organization {
+      ...OrganizationSummary
+    }
+    ... on OrganizationNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetOrganizationStatus($id: ID!, $status: OrganizationStatus!) {
+  change: setOrganizationStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...OrganizationSummary
+    }
+  }
+}
+
+subscription WatchOrganization($ids: [ID!]!) {
+  watchOrganization(ids: $ids) {
+    occurredAt
+    record {
+      ...OrganizationSummary
+    }
+  }
+}
+
+query BrowseBusinessUnit($filter: BusinessUnitFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: businessUnitPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BusinessUnitSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: subsidiary {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBusinessUnit(text: $text) {
+    __typename
+    ... on BusinessUnit {
+      ...BusinessUnitSummary
+    }
+    ... on BusinessUnitNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetBusinessUnitStatus($id: ID!, $status: BusinessUnitStatus!) {
+  change: setBusinessUnitStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...BusinessUnitSummary
+    }
+  }
+}
+
+subscription WatchBusinessUnit($ids: [ID!]!) {
+  watchBusinessUnit(ids: $ids) {
+    occurredAt
+    record {
+      ...BusinessUnitSummary
+    }
+  }
+}
+
+query BrowseSubsidiary($filter: SubsidiaryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: subsidiaryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SubsidiarySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: costCenter {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSubsidiary(text: $text) {
+    __typename
+    ... on Subsidiary {
+      ...SubsidiarySummary
+    }
+    ... on SubsidiaryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetSubsidiaryStatus($id: ID!, $status: SubsidiaryStatus!) {
+  change: setSubsidiaryStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...SubsidiarySummary
+    }
+  }
+}
+
+subscription WatchSubsidiary($ids: [ID!]!) {
+  watchSubsidiary(ids: $ids) {
+    occurredAt
+    record {
+      ...SubsidiarySummary
+    }
+  }
+}
+
+query BrowseCostCenter($filter: CostCenterFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: costCenterPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CostCenterSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: profitCenter {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCostCenter(text: $text) {
+    __typename
+    ... on CostCenter {
+      ...CostCenterSummary
+    }
+    ... on CostCenterNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetCostCenterStatus($id: ID!, $status: CostCenterStatus!) {
+  change: setCostCenterStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...CostCenterSummary
+    }
+  }
+}
+
+subscription WatchCostCenter($ids: [ID!]!) {
+  watchCostCenter(ids: $ids) {
+    occurredAt
+    record {
+      ...CostCenterSummary
+    }
+  }
+}
+
+query BrowseProfitCenter($filter: ProfitCenterFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: profitCenterPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ProfitCenterSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: department {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchProfitCenter(text: $text) {
+    __typename
+    ... on ProfitCenter {
+      ...ProfitCenterSummary
+    }
+    ... on ProfitCenterNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetProfitCenterStatus($id: ID!, $status: ProfitCenterStatus!) {
+  change: setProfitCenterStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...ProfitCenterSummary
+    }
+  }
+}
+
+subscription WatchProfitCenter($ids: [ID!]!) {
+  watchProfitCenter(ids: $ids) {
+    occurredAt
+    record {
+      ...ProfitCenterSummary
+    }
+  }
+}
+
+query BrowseDepartment($filter: DepartmentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: departmentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DepartmentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: employee {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchDepartment(text: $text) {
+    __typename
+    ... on Department {
+      ...DepartmentSummary
+    }
+    ... on DepartmentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetDepartmentStatus($id: ID!, $status: DepartmentStatus!) {
+  change: setDepartmentStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...DepartmentSummary
+    }
+  }
+}
+
+subscription WatchDepartment($ids: [ID!]!) {
+  watchDepartment(ids: $ids) {
+    occurredAt
+    record {
+      ...DepartmentSummary
+    }
+  }
+}
+
+query BrowseEmployee($filter: EmployeeFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: employeePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...EmployeeSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: contractor {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchEmployee(text: $text) {
+    __typename
+    ... on Employee {
+      ...EmployeeSummary
+    }
+    ... on EmployeeNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetEmployeeStatus($id: ID!, $status: EmployeeStatus!) {
+  change: setEmployeeStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...EmployeeSummary
+    }
+  }
+}
+
+subscription WatchEmployee($ids: [ID!]!) {
+  watchEmployee(ids: $ids) {
+    occurredAt
+    record {
+      ...EmployeeSummary
+    }
+  }
+}
+
+query BrowseContractor($filter: ContractorFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: contractorPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ContractorSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: team {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchContractor(text: $text) {
+    __typename
+    ... on Contractor {
+      ...ContractorSummary
+    }
+    ... on ContractorNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetContractorStatus($id: ID!, $status: ContractorStatus!) {
+  change: setContractorStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...ContractorSummary
+    }
+  }
+}
+
+subscription WatchContractor($ids: [ID!]!) {
+  watchContractor(ids: $ids) {
+    occurredAt
+    record {
+      ...ContractorSummary
+    }
+  }
+}
+
+query BrowseTeam($filter: TeamFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: teamPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TeamSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: shiftSchedule {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchTeam(text: $text) {
+    __typename
+    ... on Team {
+      ...TeamSummary
+    }
+    ... on TeamNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetTeamStatus($id: ID!, $status: TeamStatus!) {
+  change: setTeamStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...TeamSummary
+    }
+  }
+}
+
+subscription WatchTeam($ids: [ID!]!) {
+  watchTeam(ids: $ids) {
+    occurredAt
+    record {
+      ...TeamSummary
+    }
+  }
+}
+
+query BrowseShiftSchedule($filter: ShiftScheduleFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: shiftSchedulePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ShiftScheduleSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: timeEntry {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchShiftSchedule(text: $text) {
+    __typename
+    ... on ShiftSchedule {
+      ...ShiftScheduleSummary
+    }
+    ... on ShiftScheduleNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetShiftScheduleStatus($id: ID!, $status: ShiftScheduleStatus!) {
+  change: setShiftScheduleStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...ShiftScheduleSummary
+    }
+  }
+}
+
+subscription WatchShiftSchedule($ids: [ID!]!) {
+  watchShiftSchedule(ids: $ids) {
+    occurredAt
+    record {
+      ...ShiftScheduleSummary
+    }
+  }
+}
+
+query BrowseTimeEntry($filter: TimeEntryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: timeEntryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TimeEntrySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: payrollRun {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchTimeEntry(text: $text) {
+    __typename
+    ... on TimeEntry {
+      ...TimeEntrySummary
+    }
+    ... on TimeEntryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetTimeEntryStatus($id: ID!, $status: TimeEntryStatus!) {
+  change: setTimeEntryStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...TimeEntrySummary
+    }
+  }
+}
+
+subscription WatchTimeEntry($ids: [ID!]!) {
+  watchTimeEntry(ids: $ids) {
+    occurredAt
+    record {
+      ...TimeEntrySummary
+    }
+  }
+}
+
+query BrowsePayrollRun($filter: PayrollRunFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: payrollRunPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PayrollRunSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: payStub {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPayrollRun(text: $text) {
+    __typename
+    ... on PayrollRun {
+      ...PayrollRunSummary
+    }
+    ... on PayrollRunNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetPayrollRunStatus($id: ID!, $status: PayrollRunStatus!) {
+  change: setPayrollRunStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...PayrollRunSummary
+    }
+  }
+}
+
+subscription WatchPayrollRun($ids: [ID!]!) {
+  watchPayrollRun(ids: $ids) {
+    occurredAt
+    record {
+      ...PayrollRunSummary
+    }
+  }
+}
+
+query BrowsePayStub($filter: PayStubFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: payStubPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PayStubSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: benefitPlan {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPayStub(text: $text) {
+    __typename
+    ... on PayStub {
+      ...PayStubSummary
+    }
+    ... on PayStubNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetPayStubStatus($id: ID!, $status: PayStubStatus!) {
+  change: setPayStubStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...PayStubSummary
+    }
+  }
+}
+
+subscription WatchPayStub($ids: [ID!]!) {
+  watchPayStub(ids: $ids) {
+    occurredAt
+    record {
+      ...PayStubSummary
+    }
+  }
+}
+
+query BrowseBenefitPlan($filter: BenefitPlanFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: benefitPlanPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BenefitPlanSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: expenseClaim {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBenefitPlan(text: $text) {
+    __typename
+    ... on BenefitPlan {
+      ...BenefitPlanSummary
+    }
+    ... on BenefitPlanNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetBenefitPlanStatus($id: ID!, $status: BenefitPlanStatus!) {
+  change: setBenefitPlanStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...BenefitPlanSummary
+    }
+  }
+}
+
+subscription WatchBenefitPlan($ids: [ID!]!) {
+  watchBenefitPlan(ids: $ids) {
+    occurredAt
+    record {
+      ...BenefitPlanSummary
+    }
+  }
+}
+
+query BrowseExpenseClaim($filter: ExpenseClaimFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: expenseClaimPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ExpenseClaimSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: expensePolicy {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchExpenseClaim(text: $text) {
+    __typename
+    ... on ExpenseClaim {
+      ...ExpenseClaimSummary
+    }
+    ... on ExpenseClaimNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetExpenseClaimStatus($id: ID!, $status: ExpenseClaimStatus!) {
+  change: setExpenseClaimStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...ExpenseClaimSummary
+    }
+  }
+}
+
+subscription WatchExpenseClaim($ids: [ID!]!) {
+  watchExpenseClaim(ids: $ids) {
+    occurredAt
+    record {
+      ...ExpenseClaimSummary
+    }
+  }
+}
+
+query BrowseExpensePolicy($filter: ExpensePolicyFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: expensePolicyPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ExpensePolicySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: travelRequest {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchExpensePolicy(text: $text) {
+    __typename
+    ... on ExpensePolicy {
+      ...ExpensePolicySummary
+    }
+    ... on ExpensePolicyNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetExpensePolicyStatus($id: ID!, $status: ExpensePolicyStatus!) {
+  change: setExpensePolicyStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...ExpensePolicySummary
+    }
+  }
+}
+
+subscription WatchExpensePolicy($ids: [ID!]!) {
+  watchExpensePolicy(ids: $ids) {
+    occurredAt
+    record {
+      ...ExpensePolicySummary
+    }
+  }
+}
+
+query BrowseTravelRequest($filter: TravelRequestFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: travelRequestPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TravelRequestSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: approvalChain {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchTravelRequest(text: $text) {
+    __typename
+    ... on TravelRequest {
+      ...TravelRequestSummary
+    }
+    ... on TravelRequestNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetTravelRequestStatus($id: ID!, $status: TravelRequestStatus!) {
+  change: setTravelRequestStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...TravelRequestSummary
+    }
+  }
+}
+
+subscription WatchTravelRequest($ids: [ID!]!) {
+  watchTravelRequest(ids: $ids) {
+    occurredAt
+    record {
+      ...TravelRequestSummary
+    }
+  }
+}
+
+query BrowseApprovalChain($filter: ApprovalChainFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: approvalChainPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ApprovalChainSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: ledgerAccount {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchApprovalChain(text: $text) {
+    __typename
+    ... on ApprovalChain {
+      ...ApprovalChainSummary
+    }
+    ... on ApprovalChainNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetApprovalChainStatus($id: ID!, $status: ApprovalChainStatus!) {
+  change: setApprovalChainStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...ApprovalChainSummary
+    }
+  }
+}
+
+subscription WatchApprovalChain($ids: [ID!]!) {
+  watchApprovalChain(ids: $ids) {
+    occurredAt
+    record {
+      ...ApprovalChainSummary
+    }
+  }
+}
+
+query BrowseLedgerAccount($filter: LedgerAccountFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: ledgerAccountPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LedgerAccountSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: journalEntry {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchLedgerAccount(text: $text) {
+    __typename
+    ... on LedgerAccount {
+      ...LedgerAccountSummary
+    }
+    ... on LedgerAccountNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetLedgerAccountStatus($id: ID!, $status: LedgerAccountStatus!) {
+  change: setLedgerAccountStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...LedgerAccountSummary
+    }
+  }
+}
+
+subscription WatchLedgerAccount($ids: [ID!]!) {
+  watchLedgerAccount(ids: $ids) {
+    occurredAt
+    record {
+      ...LedgerAccountSummary
+    }
+  }
+}
+
+query BrowseJournalEntry($filter: JournalEntryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: journalEntryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...JournalEntrySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: journalLine {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchJournalEntry(text: $text) {
+    __typename
+    ... on JournalEntry {
+      ...JournalEntrySummary
+    }
+    ... on JournalEntryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetJournalEntryStatus($id: ID!, $status: JournalEntryStatus!) {
+  change: setJournalEntryStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...JournalEntrySummary
+    }
+  }
+}
+
+subscription WatchJournalEntry($ids: [ID!]!) {
+  watchJournalEntry(ids: $ids) {
+    occurredAt
+    record {
+      ...JournalEntrySummary
+    }
+  }
+}
+
+query BrowseJournalLine($filter: JournalLineFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: journalLinePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...JournalLineSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: fiscalPeriod {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchJournalLine(text: $text) {
+    __typename
+    ... on JournalLine {
+      ...JournalLineSummary
+    }
+    ... on JournalLineNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetJournalLineStatus($id: ID!, $status: JournalLineStatus!) {
+  change: setJournalLineStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...JournalLineSummary
+    }
+  }
+}
+
+subscription WatchJournalLine($ids: [ID!]!) {
+  watchJournalLine(ids: $ids) {
+    occurredAt
+    record {
+      ...JournalLineSummary
+    }
+  }
+}
+
+query BrowseFiscalPeriod($filter: FiscalPeriodFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: fiscalPeriodPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FiscalPeriodSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: trialBalance {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchFiscalPeriod(text: $text) {
+    __typename
+    ... on FiscalPeriod {
+      ...FiscalPeriodSummary
+    }
+    ... on FiscalPeriodNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetFiscalPeriodStatus($id: ID!, $status: FiscalPeriodStatus!) {
+  change: setFiscalPeriodStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...FiscalPeriodSummary
+    }
+  }
+}
+
+subscription WatchFiscalPeriod($ids: [ID!]!) {
+  watchFiscalPeriod(ids: $ids) {
+    occurredAt
+    record {
+      ...FiscalPeriodSummary
+    }
+  }
+}
+
+query BrowseTrialBalance($filter: TrialBalanceFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: trialBalancePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TrialBalanceSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: budgetPlan {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchTrialBalance(text: $text) {
+    __typename
+    ... on TrialBalance {
+      ...TrialBalanceSummary
+    }
+    ... on TrialBalanceNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetTrialBalanceStatus($id: ID!, $status: TrialBalanceStatus!) {
+  change: setTrialBalanceStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...TrialBalanceSummary
+    }
+  }
+}
+
+subscription WatchTrialBalance($ids: [ID!]!) {
+  watchTrialBalance(ids: $ids) {
+    occurredAt
+    record {
+      ...TrialBalanceSummary
+    }
+  }
+}
+
+query BrowseBudgetPlan($filter: BudgetPlanFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: budgetPlanPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BudgetPlanSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: budgetAllocation {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBudgetPlan(text: $text) {
+    __typename
+    ... on BudgetPlan {
+      ...BudgetPlanSummary
+    }
+    ... on BudgetPlanNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetBudgetPlanStatus($id: ID!, $status: BudgetPlanStatus!) {
+  change: setBudgetPlanStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...BudgetPlanSummary
+    }
+  }
+}
+
+subscription WatchBudgetPlan($ids: [ID!]!) {
+  watchBudgetPlan(ids: $ids) {
+    occurredAt
+    record {
+      ...BudgetPlanSummary
+    }
+  }
+}
+
+query BrowseBudgetAllocation($filter: BudgetAllocationFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: budgetAllocationPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BudgetAllocationSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: forecastModel {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBudgetAllocation(text: $text) {
+    __typename
+    ... on BudgetAllocation {
+      ...BudgetAllocationSummary
+    }
+    ... on BudgetAllocationNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetBudgetAllocationStatus($id: ID!, $status: BudgetAllocationStatus!) {
+  change: setBudgetAllocationStatus(id: $id, status: $status) {
+    occurredAt
+    previousStatus
+    record {
+      ...BudgetAllocationSummary
+    }
+  }
+}
+
+subscription WatchBudgetAllocation($ids: [ID!]!) {
+  watchBudgetAllocation(ids: $ids) {
+    occurredAt
+    record {
+      ...BudgetAllocationSummary
+    }
+  }
+}
+
+query BrowseForecastModel($filter: ForecastModelFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: forecastModelPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ForecastModelSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: cashFlowItem {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchForecastModel(text: $text) {
+    __typename
+    ... on ForecastModel {
+      ...ForecastModelSummary
+    }
+    ... on ForecastModelNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCashFlowItem($filter: CashFlowItemFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: cashFlowItemPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CashFlowItemSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: bankAccount {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCashFlowItem(text: $text) {
+    __typename
+    ... on CashFlowItem {
+      ...CashFlowItemSummary
+    }
+    ... on CashFlowItemNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseBankAccount($filter: BankAccountFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: bankAccountPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BankAccountSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: bankStatement {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBankAccount(text: $text) {
+    __typename
+    ... on BankAccount {
+      ...BankAccountSummary
+    }
+    ... on BankAccountNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseBankStatement($filter: BankStatementFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: bankStatementPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BankStatementSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: reconciliation {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBankStatement(text: $text) {
+    __typename
+    ... on BankStatement {
+      ...BankStatementSummary
+    }
+    ... on BankStatementNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseReconciliation($filter: ReconciliationFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: reconciliationPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReconciliationSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: taxCode {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchReconciliation(text: $text) {
+    __typename
+    ... on Reconciliation {
+      ...ReconciliationSummary
+    }
+    ... on ReconciliationNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseTaxCode($filter: TaxCodeFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: taxCodePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TaxCodeSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: taxReturn {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchTaxCode(text: $text) {
+    __typename
+    ... on TaxCode {
+      ...TaxCodeSummary
+    }
+    ... on TaxCodeNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseTaxReturn($filter: TaxReturnFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: taxReturnPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...TaxReturnSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: currencyRate {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchTaxReturn(text: $text) {
+    __typename
+    ... on TaxReturn {
+      ...TaxReturnSummary
+    }
+    ... on TaxReturnNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCurrencyRate($filter: CurrencyRateFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: currencyRatePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CurrencyRateSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: fixedAsset {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCurrencyRate(text: $text) {
+    __typename
+    ... on CurrencyRate {
+      ...CurrencyRateSummary
+    }
+    ... on CurrencyRateNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseFixedAsset($filter: FixedAssetFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: fixedAssetPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...FixedAssetSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: depreciationRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchFixedAsset(text: $text) {
+    __typename
+    ... on FixedAsset {
+      ...FixedAssetSummary
+    }
+    ... on FixedAssetNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseDepreciationRule($filter: DepreciationRuleFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: depreciationRulePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DepreciationRuleSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: auditTrail {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchDepreciationRule(text: $text) {
+    __typename
+    ... on DepreciationRule {
+      ...DepreciationRuleSummary
+    }
+    ... on DepreciationRuleNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseAuditTrail($filter: AuditTrailFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: auditTrailPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AuditTrailSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customerAccount {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchAuditTrail(text: $text) {
+    __typename
+    ... on AuditTrail {
+      ...AuditTrailSummary
+    }
+    ... on AuditTrailNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCustomerAccount($filter: CustomerAccountFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: customerAccountPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CustomerAccountSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customerContact {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCustomerAccount(text: $text) {
+    __typename
+    ... on CustomerAccount {
+      ...CustomerAccountSummary
+    }
+    ... on CustomerAccountNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCustomerContact($filter: CustomerContactFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: customerContactPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CustomerContactSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customerAddress {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCustomerContact(text: $text) {
+    __typename
+    ... on CustomerContact {
+      ...CustomerContactSummary
+    }
+    ... on CustomerContactNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCustomerAddress($filter: CustomerAddressFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: customerAddressPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CustomerAddressSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: creditLimit {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCustomerAddress(text: $text) {
+    __typename
+    ... on CustomerAddress {
+      ...CustomerAddressSummary
+    }
+    ... on CustomerAddressNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCreditLimit($filter: CreditLimitFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: creditLimitPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CreditLimitSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: priceList {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCreditLimit(text: $text) {
+    __typename
+    ... on CreditLimit {
+      ...CreditLimitSummary
+    }
+    ... on CreditLimitNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePriceList($filter: PriceListFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: priceListPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PriceListSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: discountRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPriceList(text: $text) {
+    __typename
+    ... on PriceList {
+      ...PriceListSummary
+    }
+    ... on PriceListNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseDiscountRule($filter: DiscountRuleFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: discountRulePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DiscountRuleSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: quote {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchDiscountRule(text: $text) {
+    __typename
+    ... on DiscountRule {
+      ...DiscountRuleSummary
+    }
+    ... on DiscountRuleNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseQuote($filter: QuoteFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: quotePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...QuoteSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: quoteLine {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchQuote(text: $text) {
+    __typename
+    ... on Quote {
+      ...QuoteSummary
+    }
+    ... on QuoteNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseQuoteLine($filter: QuoteLineFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: quoteLinePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...QuoteLineSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: salesOrder {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchQuoteLine(text: $text) {
+    __typename
+    ... on QuoteLine {
+      ...QuoteLineSummary
+    }
+    ... on QuoteLineNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSalesOrder($filter: SalesOrderFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: salesOrderPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SalesOrderSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: salesOrderLine {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSalesOrder(text: $text) {
+    __typename
+    ... on SalesOrder {
+      ...SalesOrderSummary
+    }
+    ... on SalesOrderNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSalesOrderLine($filter: SalesOrderLineFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: salesOrderLinePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SalesOrderLineSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: salesReturn {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSalesOrderLine(text: $text) {
+    __typename
+    ... on SalesOrderLine {
+      ...SalesOrderLineSummary
+    }
+    ... on SalesOrderLineNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSalesReturn($filter: SalesReturnFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: salesReturnPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SalesReturnSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: creditMemo {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSalesReturn(text: $text) {
+    __typename
+    ... on SalesReturn {
+      ...SalesReturnSummary
+    }
+    ... on SalesReturnNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCreditMemo($filter: CreditMemoFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: creditMemoPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CreditMemoSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: billingSchedule {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCreditMemo(text: $text) {
+    __typename
+    ... on CreditMemo {
+      ...CreditMemoSummary
+    }
+    ... on CreditMemoNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseBillingSchedule($filter: BillingScheduleFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: billingSchedulePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BillingScheduleSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: invoice {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBillingSchedule(text: $text) {
+    __typename
+    ... on BillingSchedule {
+      ...BillingScheduleSummary
+    }
+    ... on BillingScheduleNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseInvoice($filter: InvoiceFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: invoicePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InvoiceSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: invoiceLine {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchInvoice(text: $text) {
+    __typename
+    ... on Invoice {
+      ...InvoiceSummary
+    }
+    ... on InvoiceNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseInvoiceLine($filter: InvoiceLineFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: invoiceLinePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InvoiceLineSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: paymentReceipt {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchInvoiceLine(text: $text) {
+    __typename
+    ... on InvoiceLine {
+      ...InvoiceLineSummary
+    }
+    ... on InvoiceLineNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePaymentReceipt($filter: PaymentReceiptFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: paymentReceiptPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PaymentReceiptSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: paymentAllocation {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPaymentReceipt(text: $text) {
+    __typename
+    ... on PaymentReceipt {
+      ...PaymentReceiptSummary
+    }
+    ... on PaymentReceiptNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePaymentAllocation($filter: PaymentAllocationFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: paymentAllocationPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PaymentAllocationSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: dunningNotice {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPaymentAllocation(text: $text) {
+    __typename
+    ... on PaymentAllocation {
+      ...PaymentAllocationSummary
+    }
+    ... on PaymentAllocationNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseDunningNotice($filter: DunningNoticeFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: dunningNoticePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DunningNoticeSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: subscriptionPlan {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchDunningNotice(text: $text) {
+    __typename
+    ... on DunningNotice {
+      ...DunningNoticeSummary
+    }
+    ... on DunningNoticeNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSubscriptionPlan($filter: SubscriptionPlanFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: subscriptionPlanPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SubscriptionPlanSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: subscriptionContract {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSubscriptionPlan(text: $text) {
+    __typename
+    ... on SubscriptionPlan {
+      ...SubscriptionPlanSummary
+    }
+    ... on SubscriptionPlanNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSubscriptionContract($filter: SubscriptionContractFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: subscriptionContractPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SubscriptionContractSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: usageRecord {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSubscriptionContract(text: $text) {
+    __typename
+    ... on SubscriptionContract {
+      ...SubscriptionContractSummary
+    }
+    ... on SubscriptionContractNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseUsageRecord($filter: UsageRecordFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: usageRecordPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...UsageRecordSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: renewalNotice {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchUsageRecord(text: $text) {
+    __typename
+    ... on UsageRecord {
+      ...UsageRecordSummary
+    }
+    ... on UsageRecordNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseRenewalNotice($filter: RenewalNoticeFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: renewalNoticePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RenewalNoticeSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: commissionRule {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchRenewalNotice(text: $text) {
+    __typename
+    ... on RenewalNotice {
+      ...RenewalNoticeSummary
+    }
+    ... on RenewalNoticeNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCommissionRule($filter: CommissionRuleFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: commissionRulePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CommissionRuleSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: salesTerritory {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCommissionRule(text: $text) {
+    __typename
+    ... on CommissionRule {
+      ...CommissionRuleSummary
+    }
+    ... on CommissionRuleNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSalesTerritory($filter: SalesTerritoryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: salesTerritoryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SalesTerritorySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: vendor {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSalesTerritory(text: $text) {
+    __typename
+    ... on SalesTerritory {
+      ...SalesTerritorySummary
+    }
+    ... on SalesTerritoryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseVendor($filter: VendorFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: vendorPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VendorSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: vendorContact {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchVendor(text: $text) {
+    __typename
+    ... on Vendor {
+      ...VendorSummary
+    }
+    ... on VendorNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseVendorContact($filter: VendorContactFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: vendorContactPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VendorContactSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: vendorRating {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchVendorContact(text: $text) {
+    __typename
+    ... on VendorContact {
+      ...VendorContactSummary
+    }
+    ... on VendorContactNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseVendorRating($filter: VendorRatingFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: vendorRatingPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VendorRatingSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: purchaseRequisition {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchVendorRating(text: $text) {
+    __typename
+    ... on VendorRating {
+      ...VendorRatingSummary
+    }
+    ... on VendorRatingNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePurchaseRequisition($filter: PurchaseRequisitionFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: purchaseRequisitionPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PurchaseRequisitionSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: requestForQuote {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPurchaseRequisition(text: $text) {
+    __typename
+    ... on PurchaseRequisition {
+      ...PurchaseRequisitionSummary
+    }
+    ... on PurchaseRequisitionNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseRequestForQuote($filter: RequestForQuoteFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: requestForQuotePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RequestForQuoteSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: vendorBid {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchRequestForQuote(text: $text) {
+    __typename
+    ... on RequestForQuote {
+      ...RequestForQuoteSummary
+    }
+    ... on RequestForQuoteNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseVendorBid($filter: VendorBidFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: vendorBidPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VendorBidSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: purchaseOrder {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchVendorBid(text: $text) {
+    __typename
+    ... on VendorBid {
+      ...VendorBidSummary
+    }
+    ... on VendorBidNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePurchaseOrder($filter: PurchaseOrderFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: purchaseOrderPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PurchaseOrderSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: purchaseOrderLine {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPurchaseOrder(text: $text) {
+    __typename
+    ... on PurchaseOrder {
+      ...PurchaseOrderSummary
+    }
+    ... on PurchaseOrderNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePurchaseOrderLine($filter: PurchaseOrderLineFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: purchaseOrderLinePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PurchaseOrderLineSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: goodsReceipt {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchPurchaseOrderLine(text: $text) {
+    __typename
+    ... on PurchaseOrderLine {
+      ...PurchaseOrderLineSummary
+    }
+    ... on PurchaseOrderLineNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseGoodsReceipt($filter: GoodsReceiptFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: goodsReceiptPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...GoodsReceiptSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: vendorBill {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchGoodsReceipt(text: $text) {
+    __typename
+    ... on GoodsReceipt {
+      ...GoodsReceiptSummary
+    }
+    ... on GoodsReceiptNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseVendorBill($filter: VendorBillFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: vendorBillPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VendorBillSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: vendorPayment {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchVendorBill(text: $text) {
+    __typename
+    ... on VendorBill {
+      ...VendorBillSummary
+    }
+    ... on VendorBillNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseVendorPayment($filter: VendorPaymentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: vendorPaymentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...VendorPaymentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: debitMemo {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchVendorPayment(text: $text) {
+    __typename
+    ... on VendorPayment {
+      ...VendorPaymentSummary
+    }
+    ... on VendorPaymentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseDebitMemo($filter: DebitMemoFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: debitMemoPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DebitMemoSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: itemMaster {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchDebitMemo(text: $text) {
+    __typename
+    ... on DebitMemo {
+      ...DebitMemoSummary
+    }
+    ... on DebitMemoNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseItemMaster($filter: ItemMasterFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: itemMasterPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ItemMasterSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: itemVariant {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchItemMaster(text: $text) {
+    __typename
+    ... on ItemMaster {
+      ...ItemMasterSummary
+    }
+    ... on ItemMasterNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseItemVariant($filter: ItemVariantFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: itemVariantPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ItemVariantSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: itemCategory {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchItemVariant(text: $text) {
+    __typename
+    ... on ItemVariant {
+      ...ItemVariantSummary
+    }
+    ... on ItemVariantNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseItemCategory($filter: ItemCategoryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: itemCategoryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ItemCategorySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: itemAttribute {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchItemCategory(text: $text) {
+    __typename
+    ... on ItemCategory {
+      ...ItemCategorySummary
+    }
+    ... on ItemCategoryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseItemAttribute($filter: ItemAttributeFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: itemAttributePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ItemAttributeSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: unitOfMeasure {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchItemAttribute(text: $text) {
+    __typename
+    ... on ItemAttribute {
+      ...ItemAttributeSummary
+    }
+    ... on ItemAttributeNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseUnitOfMeasure($filter: UnitOfMeasureFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: unitOfMeasurePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...UnitOfMeasureSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: barcodeRecord {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchUnitOfMeasure(text: $text) {
+    __typename
+    ... on UnitOfMeasure {
+      ...UnitOfMeasureSummary
+    }
+    ... on UnitOfMeasureNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseBarcodeRecord($filter: BarcodeRecordFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: barcodeRecordPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BarcodeRecordSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: warehouse {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBarcodeRecord(text: $text) {
+    __typename
+    ... on BarcodeRecord {
+      ...BarcodeRecordSummary
+    }
+    ... on BarcodeRecordNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseWarehouse($filter: WarehouseFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: warehousePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WarehouseSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: warehouseZone {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchWarehouse(text: $text) {
+    __typename
+    ... on Warehouse {
+      ...WarehouseSummary
+    }
+    ... on WarehouseNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseWarehouseZone($filter: WarehouseZoneFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: warehouseZonePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WarehouseZoneSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: storageBin {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchWarehouseZone(text: $text) {
+    __typename
+    ... on WarehouseZone {
+      ...WarehouseZoneSummary
+    }
+    ... on WarehouseZoneNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseStorageBin($filter: StorageBinFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: storageBinPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StorageBinSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: inventoryBalance {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchStorageBin(text: $text) {
+    __typename
+    ... on StorageBin {
+      ...StorageBinSummary
+    }
+    ... on StorageBinNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseInventoryBalance($filter: InventoryBalanceFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: inventoryBalancePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InventoryBalanceSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: stockMovement {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchInventoryBalance(text: $text) {
+    __typename
+    ... on InventoryBalance {
+      ...InventoryBalanceSummary
+    }
+    ... on InventoryBalanceNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseStockMovement($filter: StockMovementFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: stockMovementPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StockMovementSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: stockReservation {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchStockMovement(text: $text) {
+    __typename
+    ... on StockMovement {
+      ...StockMovementSummary
+    }
+    ... on StockMovementNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseStockReservation($filter: StockReservationFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: stockReservationPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StockReservationSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: cycleCount {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchStockReservation(text: $text) {
+    __typename
+    ... on StockReservation {
+      ...StockReservationSummary
+    }
+    ... on StockReservationNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCycleCount($filter: CycleCountFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: cycleCountPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CycleCountSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: stockAdjustment {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchCycleCount(text: $text) {
+    __typename
+    ... on CycleCount {
+      ...CycleCountSummary
+    }
+    ... on CycleCountNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseStockAdjustment($filter: StockAdjustmentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: stockAdjustmentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...StockAdjustmentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: lotBatch {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchStockAdjustment(text: $text) {
+    __typename
+    ... on StockAdjustment {
+      ...StockAdjustmentSummary
+    }
+    ... on StockAdjustmentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseLotBatch($filter: LotBatchFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: lotBatchPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...LotBatchSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: serialNumber {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchLotBatch(text: $text) {
+    __typename
+    ... on LotBatch {
+      ...LotBatchSummary
+    }
+    ... on LotBatchNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSerialNumber($filter: SerialNumberFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: serialNumberPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SerialNumberSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: expiryAlert {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchSerialNumber(text: $text) {
+    __typename
+    ... on SerialNumber {
+      ...SerialNumberSummary
+    }
+    ... on SerialNumberNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseExpiryAlert($filter: ExpiryAlertFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: expiryAlertPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ExpiryAlertSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: reorderPolicy {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchExpiryAlert(text: $text) {
+    __typename
+    ... on ExpiryAlert {
+      ...ExpiryAlertSummary
+    }
+    ... on ExpiryAlertNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseReorderPolicy($filter: ReorderPolicyFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: reorderPolicyPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReorderPolicySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: billOfMaterials {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchReorderPolicy(text: $text) {
+    __typename
+    ... on ReorderPolicy {
+      ...ReorderPolicySummary
+    }
+    ... on ReorderPolicyNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseBillOfMaterials($filter: BillOfMaterialsFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: billOfMaterialsPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BillOfMaterialsSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: bomComponent {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBillOfMaterials(text: $text) {
+    __typename
+    ... on BillOfMaterials {
+      ...BillOfMaterialsSummary
+    }
+    ... on BillOfMaterialsNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseBomComponent($filter: BomComponentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: bomComponentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...BomComponentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: workCenter {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchBomComponent(text: $text) {
+    __typename
+    ... on BomComponent {
+      ...BomComponentSummary
+    }
+    ... on BomComponentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseWorkCenter($filter: WorkCenterFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: workCenterPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkCenterSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: machineAsset {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchWorkCenter(text: $text) {
+    __typename
+    ... on WorkCenter {
+      ...WorkCenterSummary
+    }
+    ... on WorkCenterNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseMachineAsset($filter: MachineAssetFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: machineAssetPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MachineAssetSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: routingStep {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchMachineAsset(text: $text) {
+    __typename
+    ... on MachineAsset {
+      ...MachineAssetSummary
+    }
+    ... on MachineAssetNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseRoutingStep($filter: RoutingStepFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: routingStepPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RoutingStepSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: productionPlan {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchRoutingStep(text: $text) {
+    __typename
+    ... on RoutingStep {
+      ...RoutingStepSummary
+    }
+    ... on RoutingStepNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseProductionPlan($filter: ProductionPlanFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: productionPlanPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ProductionPlanSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: workOrder {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchProductionPlan(text: $text) {
+    __typename
+    ... on ProductionPlan {
+      ...ProductionPlanSummary
+    }
+    ... on ProductionPlanNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseWorkOrder($filter: WorkOrderFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: workOrderPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkOrderSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: workOrderTask {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchWorkOrder(text: $text) {
+    __typename
+    ... on WorkOrder {
+      ...WorkOrderSummary
+    }
+    ... on WorkOrderNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseWorkOrderTask($filter: WorkOrderTaskFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: workOrderTaskPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WorkOrderTaskSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: materialIssue {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchWorkOrderTask(text: $text) {
+    __typename
+    ... on WorkOrderTask {
+      ...WorkOrderTaskSummary
+    }
+    ... on WorkOrderTaskNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseMaterialIssue($filter: MaterialIssueFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: materialIssuePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...MaterialIssueSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: shopFloorLog {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchMaterialIssue(text: $text) {
+    __typename
+    ... on MaterialIssue {
+      ...MaterialIssueSummary
+    }
+    ... on MaterialIssueNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseShopFloorLog($filter: ShopFloorLogFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: shopFloorLogPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ShopFloorLogSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: scrapReport {
+          id
+          code
+        }
+      }
+    }
+  }
+  hits: searchShopFloorLog(text: $text) {
+    __typename
+    ... on ShopFloorLog {
+      ...ShopFloorLogSummary
+    }
+    ... on ShopFloorLogNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}

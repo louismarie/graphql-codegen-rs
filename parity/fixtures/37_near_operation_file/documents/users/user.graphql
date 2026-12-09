@@ -1,0 +1,12 @@
+fragment UserCard on User {
+  id
+  name
+  role
+}
+
+query FindUsers($filter: UserFilter) {
+  users(filter: $filter) {
+    ...UserCard
+    createdAt
+  }
+}

@@ -1,0 +1,1 @@
+Enterprise SaaS ERP schema with 1,000 explicitly defined types (623 objects, 1 interface, 124 unions, 124 enums, 124 inputs, 4 custom scalars) and 150 complex operations (100 queries, 25 mutations, 25 subscriptions) plus 124 fragments.

@@ -1,0 +1,7 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "extension": ".generated.ts",
+    "baseTypesPath": "types.ts"
+  }
+}

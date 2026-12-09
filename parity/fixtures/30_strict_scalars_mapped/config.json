@@ -1,0 +1,8 @@
+{
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string",
+    "CustomTag": "string"
+  }
+}

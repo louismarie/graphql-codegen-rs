@@ -156,6 +156,81 @@ fn plugin_name_parsing_handles_short_and_scoped_names() {
     ));
 }
 
+#[test]
+fn strict_scalars_rejects_unmapped_custom_scalar_with_upstream_message() {
+    let sdl =
+        "scalar DateTime\nscalar CustomMoney\ntype Query { now: DateTime! price: CustomMoney }\n";
+    let mut cfg = CodegenConfig {
+        strict_scalars: true,
+        ..CodegenConfig::default()
+    };
+    cfg.scalars
+        .insert("DateTime".into(), ScalarMapping::Single("string".into()));
+
+    for plugin in [Plugin::Typescript, Plugin::TypescriptOperations] {
+        let err = generate(&CodegenRequest {
+            schema: vec![Source::new("schema.graphql", sdl)],
+            documents: vec![Source::new("q.graphql", "query Q { now }")],
+            plugins: vec![plugin],
+            config: cfg.clone(),
+        })
+        .expect_err("strictScalars must reject unmapped custom scalar");
+        assert_eq!(
+            err,
+            CodegenError::Config(
+                "Unknown scalar type CustomMoney. Please override it using the \"scalars\" configuration field!"
+                    .to_string()
+            )
+        );
+    }
+}
+
+#[test]
+fn conflicting_duplicate_fragments_fail_while_identical_dedupe() {
+    let schema = build_schema(&[Source::new(
+        "schema.graphql",
+        "type User { id: ID! name: String }\ntype Query { user: User }\n",
+    )])
+    .expect("schema builds");
+
+    let identical = parse_documents(&[
+        Source::new(
+            "a.graphql",
+            "fragment U on User { id }\nquery Q1 { user { ...U } }",
+        ),
+        Source::new(
+            "b.graphql",
+            "fragment U on User { id }\nquery Q2 { user { ...U name } }",
+        ),
+    ])
+    .expect("parses");
+    let ok = graphql_codegen_core::generate_with(
+        &schema,
+        &identical,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig {
+            dedupe_fragments: true,
+            ..CodegenConfig::default()
+        },
+    )
+    .expect("identical fragments deduplicate cleanly");
+    assert_eq!(ok.matches("export type UFragment").count(), 1);
+
+    let conflicting = parse_documents(&[
+        Source::new("a.graphql", "fragment U on User { id }"),
+        Source::new("b.graphql", "fragment U on User { id name }"),
+    ])
+    .expect("parses");
+    let err = graphql_codegen_core::generate_with(
+        &schema,
+        &conflicting,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig::default(),
+    )
+    .expect_err("conflicting duplicate fragments must error");
+    assert!(matches!(err, CodegenError::Validation(_)));
+}
+
 fn graphql_token_strategy() -> impl Strategy<Value = String> {
     let pieces = prop_oneof![
         Just("{".to_string()),

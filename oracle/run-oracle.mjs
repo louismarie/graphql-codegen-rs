@@ -1,36 +1,48 @@
 #!/usr/bin/env node
 // Differential oracle for graphql-codegen-rs.
 //
-// Runs the OFFICIAL upstream `@graphql-codegen/cli` (with the `typescript` and
-// `typescript-operations` plugins) programmatically on parity fixtures, and validates
-// generated TypeScript with the official `tsc --noEmit --strict`.
+// Runs the OFFICIAL upstream `@graphql-codegen/cli` (with `typescript`,
+// `typescript-operations`, `client-preset`, and `near-operation-file-preset`)
+// programmatically on parity fixtures, and validates generated TypeScript with
+// the official `tsc --noEmit --strict`.
 //
-// Fixture layout (see parity/manifest.json):
-//   parity/fixtures/<id>/schema.graphql
-//   parity/fixtures/<id>/operations.graphql   (optional)
-//   parity/fixtures/<id>/config.json          (plugin options, shared by both plugins)
-//
-// Every fixture produces two upstream outputs, one per plugin, because since
-// typescript-operations v5 the two plugins are standalone and emitting both into the same
-// file produces duplicate identifiers (invalid TypeScript):
-//   types.ts       <- plugins: [typescript]
-//   operations.ts  <- plugins: [typescript-operations]
+// Supported fixture layouts (configured via optional fixture.json):
+//   1. Default ("standard"):
+//      - schema.graphql
+//      - operations.graphql OR documents/**/*.{graphql,gql,ts,tsx,js,jsx,vue}
+//      - config.json
+//      Outputs: expected/types.ts, expected/operations.ts
+//   2. "client-preset":
+//      - schema.graphql
+//      - operations.graphql OR documents/**/*.{graphql,gql,ts,tsx,js,jsx,vue}
+//      - config.json, optional preset-config.json
+//      - optional consumer.ts (type-checked with generated dir via tsc --noEmit --strict)
+//      Outputs: expected/graphql.ts, expected/gql.ts, expected/fragment-masking.ts, expected/index.ts
+//   3. "near-operation-file":
+//      - schema.graphql
+//      - documents/**/*.graphql (or .ts/.tsx/.vue)
+//      - config.json, optional preset-config.json
+//      Outputs: expected/types.ts + expected/<relative sibling>.generated.ts
 //
 // Commands:
 //   node oracle/run-oracle.mjs record [--fixtures parity/fixtures] [id...]
-//       Regenerates the recorded golden outputs into parity/fixtures/<id>/expected/.
 //   node oracle/run-oracle.mjs live --out <dir> [--fixtures parity/fixtures] [--repeat N] [id...]
-//       Generates every fixture into <dir>/<id>/{types,operations}.ts and prints a JSON report
-//       with the median in-process upstream generation time per fixture.
 //   node oracle/run-oracle.mjs tsc <file.ts>...
-//       Runs `tsc --noEmit --strict` on each file and prints a JSON report.
+//   node oracle/run-oracle.mjs tsc-dir <dir>...
 //   node oracle/run-oracle.mjs versions
-//       Prints the exact upstream package versions as JSON.
 
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -40,16 +52,13 @@ const ORACLE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(ORACLE_DIR, '..');
 const require = createRequire(import.meta.url);
 
-const PLUGIN_OUTPUTS = [
-  { file: 'types.ts', plugins: ['typescript'] },
-  { file: 'operations.ts', plugins: ['typescript-operations'] },
-];
-
 const UPSTREAM_PACKAGES = [
   '@graphql-codegen/cli',
   '@graphql-codegen/typescript',
   '@graphql-codegen/typescript-operations',
   '@graphql-codegen/client-preset',
+  '@graphql-codegen/near-operation-file-preset',
+  '@vue/compiler-sfc',
   'graphql',
   'typescript',
 ];
@@ -92,14 +101,45 @@ function listFixtures(fixturesDir, only) {
   return only.length ? ids.filter(id => only.includes(id)) : ids;
 }
 
+function walkFilesSorted(dir) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFilesSorted(full));
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+  return out.sort();
+}
+
 function loadFixture(dir) {
   const schemaPath = join(dir, 'schema.graphql');
   const opsPath = join(dir, 'operations.graphql');
+  const docsDir = join(dir, 'documents');
   const configPath = join(dir, 'config.json');
+  const fixtureMetaPath = join(dir, 'fixture.json');
+  const meta = existsSync(fixtureMetaPath) ? JSON.parse(readFileSync(fixtureMetaPath, 'utf8')) : {};
+
+  let documents = null;
+  if (existsSync(docsDir)) {
+    const files = walkFilesSorted(docsDir).filter(f => !f.endsWith('.generated.ts'));
+    if (files.length > 0) {
+      documents = files;
+    }
+  } else if (existsSync(opsPath)) {
+    documents = opsPath;
+  }
+
   return {
+    mode: meta.mode ?? 'standard',
+    presetConfig: meta.presetConfig ?? {},
     schemaPath,
-    documentsPath: existsSync(opsPath) ? opsPath : null,
+    documents,
+    docsDir: existsSync(docsDir) ? docsDir : null,
     config: existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {},
+    consumerPath: existsSync(join(dir, 'consumer.ts')) ? join(dir, 'consumer.ts') : null,
   };
 }
 
@@ -116,14 +156,79 @@ async function upstreamGenerate() {
   return generateFn;
 }
 
-/** Runs the official CLI once and returns { 'types.ts': content, 'operations.ts': content }. */
+/** Runs the official CLI once and returns a map of relative output path -> content. */
 async function runUpstream(fixtureDir) {
   const generate = await upstreamGenerate();
   const fx = loadFixture(fixtureDir);
-  const generates = {};
-  for (const out of PLUGIN_OUTPUTS) {
-    generates[join(fixtureDir, '__oracle__', out.file)] = { plugins: out.plugins, config: fx.config };
+
+  if (fx.mode === 'client-preset') {
+    const outDir = join(fixtureDir, '__oracle_client__') + '/';
+    const config = {
+      schema: fx.schemaPath,
+      documents: fx.documents,
+      generates: {
+        [outDir]: {
+          preset: 'client',
+          presetConfig: fx.presetConfig,
+          config: fx.config,
+        },
+      },
+      silent: true,
+      cwd: ORACLE_DIR,
+      pluginLoader: name => import(require.resolve(name)),
+    };
+    const files = await generate(config, false);
+    const result = {};
+    for (const f of files) {
+      const rel = relative(outDir, f.filename).replaceAll('\\', '/');
+      result[rel] = f.content;
+    }
+    return result;
   }
+
+  if (fx.mode === 'near-operation-file') {
+    const baseDir = fx.docsDir ?? fixtureDir;
+    const baseTypesPath = fx.presetConfig.baseTypesPath ?? 'types.ts';
+    const generates = {
+      [join(baseDir, baseTypesPath)]: {
+        plugins: ['typescript'],
+        config: fx.config,
+      },
+      [baseDir + '/']: {
+        preset: 'near-operation-file',
+        presetConfig: {
+          extension: '.generated.ts',
+          baseTypesPath,
+          ...fx.presetConfig,
+        },
+        plugins: ['typescript-operations'],
+        config: fx.config,
+      },
+    };
+    const config = {
+      schema: fx.schemaPath,
+      documents: fx.documents,
+      generates,
+      silent: true,
+      cwd: ORACLE_DIR,
+      pluginLoader: name => import(require.resolve(name)),
+    };
+    const files = await generate(config, false);
+    const result = {};
+    for (const f of files) {
+      const rel = relative(baseDir, f.filename).replaceAll('\\', '/');
+      result[rel] = f.content;
+    }
+    return result;
+  }
+
+  const generates = {
+    [join(fixtureDir, '__oracle__', 'types.ts')]: { plugins: ['typescript'], config: fx.config },
+    [join(fixtureDir, '__oracle__', 'operations.ts')]: {
+      plugins: ['typescript-operations'],
+      config: fx.config,
+    },
+  };
   const config = {
     schema: fx.schemaPath,
     generates,
@@ -131,8 +236,8 @@ async function runUpstream(fixtureDir) {
     cwd: ORACLE_DIR,
     pluginLoader: name => import(require.resolve(name)),
   };
-  if (fx.documentsPath) {
-    config.documents = fx.documentsPath;
+  if (fx.documents) {
+    config.documents = fx.documents;
   }
   const files = await generate(config, false);
   const result = {};
@@ -155,9 +260,13 @@ async function runTsc(files) {
   await Promise.all(
     files.map(async file => {
       try {
-        await execFileAsync(tscBin, ['--noEmit', '--strict', '--target', 'es2022', '--pretty', 'false', file], {
-          maxBuffer: 64 * 1024 * 1024,
-        });
+        await execFileAsync(
+          tscBin,
+          ['--noEmit', '--strict', '--target', 'es2022', '--pretty', 'false', file],
+          {
+            maxBuffer: 64 * 1024 * 1024,
+          },
+        );
         results[file] = { pass: true, errors: [] };
       } catch (err) {
         const text = `${err.stdout ?? ''}${err.stderr ?? ''}`;
@@ -171,35 +280,99 @@ async function runTsc(files) {
   return results;
 }
 
+async function runTscProjectDirs(dirs) {
+  const tscBin = join(ORACLE_DIR, 'node_modules', '.bin', 'tsc');
+  const tdnTypes = join(ORACLE_DIR, 'node_modules', '@graphql-typed-document-node', 'core', 'typings', 'index.d.ts');
+  const graphqlTypes = join(ORACLE_DIR, 'node_modules', 'graphql', 'index.d.ts');
+  const results = {};
+  await Promise.all(
+    dirs.map(async dir => {
+      const tsconfigPath = join(dir, 'tsconfig.oracle-check.json');
+      const tsconfig = {
+        compilerOptions: {
+          strict: true,
+          noEmit: true,
+          target: 'ES2022',
+          module: 'ESNext',
+          moduleResolution: 'bundler',
+          skipLibCheck: true,
+          paths: {
+            '@graphql-typed-document-node/core': [tdnTypes],
+            graphql: [graphqlTypes],
+          },
+        },
+        include: ['**/*.ts'],
+      };
+      writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2));
+      try {
+        await execFileAsync(tscBin, ['-p', tsconfigPath, '--pretty', 'false'], {
+          maxBuffer: 64 * 1024 * 1024,
+        });
+        results[dir] = { pass: true, errors: [] };
+      } catch (err) {
+        const text = `${err.stdout ?? ''}${err.stderr ?? ''}`;
+        results[dir] = {
+          pass: false,
+          errors: text.split('\n').filter(l => l.includes('error TS')).slice(0, 20),
+        };
+      } finally {
+        rmSync(tsconfigPath, { force: true });
+      }
+    }),
+  );
+  return results;
+}
+
+function writeOutputMap(targetDir, outputs) {
+  mkdirSync(targetDir, { recursive: true });
+  const written = [];
+  for (const [rel, content] of Object.entries(outputs).sort(([a], [b]) => a.localeCompare(b))) {
+    const dest = join(targetDir, rel);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, content);
+    written.push(dest);
+  }
+  return written;
+}
+
 async function cmdRecord(flags, ids) {
   const fixturesDir = resolve(REPO_ROOT, flags.fixtures ?? 'parity/fixtures');
   const report = [];
   for (const id of listFixtures(fixturesDir, ids)) {
     const dir = join(fixturesDir, id);
+    const fx = loadFixture(dir);
     const outputs = await runUpstream(dir);
     const expectedDir = join(dir, 'expected');
-    mkdirSync(expectedDir, { recursive: true });
-    const written = [];
-    for (const out of PLUGIN_OUTPUTS) {
-      const content = outputs[out.file];
-      if (typeof content !== 'string') {
-        throw new Error(`${id}: upstream produced no ${out.file}`);
+    rmSync(expectedDir, { recursive: true, force: true });
+    const written = writeOutputMap(expectedDir, outputs);
+
+    let tscSummary = {};
+    let ok = true;
+    if (fx.mode === 'standard') {
+      const tsc = await runTsc(written);
+      tscSummary = Object.fromEntries(
+        Object.entries(tsc).map(([file, r]) => [relative(expectedDir, file).replaceAll('\\', '/'), r]),
+      );
+      ok = Object.values(tsc).every(r => r.pass);
+    } else {
+      const checkDir = join(REPO_ROOT, 'parity', 'tmp', 'record-tsc', id);
+      rmSync(checkDir, { recursive: true, force: true });
+      writeOutputMap(checkDir, outputs);
+      if (fx.consumerPath) {
+        copyFileSync(fx.consumerPath, join(checkDir, 'consumer.ts'));
       }
-      const target = join(expectedDir, out.file);
-      writeFileSync(target, content);
-      written.push(target);
+      const resMap = await runTscProjectDirs([checkDir]);
+      const r = resMap[checkDir];
+      tscSummary = { project: r };
+      ok = r.pass;
     }
-    const tsc = await runTsc(written);
-    const tscSummary = Object.fromEntries(
-      Object.entries(tsc).map(([file, r]) => [file.split(/[\\/]/).pop(), r]),
-    );
+
     writeFileSync(
       join(expectedDir, 'oracle.json'),
-      JSON.stringify({ upstream: versions(), tsc: tscSummary }, null, 2) + '\n',
+      JSON.stringify({ upstream: versions(), mode: fx.mode, files: Object.keys(outputs).sort(), tsc: tscSummary }, null, 2) + '\n',
     );
-    const ok = Object.values(tsc).every(r => r.pass);
-    report.push({ id, tsc_pass: ok });
-    process.stderr.write(`recorded ${id}${ok ? '' : ' (upstream output fails tsc!)'}\n`);
+    report.push({ id, mode: fx.mode, files: Object.keys(outputs).length, tsc_pass: ok });
+    process.stderr.write(`recorded ${id} (${fx.mode}, ${Object.keys(outputs).length} files)${ok ? '' : ' (upstream output fails tsc!)'}\n`);
   }
   process.stdout.write(JSON.stringify({ upstream: versions(), fixtures: report }, null, 2) + '\n');
 }
@@ -209,7 +382,6 @@ async function cmdLive(flags, ids) {
   const outDir = resolve(flags.out ?? join(REPO_ROOT, 'parity', 'tmp', 'oracle'));
   const repeat = Math.max(1, Number(flags.repeat ?? 5));
   const fixtures = [];
-  // Warm-up: load graphql-js + plugins once so per-fixture timings are steady-state.
   await upstreamGenerate();
   for (const id of listFixtures(fixturesDir, ids)) {
     const dir = join(fixturesDir, id);
@@ -219,13 +391,11 @@ async function cmdLive(flags, ids) {
       const t0 = performance.now();
       outputs = await runUpstream(dir);
       const dt = performance.now() - t0;
-      if (i > 0) runs.push(dt); // first run of each fixture is a warm-up
+      if (i > 0) runs.push(dt);
     }
     const target = join(outDir, id);
-    mkdirSync(target, { recursive: true });
-    for (const out of PLUGIN_OUTPUTS) {
-      writeFileSync(join(target, out.file), outputs[out.file] ?? '');
-    }
+    rmSync(target, { recursive: true, force: true });
+    writeOutputMap(target, outputs);
     fixtures.push({ id, median_ms: median(runs), runs_ms: runs });
   }
   process.stdout.write(JSON.stringify({ upstream: versions(), repeat, fixtures }, null, 2) + '\n');
@@ -242,11 +412,16 @@ async function main() {
     case 'tsc':
       process.stdout.write(JSON.stringify(await runTsc(positional.map(f => resolve(f))), null, 2) + '\n');
       return;
+    case 'tsc-dir':
+      process.stdout.write(
+        JSON.stringify(await runTscProjectDirs(positional.map(d => resolve(d))), null, 2) + '\n',
+      );
+      return;
     case 'versions':
       process.stdout.write(JSON.stringify(versions(), null, 2) + '\n');
       return;
     default:
-      process.stderr.write('usage: run-oracle.mjs <record|live|tsc|versions> [...]\n');
+      process.stderr.write('usage: run-oracle.mjs <record|live|tsc|tsc-dir|versions> [...]\n');
       process.exit(2);
   }
 }

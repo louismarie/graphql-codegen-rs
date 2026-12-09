@@ -1,0 +1,24 @@
+{
+  "upstream": {
+    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/typescript": "7.0.1",
+    "@graphql-codegen/typescript-operations": "7.0.4",
+    "@graphql-codegen/client-preset": "7.0.1",
+    "@graphql-codegen/near-operation-file-preset": "6.0.2",
+    "@vue/compiler-sfc": "3.5.47",
+    "graphql": "17.1.0",
+    "typescript": "7.0.2"
+  },
+  "mode": "near-operation-file",
+  "files": [
+    "orders/orders.generated.ts",
+    "types.ts",
+    "users/user.generated.ts"
+  ],
+  "tsc": {
+    "project": {
+      "pass": true,
+      "errors": []
+    }
+  }
+}

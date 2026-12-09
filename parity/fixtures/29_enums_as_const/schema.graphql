@@ -1,0 +1,35 @@
+scalar DateTime
+scalar UUID
+scalar CustomTag
+
+enum TaskStatus {
+  "Task is queued"
+  OPEN
+  "Work in progress"
+  IN_PROGRESS
+  "Completed"
+  DONE @deprecated(reason: "Use ARCHIVED")
+}
+
+input TaskFilter {
+  search: String
+  status: TaskStatus = OPEN
+  priority: Int! = 1
+  requiredId: ID!
+  tags: [String!]
+}
+
+type Task {
+  id: ID!
+  title: String!
+  notes: String
+  status: TaskStatus!
+  tags: [String!]
+  createdAt: DateTime!
+  comments(limit: Int = 10, cursor: String, requiredFlag: Boolean!): [String!]!
+}
+
+type Query {
+  task(id: ID!, filter: TaskFilter): Task
+  tasks(filter: TaskFilter, limit: Int = 20, offset: Int): [Task!]!
+}

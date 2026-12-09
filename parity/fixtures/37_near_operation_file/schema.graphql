@@ -1,0 +1,9 @@
+scalar DateTime
+enum Role { ADMIN MEMBER }
+input UserFilter { role: Role, search: String }
+type User { id: ID! name: String role: Role! createdAt: DateTime! }
+type Order { id: ID! total: Int! buyer: User! }
+type Query {
+  users(filter: UserFilter): [User!]!
+  orders: [Order!]!
+}

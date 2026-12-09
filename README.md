@@ -3,7 +3,7 @@
 > **Independent clean-room Rust reimplementation targeting compatibility with `@graphql-codegen/cli` (TypeScript/Node.js).**
 > Not affiliated with or endorsed by the upstream project or trademark holders.
 
-Drop-in Rust reimplementation of GraphQL Code Generator (`typescript` and `typescript-operations` plugins) for TypeScript, Vue, and React monorepos.
+Drop-in Rust reimplementation of GraphQL Code Generator (`typescript`, `typescript-operations`, `client-preset`, `near-operation-file`, and `.ts`/`.tsx`/`.js`/`.jsx`/`.vue` document extraction) for TypeScript, Vue, and React monorepos.
 **Why:** Large TypeScript GraphQL monorepos spend seconds waiting on Node.js startup, schema parsing, AST traversal, and code emission on every schema edit.
 
 ---
@@ -29,38 +29,70 @@ Clone and work on https://github.com/louismarie/graphql-codegen-rs.
 
 ## Measured Parity & Performance
 
-Verified against the live upstream oracle (`@graphql-codegen/cli@8.0.0`, `@graphql-codegen/typescript@7.0.1`, `@graphql-codegen/typescript-operations@7.0.4`, `graphql@17.1.0`, `typescript@7.0.2`):
+Verified against the live upstream oracle (`@graphql-codegen/cli@8.0.0`, `@graphql-codegen/typescript@7.0.1`, `@graphql-codegen/typescript-operations@7.0.4`, `@graphql-codegen/client-preset@7.0.1`, `@graphql-codegen/near-operation-file-preset@6.0.2`, `@vue/compiler-sfc@3.5.47`, `graphql@17.1.0`, `typescript@7.0.2`):
 
 | Metric | Result |
 |---|---|
-| **Live-Oracle Parity (`typescript` + `typescript-operations`)** | **23/23 fixtures (100.0%)** — byte-for-byte exact match on both `types.ts` and `operations.ts` |
-| **TypeScript Strict Check (`tsc --noEmit --strict --target es2022`)** | **46/46 generated files passed** (0 errors) |
-| **In-Process Steady-State (`90_stress_200_types`: 200 types, 40 ops, 89 KB TS)** | **20.53 ms** (Rust) vs **261.71 ms** (`@graphql-codegen/cli` Node.js) — **12.7x faster** (up to **15–16x** on an idle host) |
-| **Small/Medium Schemas (22 fixtures)** | **0.09–0.26 ms** (Rust) vs **12–240 ms** (`@graphql-codegen/cli` Node.js) — **~50–250x faster** |
-| **End-to-End CLI Cold Start (`90_stress_200_types`, `types.ts` + `operations.ts`)** | **~20 ms / 4.1 MB RSS** (Rust) vs **1.45 s / 189 MB RSS** (Node.js oracle) |
-| **Memory & Panic Safety** | `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()` in library code, `proptest` fuzzed |
+| **Live-Oracle Parity** | **39/39 fixtures (100.0%)** — byte-for-byte exact match across `typescript`, `typescript-operations`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, and `near-operation-file` |
+| **TypeScript Strict Check (`tsc --noEmit --strict --target es2022`)** | **85/85 generated & consumer `.ts` files passed** (0 errors, including `client-preset` consumer `graphql(...)` + `useFragment(...)` inference tests) |
+| **Memory & Panic Safety** | `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()` in library code, deterministic `BTreeMap` output, `proptest` fuzzed (SDL, operations, `.ts`/`.tsx`/`.vue` extractor) |
 
-See [PARITY.md](./PARITY.md) for the full live auto-generated scoreboard across all 23 fixtures.
+### Stress Benchmarks (200-Type Commerce & 1,000-Type Enterprise ERP Schemas)
+
+| Benchmark | Workload | Mode | `@graphql-codegen/cli` (Node.js) | `graphql-codegen-rs` (Rust release) | Speedup / RAM |
+|---|---|---|---:|---:|---:|
+| **`90_stress_200_types`** | 200 types, 40 ops, 89 KB TS | In-process steady-state | 128.90 ms | **7.43 ms** | **17.3x faster** |
+| **`90_stress_200_types`** | 200 types, 40 ops, 89 KB TS | End-to-end CLI cold start | 1,076.7 ms / 173.3 MB RSS | **11.0 ms / 4.4 MB RSS** | **97.4x faster · 39.6x less RAM** |
+| **`91_stress_1000_types`** | 1,000 types, 150 ops, 124 frags, 447 KB TS | In-process steady-state | 680.98 ms | **46.49 ms** | **14.6x faster** |
+| **`91_stress_1000_types`** | 1,000 types, 150 ops, 124 frags, 447 KB TS | End-to-end CLI cold start | 1,651.2 ms / 268.0 MB RSS | **44.3 ms / 7.8 MB RSS** | **37.3x faster · 34.2x less RAM** |
+
+See [PARITY.md](./PARITY.md) for the full live auto-generated scoreboard across all 39 fixtures.
 
 ---
 
 ## CLI Usage
 
 ```bash
-# Generate schema base types (`typescript` plugin)
+# Generate schema base types (`typescript` plugin) with production options
 graphql-codegen-rs generate \
   --schema schema.graphql \
   --output src/generated/types.ts \
-  --enums-as-types \
+  --enums-as-const \
+  --immutable-types \
+  --avoid-optionals \
+  --strict-scalars \
   --scalar DateTime=string \
   --scalar JSON="Record<string, unknown>"
 
-# Generate operation & fragment types (`typescript-operations` plugin)
+# Extract operations & fragments directly from .graphql, .ts, .tsx, and .vue files
 graphql-codegen-rs generate \
   --schema schema.graphql \
   --documents "src/**/*.graphql" \
+  --documents "src/**/*.ts" \
+  --documents "src/**/*.tsx" \
+  --documents "src/**/*.vue" \
   --output src/generated/operations.ts \
+  --dedupe-fragments \
   --scalar DateTime=string
+
+# Generate @graphql-codegen/client-preset directory (graphql.ts, gql.ts, fragment-masking.ts, index.ts)
+graphql-codegen-rs generate \
+  --schema schema.graphql \
+  --documents "src/**/*.tsx" \
+  --documents "src/**/*.vue" \
+  --preset client \
+  --document-mode string \
+  --use-type-imports \
+  --output src/gql/
+
+# Generate near-operation-file sibling *.generated.ts files
+graphql-codegen-rs generate \
+  --schema schema.graphql \
+  --documents "src/**/*.graphql" \
+  --preset near-operation-file \
+  --base-types-path types.ts \
+  --use-type-imports \
+  --output src/
 
 # Drop-in config file execution (codegen.yml / codegen.yaml / codegen.json)
 graphql-codegen-rs --config codegen.yml
@@ -75,39 +107,43 @@ graphql-codegen-rs --config codegen.yml --check
 
 Every feature in this repository is gated by a **differential parity harness** (`crates/graphql_codegen-parity`) and **property-based stability tests** (`proptest`):
 
-- **Oracle:** Official `@graphql-codegen/cli` + `@graphql-codegen/typescript` + `@graphql-codegen/typescript-operations` + `tsc --noEmit --strict` validation (`oracle/run-oracle.mjs`)
+- **Oracle:** Official `@graphql-codegen/cli`, `@graphql-codegen/typescript`, `@graphql-codegen/typescript-operations`, `@graphql-codegen/client-preset`, `@graphql-codegen/near-operation-file-preset`, `@vue/compiler-sfc`, and `tsc --noEmit --strict` (`oracle/run-oracle.mjs`)
 - **Modes:**
-  - `cargo run -p graphql_codegen-parity -- verify --strict` — runs the Rust engine against all 23 recorded golden fixtures in `parity/manifest.json`, regenerates `PARITY.md` and `parity/parity-report.json`.
-  - `cargo run -p graphql_codegen-parity -- verify --strict --live-oracle` — runs upstream `@graphql-codegen/cli` live alongside Rust, diffs every byte, and runs `tsc --noEmit --strict` on all 46 Rust-generated `.ts` files.
+  - `cargo run -p graphql_codegen-parity -- verify --strict` — runs the Rust engine against all 39 recorded golden fixtures in `parity/manifest.json`, regenerates `PARITY.md` and `parity/parity-report.json`.
+  - `cargo run -p graphql_codegen-parity -- verify --strict --live-oracle` — runs upstream `@graphql-codegen/cli` live alongside Rust, diffs every byte across all 39 fixtures, and runs `tsc --noEmit --strict` on all 85 Rust-generated & consumer `.ts` files.
   - `./scripts/verify-parity.sh` — full local & CI quality gate (`fmt`, `clippy -D warnings`, unit tests, `proptest` fuzzing, parity harness, release build).
-  - `./scripts/bench.sh` — reproducible latency comparison against upstream `@graphql-codegen/cli` on `90_stress_200_types`.
+  - `./scripts/bench.sh` — reproducible latency comparison against upstream `@graphql-codegen/cli` on `90_stress_200_types` and `91_stress_1000_types`.
 
 ### Parity Matrix Status
 
 - [x] SDL parsing (scalars, enums, input types, objects, interfaces, unions, extensions, custom roots, directives, descriptions)
-- [x] TypeScript base types generation (scalars mapping, `Maybe<T>`, `Exact<T>`, `InputMaybe<T>`, enums as TS enum or string-literal union, `skipTypename`, `nonOptionalTypename`)
-- [x] Operations & fragments codegen (Query/Mutation/Subscription variables + selection set types, nested & inline fragments, aliases, `@include`/`@skip` conditional selections)
-- [ ] Client preset & `TypedDocumentNode` output compatibility
-- [x] Config compatibility (`codegen.yml` / `codegen.json`, documents globs, CLI flags, `--check`, deterministic sorting)
-- [x] Validation gate: generated TypeScript passes `tsc --noEmit --strict` (`46/46`) and matches live upstream `@graphql-codegen/cli` byte-for-byte (`23/23`)
+- [x] TypeScript base types generation (scalars mapping, `Maybe<T>`, `Exact<T>`, `InputMaybe<T>`, `enumsAsTypes`, `constEnums`, `enumsAsConst`, `skipTypename`, `nonOptionalTypename`, `avoidOptionals` bool & granular object, `immutableTypes`, `strictScalars`, `defaultScalarType`)
+- [x] Operations & fragments codegen (Query/Mutation/Subscription variables + selection set types, nested & inline fragments, aliases, `@include`/`@skip` conditional selections, `dedupeFragments`, `useTypeImports`)
+- [x] `.ts`/`.tsx`/`.js`/`.jsx`/`.vue` SFC GraphQL document extractor (`graphql(...)`, `graphql(/* GraphQL */ ...)`, `gql\`...\``, `gql(...)`, `/* GraphQL */ \`...\``, Vue `<script>` & `<script setup>`, clean warnings on dynamic `${...}` interpolations)
+- [x] `client-preset` emitter (`graphql.ts`, `gql.ts`, `fragment-masking.ts`, `index.ts` in both `DocumentNode` and `TypedDocumentString` modes, verified with consumer `tsc --noEmit --strict` inference tests)
+- [x] `near-operation-file` preset emitter (sibling `<name>.generated.ts`, relative `import [type ]* as Types`, cross-file fragment spreads)
+- [x] Config compatibility (`codegen.yml` / `codegen.json`, documents globs + `!` exclusions, CLI flags, `--check`, deterministic sorting)
+- [x] Validation gate: generated TypeScript passes `tsc --noEmit --strict` (`85/85`) and matches live upstream `@graphql-codegen/cli` byte-for-byte (`39/39`, including 1,000-type enterprise ERP schema)
 
 ## Workspace Layout
 
 ```text
 graphql-codegen-rs/
 ├── crates/
-│   ├── graphql_codegen-core/     # Pure Rust engine + unit tests + proptest fuzzing
+│   ├── graphql_codegen-core/     # Pure Rust engine (parser, extractor, plugins, presets) + proptest
 │   ├── graphql_codegen-cli/      # Drop-in CLI binary (`graphql-codegen-rs`)
 │   └── graphql_codegen-parity/   # Differential oracle runner, benchmarker, PARITY.md generator
 ├── oracle/
-│   ├── package.json              # Pinned upstream @graphql-codegen/cli + typescript oracle
+│   ├── package.json              # Pinned upstream @graphql-codegen/* + @vue/compiler-sfc + typescript
 │   └── run-oracle.mjs            # Live oracle & tsc --noEmit --strict runner
 ├── parity/
-│   ├── manifest.json             # Registry of all 23 fixtures
-│   └── fixtures/                 # Real GraphQL schemas, operations, configs & golden outputs
+│   ├── manifest.json             # Registry of all 39 fixtures
+│   └── fixtures/                 # Real GraphQL schemas, .ts/.tsx/.vue docs, presets & golden outputs
 ├── scripts/
 │   ├── verify-parity.sh          # Complete verification gate (used by CI & agents)
-│   └── bench.sh                  # Upstream vs Rust performance benchmark
+│   ├── bench.sh                  # Upstream vs Rust performance benchmark (200 & 1,000 types)
+│   ├── gen-stress-fixture.mjs    # 200-type stress fixture generator
+│   └── gen-stress-1000-fixture.mjs # 1,000-type enterprise ERP stress fixture generator
 ├── AGENTS.md                     # Rules & workflow for AI coding agents
 ├── PARITY.md                     # Auto-generated parity scoreboard & benchmark table
 └── .github/workflows/ci.yml      # Automated CI gate (Rust + live Node/tsc oracle)

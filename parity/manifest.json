@@ -136,10 +136,106 @@
       "fixture": "fixtures/22_inventory_mutation_batches"
     },
     {
+      "id": "23_avoid_optionals_bool",
+      "category": "config",
+      "description": "avoidOptionals: true removes optional property modifiers across fields, inputs, and nullable variables.",
+      "fixture": "fixtures/23_avoid_optionals_bool"
+    },
+    {
+      "id": "24_avoid_optionals_granular",
+      "category": "config",
+      "description": "Granular avoidOptionals object ({ field, inputValue, object, defaultValue }) matches upstream per-context rules.",
+      "fixture": "fixtures/24_avoid_optionals_granular"
+    },
+    {
+      "id": "25_immutable_types",
+      "category": "config",
+      "description": "immutableTypes: true emits readonly properties and ReadonlyArray<T> lists across schema and operation types.",
+      "fixture": "fixtures/25_immutable_types"
+    },
+    {
+      "id": "26_use_type_imports",
+      "category": "config",
+      "description": "useTypeImports: true configuration parity on standalone typescript and typescript-operations plugins.",
+      "fixture": "fixtures/26_use_type_imports"
+    },
+    {
+      "id": "27_skip_and_non_optional_typename",
+      "category": "config",
+      "description": "skipTypename: true combined with nonOptionalTypename: true across schema and operation types.",
+      "fixture": "fixtures/27_skip_and_non_optional_typename"
+    },
+    {
+      "id": "28_const_enums",
+      "category": "enums",
+      "description": "constEnums: true emits TypeScript const enum declarations.",
+      "fixture": "fixtures/28_const_enums"
+    },
+    {
+      "id": "29_enums_as_const",
+      "category": "enums",
+      "description": "enumsAsConst: true emits as const objects paired with keyof typeof type aliases.",
+      "fixture": "fixtures/29_enums_as_const"
+    },
+    {
+      "id": "30_strict_scalars_mapped",
+      "category": "scalars",
+      "description": "strictScalars: true succeeds when every custom scalar in the schema is explicitly mapped.",
+      "fixture": "fixtures/30_strict_scalars_mapped"
+    },
+    {
+      "id": "31_default_scalar_type",
+      "category": "scalars",
+      "description": "defaultScalarType overrides the fallback TypeScript type for unmapped custom scalars.",
+      "fixture": "fixtures/31_default_scalar_type"
+    },
+    {
+      "id": "32_dedupe_fragments",
+      "category": "fragments",
+      "description": "dedupeFragments: true deduplicates identical fragment definitions repeated across multiple document files.",
+      "fixture": "fixtures/32_dedupe_fragments"
+    },
+    {
+      "id": "33_extract_ts_tsx",
+      "category": "extractor",
+      "description": "Extracts GraphQL documents from .ts and .tsx files (graphql(), graphql(/* GraphQL */), gql``, /* GraphQL */) while ignoring comments and plain strings.",
+      "fixture": "fixtures/33_extract_ts_tsx"
+    },
+    {
+      "id": "34_extract_vue_sfc",
+      "category": "extractor",
+      "description": "Extracts GraphQL documents from <script> and <script setup lang=\"ts\"> blocks inside Vue Single File Components (.vue).",
+      "fixture": "fixtures/34_extract_vue_sfc"
+    },
+    {
+      "id": "35_client_preset_docnode",
+      "category": "client-preset",
+      "description": "client-preset (DocumentNode mode) generates graphql.ts, gql.ts, fragment-masking.ts, and index.ts with consumer.ts strict type-inference check.",
+      "fixture": "fixtures/35_client_preset_docnode"
+    },
+    {
+      "id": "36_client_preset_string",
+      "category": "client-preset",
+      "description": "client-preset (TypedDocumentString mode + useTypeImports) with consumer.ts strict type-inference and fragment masking check.",
+      "fixture": "fixtures/36_client_preset_string"
+    },
+    {
+      "id": "37_near_operation_file",
+      "category": "near-operation-file",
+      "description": "near-operation-file preset emits sibling .generated.ts files with relative import type * as Types and cross-file fragment spreads.",
+      "fixture": "fixtures/37_near_operation_file"
+    },
+    {
       "id": "90_stress_200_types",
       "category": "stress",
       "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",
       "fixture": "fixtures/90_stress_200_types"
+    },
+    {
+      "id": "91_stress_1000_types",
+      "category": "stress",
+      "description": "Enterprise SaaS ERP schema with 1,000 explicitly defined types (623 objects, 1 interface, 124 unions, 124 enums, 124 inputs, 4 custom scalars) and 150 complex operations (100 queries, 25 mutations, 25 subscriptions) plus 124 fragments.",
+      "fixture": "fixtures/91_stress_1000_types"
     }
   ]
 }

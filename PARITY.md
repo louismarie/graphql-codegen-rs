@@ -2,43 +2,57 @@
 
 Upstream target: `@graphql-codegen/cli (TypeScript/Node.js)`
 
-Oracle packages: `@graphql-codegen/cli@8.0.0`, `@graphql-codegen/client-preset@7.0.1`, `@graphql-codegen/typescript@7.0.1`, `@graphql-codegen/typescript-operations@7.0.4`, `graphql@17.1.0`, `typescript@7.0.2`
+Oracle packages: `@graphql-codegen/cli@8.0.0`, `@graphql-codegen/client-preset@7.0.1`, `@graphql-codegen/near-operation-file-preset@6.0.2`, `@graphql-codegen/typescript@7.0.1`, `@graphql-codegen/typescript-operations@7.0.4`, `@vue/compiler-sfc@3.5.47`, `graphql@17.1.0`, `typescript@7.0.2`
 
-**Live Oracle + Recorded Corpus Score:** `23/23` (100.0%) — byte-for-byte exact match on both `types.ts` (`typescript` plugin) and `operations.ts` (`typescript-operations` plugin)
+**Live Oracle + Recorded Corpus Score:** `39/39` (100.0%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, and `near-operation-file`
 
-**TypeScript Strict Verification (`tsc --noEmit --strict`):** `46/46` generated files passed
+**TypeScript Strict Verification (`tsc --noEmit --strict`):** `85/85` generated & consumer files passed
 
-| Case | Category | Status | Rust (us) | Upstream (ms) | `tsc` | Detail |
-|---|---|---|---:|---:|---|---|
-| `01_shop_scalars` | scalars | PASS | 219 | 29.44 | PASS | exact byte-for-byte match (10 symbols, 1159 + 586 bytes) + tsc --noEmit --strict OK |
-| `02_audit_scalar_mappings` | scalars | PASS | 156 | 29.21 | PASS | exact byte-for-byte match (12 symbols, 1228 + 712 bytes) + tsc --noEmit --strict OK |
-| `03_fulfillment_enums` | enums | PASS | 141 | 50.09 | PASS | exact byte-for-byte match (12 symbols, 1016 + 739 bytes) + tsc --noEmit --strict OK |
-| `04_support_enum_types` | enums | PASS | 113 | 51.09 | PASS | exact byte-for-byte match (12 symbols, 777 + 584 bytes) + tsc --noEmit --strict OK |
-| `05_survey_list_nullability` | nullability | PASS | 161 | 38.72 | PASS | exact byte-for-byte match (10 symbols, 1006 + 677 bytes) + tsc --noEmit --strict OK |
-| `06_shipping_input_defaults` | inputs | PASS | 194 | 26.83 | PASS | exact byte-for-byte match (17 symbols, 1237 + 818 bytes) + tsc --noEmit --strict OK |
-| `07_crm_recursive_filters` | inputs | PASS | 167 | 29.55 | PASS | exact byte-for-byte match (12 symbols, 1027 + 845 bytes) + tsc --noEmit --strict OK |
-| `08_library_interface_inheritance` | interfaces | PASS | 259 | 53.23 | PASS | exact byte-for-byte match (20 symbols, 1576 + 925 bytes) + tsc --noEmit --strict OK |
-| `09_marketplace_union` | unions | PASS | 140 | 126.21 | PASS | exact byte-for-byte match (12 symbols, 785 + 568 bytes) + tsc --noEmit --strict OK |
-| `10_admin_schema_directives` | directives | PASS | 166 | 116.34 | PASS | exact byte-for-byte match (12 symbols, 1277 + 743 bytes) + tsc --noEmit --strict OK |
-| `11_blog_nested_fragments` | fragments | PASS | 185 | 240.42 | PASS | exact byte-for-byte match (15 symbols, 1010 + 885 bytes) + tsc --noEmit --strict OK |
-| `12_media_conditional_selections` | directives | PASS | 196 | 214.03 | PASS | exact byte-for-byte match (12 symbols, 935 + 699 bytes) + tsc --noEmit --strict OK |
-| `13_relay_catalog` | relay | PASS | 247 | 42.18 | PASS | exact byte-for-byte match (16 symbols, 1433 + 816 bytes) + tsc --noEmit --strict OK |
-| `14_warehouse_custom_roots` | schema | PASS | 209 | 80.29 | PASS | exact byte-for-byte match (18 symbols, 1267 + 748 bytes) + tsc --noEmit --strict OK |
-| `15_storefront_query_extension` | operations | PASS | 121 | 36.63 | PASS | exact byte-for-byte match (11 symbols, 828 + 527 bytes) + tsc --noEmit --strict OK |
-| `16_order_edge_names` | naming | PASS | 121 | 39.83 | PASS | exact byte-for-byte match (11 symbols, 890 + 518 bytes) + tsc --noEmit --strict OK |
-| `17_chat_subscription` | operations | PASS | 262 | 20.73 | PASS | exact byte-for-byte match (20 symbols, 1219 + 1243 bytes) + tsc --noEmit --strict OK |
-| `18_route_nested_variables` | variables | PASS | 125 | 13.76 | PASS | exact byte-for-byte match (11 symbols, 956 + 691 bytes) + tsc --noEmit --strict OK |
-| `19_billing_schema_only` | schema | PASS | 94 | 11.99 | PASS | exact byte-for-byte match (11 symbols, 1085 + 154 bytes) + tsc --noEmit --strict OK |
-| `20_newsroom_fragment_query` | fragments | PASS | 229 | 21.71 | PASS | exact byte-for-byte match (16 symbols, 987 + 1126 bytes) + tsc --noEmit --strict OK |
-| `21_calendar_mapped_events` | scalars | PASS | 151 | 23.13 | PASS | exact byte-for-byte match (14 symbols, 1033 + 686 bytes) + tsc --noEmit --strict OK |
-| `22_inventory_mutation_batches` | operations | PASS | 240 | 19.04 | PASS | exact byte-for-byte match (18 symbols, 1371 + 768 bytes) + tsc --noEmit --strict OK |
-| `90_stress_200_types` | stress | PASS | 12517 | 146.68 | PASS | exact byte-for-byte match (474 symbols, 52973 + 36122 bytes) + tsc --noEmit --strict OK |
+| Case | Category | Mode | Status | Rust (us) | Upstream (ms) | `tsc` | Detail |
+|---|---|---|---|---:|---:|---|---|
+| `01_shop_scalars` | scalars | standard | PASS | 237 | 22.34 | PASS | exact byte-for-byte match (2 files, 10 symbols, 1745 bytes) + tsc --noEmit --strict OK |
+| `02_audit_scalar_mappings` | scalars | standard | PASS | 169 | 36.11 | PASS | exact byte-for-byte match (2 files, 12 symbols, 1940 bytes) + tsc --noEmit --strict OK |
+| `03_fulfillment_enums` | enums | standard | PASS | 138 | 24.31 | PASS | exact byte-for-byte match (2 files, 12 symbols, 1755 bytes) + tsc --noEmit --strict OK |
+| `04_support_enum_types` | enums | standard | PASS | 154 | 22.98 | PASS | exact byte-for-byte match (2 files, 12 symbols, 1361 bytes) + tsc --noEmit --strict OK |
+| `05_survey_list_nullability` | nullability | standard | PASS | 138 | 20.61 | PASS | exact byte-for-byte match (2 files, 10 symbols, 1683 bytes) + tsc --noEmit --strict OK |
+| `06_shipping_input_defaults` | inputs | standard | PASS | 189 | 26.57 | PASS | exact byte-for-byte match (2 files, 17 symbols, 2055 bytes) + tsc --noEmit --strict OK |
+| `07_crm_recursive_filters` | inputs | standard | PASS | 166 | 21.95 | PASS | exact byte-for-byte match (2 files, 12 symbols, 1872 bytes) + tsc --noEmit --strict OK |
+| `08_library_interface_inheritance` | interfaces | standard | PASS | 296 | 76.37 | PASS | exact byte-for-byte match (2 files, 20 symbols, 2501 bytes) + tsc --noEmit --strict OK |
+| `09_marketplace_union` | unions | standard | PASS | 188 | 16.43 | PASS | exact byte-for-byte match (2 files, 12 symbols, 1353 bytes) + tsc --noEmit --strict OK |
+| `10_admin_schema_directives` | directives | standard | PASS | 165 | 18.60 | PASS | exact byte-for-byte match (2 files, 12 symbols, 2020 bytes) + tsc --noEmit --strict OK |
+| `11_blog_nested_fragments` | fragments | standard | PASS | 213 | 57.43 | PASS | exact byte-for-byte match (2 files, 15 symbols, 1895 bytes) + tsc --noEmit --strict OK |
+| `12_media_conditional_selections` | directives | standard | PASS | 189 | 21.97 | PASS | exact byte-for-byte match (2 files, 12 symbols, 1634 bytes) + tsc --noEmit --strict OK |
+| `13_relay_catalog` | relay | standard | PASS | 268 | 18.62 | PASS | exact byte-for-byte match (2 files, 16 symbols, 2249 bytes) + tsc --noEmit --strict OK |
+| `14_warehouse_custom_roots` | schema | standard | PASS | 218 | 16.36 | PASS | exact byte-for-byte match (2 files, 18 symbols, 2015 bytes) + tsc --noEmit --strict OK |
+| `15_storefront_query_extension` | operations | standard | PASS | 134 | 15.38 | PASS | exact byte-for-byte match (2 files, 11 symbols, 1355 bytes) + tsc --noEmit --strict OK |
+| `16_order_edge_names` | naming | standard | PASS | 125 | 13.31 | PASS | exact byte-for-byte match (2 files, 11 symbols, 1408 bytes) + tsc --noEmit --strict OK |
+| `17_chat_subscription` | operations | standard | PASS | 266 | 17.70 | PASS | exact byte-for-byte match (2 files, 20 symbols, 2462 bytes) + tsc --noEmit --strict OK |
+| `18_route_nested_variables` | variables | standard | PASS | 137 | 12.64 | PASS | exact byte-for-byte match (2 files, 11 symbols, 1647 bytes) + tsc --noEmit --strict OK |
+| `19_billing_schema_only` | schema | standard | PASS | 105 | 8.21 | PASS | exact byte-for-byte match (2 files, 11 symbols, 1239 bytes) + tsc --noEmit --strict OK |
+| `20_newsroom_fragment_query` | fragments | standard | PASS | 1236 | 19.38 | PASS | exact byte-for-byte match (2 files, 16 symbols, 2113 bytes) + tsc --noEmit --strict OK |
+| `21_calendar_mapped_events` | scalars | standard | PASS | 188 | 25.06 | PASS | exact byte-for-byte match (2 files, 14 symbols, 1719 bytes) + tsc --noEmit --strict OK |
+| `22_inventory_mutation_batches` | operations | standard | PASS | 363 | 25.24 | PASS | exact byte-for-byte match (2 files, 18 symbols, 2139 bytes) + tsc --noEmit --strict OK |
+| `23_avoid_optionals_bool` | config | standard | PASS | 2315 | 18.46 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3104 bytes) + tsc --noEmit --strict OK |
+| `24_avoid_optionals_granular` | config | standard | PASS | 313 | 21.38 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3111 bytes) + tsc --noEmit --strict OK |
+| `25_immutable_types` | config | standard | PASS | 314 | 18.46 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3561 bytes) + tsc --noEmit --strict OK |
+| `26_use_type_imports` | config | standard | PASS | 387 | 22.58 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3121 bytes) + tsc --noEmit --strict OK |
+| `27_skip_and_non_optional_typename` | config | standard | PASS | 292 | 20.84 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3155 bytes) + tsc --noEmit --strict OK |
+| `28_const_enums` | enums | standard | PASS | 284 | 10.90 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3128 bytes) + tsc --noEmit --strict OK |
+| `29_enums_as_const` | enums | standard | PASS | 287 | 16.96 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3162 bytes) + tsc --noEmit --strict OK |
+| `30_strict_scalars_mapped` | scalars | standard | PASS | 297 | 17.55 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3119 bytes) + tsc --noEmit --strict OK |
+| `31_default_scalar_type` | scalars | standard | PASS | 337 | 16.93 | PASS | exact byte-for-byte match (2 files, 17 symbols, 3119 bytes) + tsc --noEmit --strict OK |
+| `32_dedupe_fragments` | fragments | standard | PASS | 238 | 18.09 | PASS | exact byte-for-byte match (2 files, 18 symbols, 2716 bytes) + tsc --noEmit --strict OK |
+| `33_extract_ts_tsx` | extractor | standard | PASS | 331 | 20.44 | PASS | exact byte-for-byte match (2 files, 20 symbols, 2936 bytes) + tsc --noEmit --strict OK |
+| `34_extract_vue_sfc` | extractor | standard | PASS | 238 | 18.85 | PASS | exact byte-for-byte match (2 files, 16 symbols, 2558 bytes) + tsc --noEmit --strict OK |
+| `35_client_preset_docnode` | client-preset | client-preset | PASS | 312 | 19.98 | PASS | exact byte-for-byte match (4 files, 15 symbols, 11105 bytes) + tsc --noEmit --strict project OK |
+| `36_client_preset_string` | client-preset | client-preset | PASS | 247 | 16.31 | PASS | exact byte-for-byte match (4 files, 14 symbols, 8625 bytes) + tsc --noEmit --strict project OK |
+| `37_near_operation_file` | near-operation-file | near-operation-file | PASS | 279 | 17.02 | PASS | exact byte-for-byte match (3 files, 21 symbols, 2437 bytes) + tsc --noEmit --strict project OK |
+| `90_stress_200_types` | stress | standard | PASS | 13635 | 161.75 | PASS | exact byte-for-byte match (2 files, 474 symbols, 89095 bytes) + tsc --noEmit --strict OK |
+| `91_stress_1000_types` | stress | standard | PASS | 57966 | 689.05 | PASS | exact byte-for-byte match (2 files, 2270 symbols, 447028 bytes) + tsc --noEmit --strict OK |
 
-## Benchmark (`90_stress_200_types`)
+## Benchmarks (In-Process Steady-State)
 
-Generated output size: `52973 bytes` (`types.ts`) + `36122 bytes` (`operations.ts`).
-
-| Engine | Mode | Median (ms) | Speedup |
-|---|---|---:|---:|
-| `@graphql-codegen/cli` (Node.js) | in-process steady-state (5 runs) | 261.71 | 1.0x |
-| `graphql-codegen-rs` (Rust release) | in-process steady-state (25 runs) | 20.53 | **12.7x** |
+| Fixture | Generated Output | `@graphql-codegen/cli` (ms) | `graphql-codegen-rs` (ms) | Speedup |
+|---|---|---:|---:|---:|
+| `90_stress_200_types` | 51 KB `types.ts` + 35 KB `operations.ts` | 128.90 | 7.43 | **17.3x** |
+| `91_stress_1000_types` | 284 KB `types.ts` + 152 KB `operations.ts` | 680.98 | 46.49 | **14.6x** |

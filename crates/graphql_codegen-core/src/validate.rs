@@ -3,7 +3,9 @@
 //! for every rule whose violation would otherwise produce meaningless output or unbounded
 //! recursion (fragment cycles).
 
-use crate::ast::{Definition, Document, FragmentDefinition, Selection, SelectionSet, Value};
+use crate::ast::{
+    print_fragment, Definition, Document, FragmentDefinition, Selection, SelectionSet, Value,
+};
 use crate::schema::{Schema, TypeDef};
 use crate::CodegenError;
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,11 +23,13 @@ pub fn validate_documents(schema: &Schema, documents: &[Document]) -> Result<(),
         for def in &doc.definitions {
             match def {
                 Definition::Fragment(f) => {
-                    if fragments.insert(&f.name, f).is_some() {
-                        return Err(err(format!(
-                            "There can be only one fragment named \"{}\".",
-                            f.name
-                        )));
+                    if let Some(prev) = fragments.insert(&f.name, f) {
+                        if print_fragment(prev) != print_fragment(f) {
+                            return Err(err(format!(
+                                "There can be only one fragment named \"{}\".",
+                                f.name
+                            )));
+                        }
                     }
                 }
                 Definition::Operation(op) => {
