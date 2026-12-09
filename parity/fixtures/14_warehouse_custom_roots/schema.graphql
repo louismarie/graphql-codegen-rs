@@ -1,0 +1,33 @@
+schema {
+  query: RootQuery
+  mutation: RootMutation
+}
+
+type RootQuery {
+  warehouse(id: ID!): Warehouse
+}
+
+extend type RootQuery {
+  stock(sku: String!, warehouseId: ID!): Stock
+}
+
+type RootMutation {
+  adjustStock(input: StockAdjustment!): Stock!
+}
+
+input StockAdjustment {
+  sku: String!
+  warehouseId: ID!
+  delta: Int!
+}
+
+type Warehouse {
+  id: ID!
+  name: String!
+}
+
+type Stock {
+  sku: String!
+  onHand: Int!
+  warehouse: Warehouse!
+}

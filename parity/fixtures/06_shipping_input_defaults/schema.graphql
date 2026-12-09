@@ -1,0 +1,30 @@
+enum DeliverySpeed {
+  STANDARD
+  EXPRESS
+}
+
+input Destination {
+  country: String! = "US"
+  postalCode: String = "10001"
+}
+
+input ShippingQuoteInput {
+  destination: Destination! = { country: "US", postalCode: "10001" }
+  speed: DeliverySpeed! = STANDARD
+  weightsGrams: [Int!]! = [500, 1000]
+  insured: Boolean = false
+  reference: String = "web"
+}
+
+type ShippingQuote {
+  cents: Int!
+  speed: DeliverySpeed!
+}
+
+type Query {
+  supportedCountries: [String!]!
+}
+
+type Mutation {
+  requestQuote(input: ShippingQuoteInput!): ShippingQuote!
+}

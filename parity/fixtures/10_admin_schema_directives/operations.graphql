@@ -1,0 +1,8 @@
+query StaffAccountDetail($id: ID!) {
+  staffAccount(id: $id) {
+    id
+    displayName
+    legacyName
+    role
+  }
+}

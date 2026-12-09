@@ -1,0 +1,22 @@
+type ChatUser {
+  id: ID!
+  handle: String!
+}
+
+type Message {
+  id: ID!
+  body: String!
+  sender: ChatUser!
+}
+
+type Query {
+  messages(roomId: ID!, limit: Int = 20): [Message!]!
+}
+
+type Mutation {
+  postMessage(roomId: ID!, body: String!): Message!
+}
+
+type Subscription {
+  messagePosted(roomId: ID!): Message!
+}

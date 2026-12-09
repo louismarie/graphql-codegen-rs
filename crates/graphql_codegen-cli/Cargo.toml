@@ -10,4 +10,7 @@ name = "graphql-codegen-rs"
 path = "src/main.rs"
 
 [dependencies]
+graphql_codegen-core = { path = "../graphql_codegen-core" }
 clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,1 @@
+Inventory batch mutation accepts a list of input objects and returns success and rejection branches of a union.

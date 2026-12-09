@@ -1,0 +1,1 @@
+Relay catalog traversal uses a Node lookup and forward pagination through connections, edges, and page info.

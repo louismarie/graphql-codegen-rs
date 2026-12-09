@@ -24,7 +24,23 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Unit & property tests
         run: cargo test --workspace
-      - name: Parity harness gate
+      - name: Parity harness gate (recorded corpus)
         run: cargo run --locked -p graphql_codegen-parity -- verify --strict
       - name: Release build check
         run: cargo build --release --workspace
+
+  live-oracle-and-tsc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oracle/package-lock.json
+      - name: Install upstream oracle dependencies
+        run: npm --prefix oracle ci
+      - name: Live @graphql-codegen/cli differential oracle & tsc --noEmit --strict
+        run: cargo run --locked -p graphql_codegen-parity -- verify --strict --live-oracle

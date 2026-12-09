@@ -1,0 +1,16 @@
+type Seller {
+  id: ID!
+  displayName: String!
+}
+
+type Listing {
+  id: ID!
+  title: String!
+  seller: Seller!
+}
+
+union MarketplaceHit = Seller | Listing
+
+type Query {
+  search(text: String!): [MarketplaceHit!]!
+}

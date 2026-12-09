@@ -1,0 +1,588 @@
+//! Semantic schema built from SDL documents.
+//!
+//! Mirrors what upstream feeds its plugins: definitions and `extend` extensions are merged
+//! (like `@graphql-tools/merge`), then every list is sorted with graphql-js
+//! `lexicographicSortSchema` semantics (types, fields, arguments, enum values, input fields,
+//! implemented interfaces and union members, all by `naturalCompare`).
+
+use crate::ast::{self, Definition, Directive, OperationKind, Type, TypeDefinition, Value};
+use crate::naming::natural_compare;
+use crate::CodegenError;
+use std::collections::{BTreeMap, HashMap};
+
+pub const BUILT_IN_SCALARS: [&str; 5] = ["ID", "String", "Boolean", "Int", "Float"];
+
+#[derive(Debug, Clone)]
+pub struct Schema {
+    /// All named types (built-in scalars included), sorted by `naturalCompare`.
+    pub types: Vec<NamedType>,
+    index: HashMap<String, usize>,
+    pub query_type: Option<String>,
+    pub mutation_type: Option<String>,
+    pub subscription_type: Option<String>,
+    /// Abstract type name -> possible object type names (sorted).
+    possible: HashMap<String, Vec<String>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct NamedType {
+    pub name: String,
+    pub description: Option<String>,
+    pub built_in: bool,
+    pub def: TypeDef,
+}
+
+#[derive(Debug, Clone)]
+pub enum TypeDef {
+    Scalar,
+    Object(ObjectDef),
+    Interface(ObjectDef),
+    Union(Vec<String>),
+    Enum(Vec<EnumValue>),
+    InputObject(InputObjectDef),
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ObjectDef {
+    pub interfaces: Vec<String>,
+    pub fields: Vec<FieldDef>,
+}
+
+#[derive(Debug, Clone)]
+pub struct FieldDef {
+    pub name: String,
+    pub description: Option<String>,
+    pub args: Vec<InputValue>,
+    pub ty: Type,
+    pub deprecation: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct InputValue {
+    pub name: String,
+    pub description: Option<String>,
+    pub ty: Type,
+    pub default_value: Option<Value>,
+    pub deprecation: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct EnumValue {
+    pub name: String,
+    pub description: Option<String>,
+    pub deprecation: Option<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct InputObjectDef {
+    pub fields: Vec<InputValue>,
+    pub one_of: bool,
+}
+
+/// `getDeprecationReason()` of visitor-plugin-common: the first argument when it is a string,
+/// otherwise the fixed fallback text.
+fn deprecation(directives: &[Directive]) -> Option<String> {
+    let directive = directives.iter().find(|d| d.name == "deprecated")?;
+    match directive.arguments.first().map(|a| &a.value) {
+        Some(Value::String { value, .. }) => Some(value.clone()),
+        _ => Some("Field no longer supported".to_string()),
+    }
+}
+
+fn convert_input_value(v: &ast::InputValueDefinition) -> InputValue {
+    InputValue {
+        name: v.name.clone(),
+        description: v.description.clone(),
+        ty: v.ty.clone(),
+        default_value: v.default_value.clone(),
+        deprecation: deprecation(&v.directives),
+    }
+}
+
+fn convert_field(f: &ast::FieldDefinition) -> FieldDef {
+    FieldDef {
+        name: f.name.clone(),
+        description: f.description.clone(),
+        args: f.arguments.iter().map(convert_input_value).collect(),
+        ty: f.ty.clone(),
+        deprecation: deprecation(&f.directives),
+    }
+}
+
+/// Type under construction (definitions + extensions merged in source order).
+struct Pending {
+    name: String,
+    description: Option<String>,
+    defined: bool,
+    def: TypeDef,
+}
+
+fn merge_fields(
+    type_name: &str,
+    target: &mut Vec<FieldDef>,
+    incoming: &[ast::FieldDefinition],
+) -> Result<(), CodegenError> {
+    for f in incoming {
+        if let Some(existing) = target.iter().find(|e| e.name == f.name) {
+            if existing.ty != f.ty {
+                return Err(CodegenError::Schema(format!(
+                    "Field \"{type_name}.{}\" already defined with a different type: \"{}\" vs \"{}\".",
+                    f.name, existing.ty, f.ty
+                )));
+            }
+            continue;
+        }
+        target.push(convert_field(f));
+    }
+    Ok(())
+}
+
+fn merge_input_fields(
+    type_name: &str,
+    target: &mut Vec<InputValue>,
+    incoming: &[ast::InputValueDefinition],
+) -> Result<(), CodegenError> {
+    for f in incoming {
+        if let Some(existing) = target.iter().find(|e| e.name == f.name) {
+            if existing.ty != f.ty {
+                return Err(CodegenError::Schema(format!(
+                    "Input field \"{type_name}.{}\" already defined with a different type.",
+                    f.name
+                )));
+            }
+            continue;
+        }
+        target.push(convert_input_value(f));
+    }
+    Ok(())
+}
+
+fn push_unique(target: &mut Vec<String>, items: &[String]) {
+    for item in items {
+        if !target.contains(item) {
+            target.push(item.clone());
+        }
+    }
+}
+
+fn kind_name(def: &TypeDef) -> &'static str {
+    match def {
+        TypeDef::Scalar => "scalar",
+        TypeDef::Object(_) => "type",
+        TypeDef::Interface(_) => "interface",
+        TypeDef::Union(_) => "union",
+        TypeDef::Enum(_) => "enum",
+        TypeDef::InputObject(_) => "input",
+    }
+}
+
+fn merge_type(
+    pending: &mut BTreeMap<String, Pending>,
+    order: &mut Vec<String>,
+    def: &TypeDefinition,
+    is_extension: bool,
+) -> Result<(), CodegenError> {
+    let name = def.name().to_string();
+    let fresh = match def {
+        TypeDefinition::Scalar(_) => TypeDef::Scalar,
+        TypeDefinition::Object(_) => TypeDef::Object(ObjectDef::default()),
+        TypeDefinition::Interface(_) => TypeDef::Interface(ObjectDef::default()),
+        TypeDefinition::Union(_) => TypeDef::Union(Vec::new()),
+        TypeDefinition::Enum(_) => TypeDef::Enum(Vec::new()),
+        TypeDefinition::InputObject(_) => TypeDef::InputObject(InputObjectDef::default()),
+    };
+    if !pending.contains_key(&name) {
+        order.push(name.clone());
+        pending.insert(
+            name.clone(),
+            Pending {
+                name: name.clone(),
+                description: None,
+                defined: false,
+                def: fresh,
+            },
+        );
+    }
+    let Some(entry) = pending.get_mut(&name) else {
+        return Err(CodegenError::Schema(format!("internal: lost type {name}")));
+    };
+    if !is_extension {
+        entry.defined = true;
+    }
+    let description = match def {
+        TypeDefinition::Scalar(t) => &t.description,
+        TypeDefinition::Object(t) | TypeDefinition::Interface(t) => &t.description,
+        TypeDefinition::Union(t) => &t.description,
+        TypeDefinition::Enum(t) => &t.description,
+        TypeDefinition::InputObject(t) => &t.description,
+    };
+    if entry.description.is_none() {
+        entry.description.clone_from(description);
+    }
+    match (&mut entry.def, def) {
+        (TypeDef::Scalar, TypeDefinition::Scalar(_)) => {}
+        (TypeDef::Object(target), TypeDefinition::Object(src))
+        | (TypeDef::Interface(target), TypeDefinition::Interface(src)) => {
+            push_unique(&mut target.interfaces, &src.interfaces);
+            merge_fields(&name, &mut target.fields, &src.fields)?;
+        }
+        (TypeDef::Union(members), TypeDefinition::Union(src)) => {
+            push_unique(members, &src.members);
+        }
+        (TypeDef::Enum(values), TypeDefinition::Enum(src)) => {
+            for v in &src.values {
+                if !values.iter().any(|e| e.name == v.name) {
+                    values.push(EnumValue {
+                        name: v.name.clone(),
+                        description: v.description.clone(),
+                        deprecation: deprecation(&v.directives),
+                    });
+                }
+            }
+        }
+        (TypeDef::InputObject(target), TypeDefinition::InputObject(src)) => {
+            if src.directives.iter().any(|d| d.name == "oneOf") {
+                target.one_of = true;
+            }
+            merge_input_fields(&name, &mut target.fields, &src.fields)?;
+        }
+        (existing, incoming) => {
+            return Err(CodegenError::Schema(format!(
+                "Type \"{name}\" is defined as {} but extended/redefined as {}.",
+                kind_name(existing),
+                incoming.kind_str()
+            )));
+        }
+    }
+    Ok(())
+}
+
+impl Schema {
+    /// Builds and sorts a schema from one or more SDL documents.
+    pub fn build(documents: &[ast::Document]) -> Result<Schema, CodegenError> {
+        let mut pending: BTreeMap<String, Pending> = BTreeMap::new();
+        let mut order: Vec<String> = Vec::new();
+        let mut roots: BTreeMap<OperationKind, String> = BTreeMap::new();
+        let mut has_schema_definition = false;
+
+        for doc in documents {
+            for def in &doc.definitions {
+                match def {
+                    Definition::Type(t) => merge_type(&mut pending, &mut order, t, false)?,
+                    Definition::TypeExtension(t) => merge_type(&mut pending, &mut order, t, true)?,
+                    Definition::Schema(s) | Definition::SchemaExtension(s) => {
+                        if matches!(def, Definition::Schema(_)) {
+                            has_schema_definition = true;
+                        }
+                        for (kind, name) in &s.operation_types {
+                            roots.insert(*kind, name.clone());
+                        }
+                    }
+                    Definition::Directive(_) => {}
+                    Definition::Operation(_) | Definition::Fragment(_) => {
+                        return Err(CodegenError::Schema(
+                            "Executable definitions (operations/fragments) are not allowed in the schema."
+                                .into(),
+                        ));
+                    }
+                }
+            }
+        }
+
+        for name in &order {
+            if let Some(p) = pending.get(name) {
+                if !p.defined {
+                    return Err(CodegenError::Schema(format!(
+                        "Cannot extend type \"{name}\" because it is not defined."
+                    )));
+                }
+            }
+        }
+
+        let mut types: Vec<NamedType> = Vec::with_capacity(pending.len() + 5);
+        for builtin in BUILT_IN_SCALARS {
+            if !pending.contains_key(builtin) {
+                types.push(NamedType {
+                    name: builtin.to_string(),
+                    description: None,
+                    built_in: true,
+                    def: TypeDef::Scalar,
+                });
+            }
+        }
+        for (_, p) in pending {
+            let built_in = BUILT_IN_SCALARS.contains(&p.name.as_str());
+            types.push(NamedType {
+                name: p.name,
+                description: if built_in { None } else { p.description },
+                built_in,
+                def: p.def,
+            });
+        }
+
+        // lexicographicSortSchema
+        types.sort_by(|a, b| natural_compare(&a.name, &b.name));
+        for t in &mut types {
+            match &mut t.def {
+                TypeDef::Object(o) | TypeDef::Interface(o) => {
+                    o.interfaces.sort_by(|a, b| natural_compare(a, b));
+                    o.fields.sort_by(|a, b| natural_compare(&a.name, &b.name));
+                    for f in &mut o.fields {
+                        f.args.sort_by(|a, b| natural_compare(&a.name, &b.name));
+                    }
+                }
+                TypeDef::Union(m) => m.sort_by(|a, b| natural_compare(a, b)),
+                TypeDef::Enum(v) => v.sort_by(|a, b| natural_compare(&a.name, &b.name)),
+                TypeDef::InputObject(i) => {
+                    i.fields.sort_by(|a, b| natural_compare(&a.name, &b.name))
+                }
+                TypeDef::Scalar => {}
+            }
+        }
+
+        let index: HashMap<String, usize> = types
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (t.name.clone(), i))
+            .collect();
+
+        let mut schema = Schema {
+            types,
+            index,
+            query_type: None,
+            mutation_type: None,
+            subscription_type: None,
+            possible: HashMap::new(),
+        };
+
+        let root_for = |kind: OperationKind, default: &str, schema: &Schema| -> Option<String> {
+            if let Some(name) = roots.get(&kind) {
+                return Some(name.clone());
+            }
+            if has_schema_definition {
+                return None;
+            }
+            schema.get(default).map(|_| default.to_string())
+        };
+        schema.query_type = root_for(OperationKind::Query, "Query", &schema);
+        schema.mutation_type = root_for(OperationKind::Mutation, "Mutation", &schema);
+        schema.subscription_type = root_for(OperationKind::Subscription, "Subscription", &schema);
+        for root in [
+            &schema.query_type,
+            &schema.mutation_type,
+            &schema.subscription_type,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            match schema.get(root).map(|t| &t.def) {
+                Some(TypeDef::Object(_)) => {}
+                Some(_) => {
+                    return Err(CodegenError::Schema(format!(
+                        "Root operation type \"{root}\" must be an object type."
+                    )))
+                }
+                None => {
+                    return Err(CodegenError::Schema(format!(
+                        "Unknown root operation type \"{root}\"."
+                    )))
+                }
+            }
+        }
+
+        schema.validate_references()?;
+        schema.compute_possible_types();
+        Ok(schema)
+    }
+
+    fn validate_references(&self) -> Result<(), CodegenError> {
+        let unknown = |owner: &str, name: &str| {
+            CodegenError::Schema(format!(
+                "Unknown type \"{name}\" referenced by \"{owner}\"."
+            ))
+        };
+        for t in &self.types {
+            match &t.def {
+                TypeDef::Object(o) | TypeDef::Interface(o) => {
+                    for i in &o.interfaces {
+                        match self.get(i).map(|x| &x.def) {
+                            Some(TypeDef::Interface(_)) => {}
+                            Some(_) => {
+                                return Err(CodegenError::Schema(format!(
+                                "Type \"{}\" can only implement interfaces, \"{i}\" is not one.",
+                                t.name
+                            )))
+                            }
+                            None => return Err(unknown(&t.name, i)),
+                        }
+                    }
+                    for f in &o.fields {
+                        let target = self.get(f.ty.named()).ok_or_else(|| {
+                            unknown(&format!("{}.{}", t.name, f.name), f.ty.named())
+                        })?;
+                        if matches!(target.def, TypeDef::InputObject(_)) {
+                            return Err(CodegenError::Schema(format!(
+                                "Field \"{}.{}\" must be an output type.",
+                                t.name, f.name
+                            )));
+                        }
+                        for a in &f.args {
+                            self.check_input_type(
+                                &format!("{}.{}({})", t.name, f.name, a.name),
+                                &a.ty,
+                            )?;
+                        }
+                    }
+                }
+                TypeDef::Union(members) => {
+                    for m in members {
+                        match self.get(m).map(|x| &x.def) {
+                            Some(TypeDef::Object(_)) => {}
+                            Some(_) => {
+                                return Err(CodegenError::Schema(format!(
+                                "Union \"{}\" can only include object types, \"{m}\" is not one.",
+                                t.name
+                            )))
+                            }
+                            None => return Err(unknown(&t.name, m)),
+                        }
+                    }
+                }
+                TypeDef::InputObject(i) => {
+                    for f in &i.fields {
+                        self.check_input_type(&format!("{}.{}", t.name, f.name), &f.ty)?;
+                    }
+                }
+                TypeDef::Scalar | TypeDef::Enum(_) => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn check_input_type(&self, owner: &str, ty: &Type) -> Result<(), CodegenError> {
+        match self.get(ty.named()).map(|t| &t.def) {
+            Some(TypeDef::Scalar | TypeDef::Enum(_) | TypeDef::InputObject(_)) => Ok(()),
+            Some(_) => Err(CodegenError::Schema(format!(
+                "\"{owner}\" must be an input type, found \"{}\".",
+                ty.named()
+            ))),
+            None => Err(CodegenError::Schema(format!(
+                "Unknown type \"{}\" referenced by \"{owner}\".",
+                ty.named()
+            ))),
+        }
+    }
+
+    fn compute_possible_types(&mut self) {
+        let mut possible: HashMap<String, Vec<String>> = HashMap::new();
+        for t in &self.types {
+            match &t.def {
+                TypeDef::Object(o) => {
+                    for i in &o.interfaces {
+                        possible.entry(i.clone()).or_default().push(t.name.clone());
+                    }
+                }
+                TypeDef::Union(members) => {
+                    possible.insert(t.name.clone(), members.clone());
+                }
+                _ => {}
+            }
+        }
+        self.possible = possible;
+    }
+
+    pub fn get(&self, name: &str) -> Option<&NamedType> {
+        self.index.get(name).and_then(|i| self.types.get(*i))
+    }
+
+    pub fn is_scalar(&self, name: &str) -> bool {
+        matches!(self.get(name).map(|t| &t.def), Some(TypeDef::Scalar))
+    }
+
+    pub fn is_enum(&self, name: &str) -> bool {
+        matches!(self.get(name).map(|t| &t.def), Some(TypeDef::Enum(_)))
+    }
+
+    pub fn is_object(&self, name: &str) -> bool {
+        matches!(self.get(name).map(|t| &t.def), Some(TypeDef::Object(_)))
+    }
+
+    pub fn is_interface(&self, name: &str) -> bool {
+        matches!(self.get(name).map(|t| &t.def), Some(TypeDef::Interface(_)))
+    }
+
+    pub fn is_union(&self, name: &str) -> bool {
+        matches!(self.get(name).map(|t| &t.def), Some(TypeDef::Union(_)))
+    }
+
+    pub fn is_composite(&self, name: &str) -> bool {
+        matches!(
+            self.get(name).map(|t| &t.def),
+            Some(TypeDef::Object(_) | TypeDef::Interface(_) | TypeDef::Union(_))
+        )
+    }
+
+    /// Fields of an object or interface type.
+    pub fn fields(&self, name: &str) -> &[FieldDef] {
+        match self.get(name).map(|t| &t.def) {
+            Some(TypeDef::Object(o) | TypeDef::Interface(o)) => &o.fields,
+            _ => &[],
+        }
+    }
+
+    pub fn field(&self, type_name: &str, field: &str) -> Option<&FieldDef> {
+        self.fields(type_name).iter().find(|f| f.name == field)
+    }
+
+    /// Interfaces implemented by an object or interface type (sorted).
+    pub fn interfaces(&self, name: &str) -> &[String] {
+        match self.get(name).map(|t| &t.def) {
+            Some(TypeDef::Object(o) | TypeDef::Interface(o)) => &o.interfaces,
+            _ => &[],
+        }
+    }
+
+    /// visitor-plugin-common `getPossibleTypes`: the type itself for objects, the sorted
+    /// implementing/member object types for abstract types, nothing otherwise.
+    pub fn possible_types(&self, name: &str) -> Vec<&str> {
+        let Some(t) = self.get(name) else {
+            return Vec::new();
+        };
+        match &t.def {
+            TypeDef::Object(_) => vec![t.name.as_str()],
+            TypeDef::Interface(_) | TypeDef::Union(_) => self
+                .possible
+                .get(name)
+                .map(|v| v.iter().map(String::as_str).collect())
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// graphql-js `isTypeSubTypeOf` for named composite types.
+    pub fn is_sub_type(&self, maybe_sub: &str, super_type: &str) -> bool {
+        if maybe_sub == super_type {
+            return true;
+        }
+        if self.is_union(super_type) {
+            return self.possible_types(super_type).contains(&maybe_sub);
+        }
+        if self.is_interface(super_type) {
+            return self.interfaces(maybe_sub).iter().any(|i| i == super_type);
+        }
+        false
+    }
+
+    pub fn root_type(&self, kind: OperationKind) -> Option<&str> {
+        match kind {
+            OperationKind::Query => self.query_type.as_deref(),
+            OperationKind::Mutation => self.mutation_type.as_deref(),
+            OperationKind::Subscription => self.subscription_type.as_deref(),
+        }
+    }
+
+    /// User-visible named types in emission order (built-in scalars excluded).
+    pub fn user_types(&self) -> impl Iterator<Item = &NamedType> {
+        self.types.iter().filter(|t| !t.built_in)
+    }
+}

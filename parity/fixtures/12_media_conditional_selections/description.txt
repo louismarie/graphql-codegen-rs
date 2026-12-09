@@ -1,0 +1,1 @@
+Media player uses field and fragment directives, including a conditionless inline fragment.

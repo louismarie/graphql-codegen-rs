@@ -1,0 +1,26 @@
+fragment AvatarFields on Avatar {
+  url
+  alt
+}
+
+fragment AuthorByline on Author {
+  name
+  avatar {
+    ...AvatarFields
+  }
+}
+
+fragment ArticlePreview on Article {
+  id
+  headline
+  summary
+  author {
+    ...AuthorByline
+  }
+}
+
+query ReadArticle($slug: String!) {
+  article(slug: $slug) {
+    ...ArticlePreview
+  }
+}

@@ -1,0 +1,31 @@
+interface Node {
+  id: ID!
+}
+
+type CatalogProduct implements Node {
+  id: ID!
+  name: String!
+  priceCents: Int!
+}
+
+type ProductEdge {
+  cursor: String!
+  node: CatalogProduct!
+}
+
+type ProductConnection {
+  edges: [ProductEdge!]!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  startCursor: String
+  endCursor: String
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+}
+
+type Query {
+  node(id: ID!): Node
+  products(first: Int = 20, after: String): ProductConnection!
+}

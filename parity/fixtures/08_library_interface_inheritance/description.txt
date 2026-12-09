@@ -1,0 +1,1 @@
+Library catalog has interface inheritance, defaulted interface arguments, and a fragment used on concrete types.

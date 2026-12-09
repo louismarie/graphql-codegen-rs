@@ -1,0 +1,12 @@
+type SurveyResponse {
+  optionalComments: [String]
+  submittedComments: [String!]
+  editableTags: [String]!
+  selectedTags: [String!]!
+  scoreGrid: [[Int!]!]!
+  annotationGrid: [[String]]
+}
+
+type Query {
+  surveyResponse(id: ID!): SurveyResponse
+}

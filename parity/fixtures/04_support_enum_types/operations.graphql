@@ -1,0 +1,7 @@
+query TicketsByStage($stages: [TicketStage!]! = [OPEN, IN_PROGRESS]) {
+  tickets(stages: $stages) {
+    id
+    subject
+    stage
+  }
+}

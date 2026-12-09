@@ -1,0 +1,1 @@
+Admin policy schema covers custom directives, descriptions, comments, and deprecated fields and enum values.

@@ -1,0 +1,16 @@
+type Order_Line {
+  id: ID!
+  default: Boolean!
+  type: String!
+  item: V2Item!
+}
+
+type V2Item {
+  sku: String!
+  class: String
+  delete: Boolean!
+}
+
+type Query {
+  line(id: ID!): Order_Line
+}

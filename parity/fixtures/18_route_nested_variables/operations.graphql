@@ -1,0 +1,9 @@
+query PreviewRoute($coordinates: [[Float!]!]!, $notes: [[String]] = [["pickup", null], null]) {
+  previewRoute(coordinates: $coordinates, notes: $notes) {
+    totalKilometers
+    segments {
+      kilometers
+      checkpoints
+    }
+  }
+}

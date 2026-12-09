@@ -1,0 +1,10 @@
+query SearchContacts($filter: ContactFilter, $ids: [ID!] = []) {
+  matching: contacts(filter: $filter, ids: $ids) {
+    id
+    email
+  }
+  optedIn: contacts(filter: { and: [{ optedIn: true }, { not: { emailDomain: "example.com" } }] }) {
+    id
+    optedIn
+  }
+}

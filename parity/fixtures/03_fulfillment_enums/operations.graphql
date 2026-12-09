@@ -1,0 +1,6 @@
+query FulfillmentQueue($status: Status = ACTIVE, $first: Int = 10) {
+  fulfillments(status: $status, first: $first) {
+    reference
+    status
+  }
+}

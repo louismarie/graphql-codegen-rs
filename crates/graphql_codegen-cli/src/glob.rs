@@ -1,0 +1,193 @@
+//! Deterministic path & glob expansion (`*`, `?`, `**`) with zero external dependencies.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+/// Resolves a list of file paths or glob patterns relative to `base_dir`, returning sorted,
+/// deduplicated file paths.
+pub fn expand_patterns(base_dir: &Path, patterns: &[String]) -> Result<Vec<PathBuf>, String> {
+    let mut results = BTreeSet::new();
+    for pat in patterns {
+        let matched = expand_one(base_dir, pat)?;
+        if matched.is_empty() {
+            return Err(format!("no files matched pattern \"{pat}\""));
+        }
+        for p in matched {
+            results.insert(p);
+        }
+    }
+    Ok(results.into_iter().collect())
+}
+
+fn has_glob_meta(s: &str) -> bool {
+    s.contains('*') || s.contains('?')
+}
+
+fn expand_one(base_dir: &Path, pattern: &str) -> Result<Vec<PathBuf>, String> {
+    let normalized = pattern.replace('\\', "/");
+    if !has_glob_meta(&normalized) {
+        let p = PathBuf::from(pattern);
+        let full = if p.is_absolute() { p } else { base_dir.join(p) };
+        if !full.exists() {
+            return Err(format!("path does not exist: {}", full.display()));
+        }
+        if full.is_dir() {
+            let mut files = Vec::new();
+            collect_graphql_files(&full, &mut files)?;
+            files.sort();
+            return Ok(files);
+        }
+        return Ok(vec![full]);
+    }
+
+    // Split into static prefix directory + glob segments
+    let pat_path = Path::new(&normalized);
+    let mut root = if pat_path.is_absolute() {
+        PathBuf::from("/")
+    } else {
+        base_dir.to_path_buf()
+    };
+
+    let mut segments: Vec<String> = Vec::new();
+    let mut seen_meta = false;
+    for comp in pat_path.components() {
+        match comp {
+            Component::RootDir => {}
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !seen_meta {
+                    root.push("..");
+                } else {
+                    segments.push("..".to_string());
+                }
+            }
+            Component::Normal(os) => {
+                let s = os.to_string_lossy().to_string();
+                if !seen_meta && !has_glob_meta(&s) {
+                    root.push(&s);
+                } else {
+                    seen_meta = true;
+                    segments.push(s);
+                }
+            }
+            Component::Prefix(p) => {
+                root.push(p.as_os_str());
+            }
+        }
+    }
+
+    if !root.exists() {
+        return Ok(Vec::new());
+    }
+
+    let mut out = BTreeSet::new();
+    walk_glob(&root, &segments, &mut out)?;
+    Ok(out.into_iter().collect())
+}
+
+fn collect_graphql_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+    let entries = fs::read_dir(dir).map_err(|e| format!("read_dir {}: {e}", dir.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("dir entry error: {e}"))?;
+        let path = entry.path();
+        if path.is_dir() {
+            collect_graphql_files(&path, out)?;
+        } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            if matches!(ext, "graphql" | "gql" | "graphqls") {
+                out.push(path);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn walk_glob(dir: &Path, segments: &[String], out: &mut BTreeSet<PathBuf>) -> Result<(), String> {
+    let Some((head, tail)) = segments.split_first() else {
+        if dir.is_file() {
+            out.insert(dir.to_path_buf());
+        }
+        return Ok(());
+    };
+
+    if head == "**" {
+        // Zero directories matched
+        walk_glob(dir, tail, out)?;
+        // One or more directories matched
+        if dir.is_dir() {
+            let entries =
+                fs::read_dir(dir).map_err(|e| format!("read_dir {}: {e}", dir.display()))?;
+            for entry in entries {
+                let entry = entry.map_err(|e| format!("dir entry error: {e}"))?;
+                let path = entry.path();
+                if path.is_dir() {
+                    walk_glob(&path, segments, out)?;
+                }
+            }
+        }
+        return Ok(());
+    }
+
+    if !dir.is_dir() {
+        return Ok(());
+    }
+    let entries = fs::read_dir(dir).map_err(|e| format!("read_dir {}: {e}", dir.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("dir entry error: {e}"))?;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if wildcard_match(head, &name) {
+            let path = entry.path();
+            if tail.is_empty() {
+                if path.is_file() {
+                    out.insert(path);
+                }
+            } else if path.is_dir() {
+                walk_glob(&path, tail, out)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn wildcard_match(pattern: &str, text: &str) -> bool {
+    let p: Vec<char> = pattern.chars().collect();
+    let t: Vec<char> = text.chars().collect();
+    let (mut pi, mut ti) = (0usize, 0usize);
+    let mut star_idx: Option<usize> = None;
+    let mut match_idx = 0usize;
+
+    while ti < t.len() {
+        if pi < p.len() && (p[pi] == '?' || p[pi] == t[ti]) {
+            pi += 1;
+            ti += 1;
+        } else if pi < p.len() && p[pi] == '*' {
+            star_idx = Some(pi);
+            match_idx = ti;
+            pi += 1;
+        } else if let Some(si) = star_idx {
+            pi = si + 1;
+            match_idx += 1;
+            ti = match_idx;
+        } else {
+            return false;
+        }
+    }
+    while pi < p.len() && p[pi] == '*' {
+        pi += 1;
+    }
+    pi == p.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wildcard_matching_works() {
+        assert!(wildcard_match("*.graphql", "users.graphql"));
+        assert!(!wildcard_match("*.graphql", "users.ts"));
+        assert!(wildcard_match("op_?.gql", "op_1.gql"));
+        assert!(!wildcard_match("op_?.gql", "op_12.gql"));
+        assert!(wildcard_match("*query*.*", "user_query.graphql"));
+    }
+}

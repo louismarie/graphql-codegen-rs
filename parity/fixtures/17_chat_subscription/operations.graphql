@@ -1,0 +1,25 @@
+fragment MessageSummary on Message {
+  id
+  body
+  sender {
+    handle
+  }
+}
+
+query LoadMessages($roomId: ID!) {
+  messages(roomId: $roomId) {
+    ...MessageSummary
+  }
+}
+
+mutation SendMessage($roomId: ID!, $body: String!) {
+  postMessage(roomId: $roomId, body: $body) {
+    ...MessageSummary
+  }
+}
+
+subscription WatchMessages($roomId: ID!) {
+  messagePosted(roomId: $roomId) {
+    ...MessageSummary
+  }
+}

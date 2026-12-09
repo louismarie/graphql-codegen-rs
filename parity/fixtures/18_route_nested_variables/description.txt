@@ -1,0 +1,1 @@
+Route preview accepts a non-null nested list variable and a nullable nested list with a default literal.

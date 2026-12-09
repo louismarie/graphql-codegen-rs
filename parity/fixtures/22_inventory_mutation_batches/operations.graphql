@@ -1,0 +1,13 @@
+mutation ApplyStockChanges($changes: [StockChange!]!) {
+  results: applyStockChanges(changes: $changes) {
+    __typename
+    ... on AppliedStockChange {
+      sku
+      available
+    }
+    ... on RejectedStockChange {
+      sku
+      message
+    }
+  }
+}

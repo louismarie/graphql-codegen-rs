@@ -1,0 +1,31 @@
+"""Permissions used by the operations dashboard.
+
+Administrators can view the complete audit trail.
+"""
+enum Role {
+  "May administer the dashboard."
+  ADMIN
+  OPERATOR
+  "Legacy read-only role."
+  VIEWER @deprecated(reason: "Use OPERATOR.")
+}
+
+directive @auth(requires: Role = ADMIN) on OBJECT | FIELD_DEFINITION
+
+"An administrative account."
+type StaffAccount @auth {
+  id: ID!
+  role: Role!
+  legacyName: String @deprecated(reason: "Use displayName.")
+  "The name shown in the dashboard."
+  displayName: String!
+}
+
+type Query {
+  # Lookup values are scoped to active accounts.
+  """Return an account by ID.
+
+  The lookup includes accounts pending activation.
+  """
+  staffAccount("The account's stable identifier." id: ID!): StaffAccount @auth(requires: OPERATOR)
+}

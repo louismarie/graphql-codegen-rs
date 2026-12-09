@@ -1,0 +1,1 @@
+Shop product detail with every built-in scalar and unmapped DateTime, JSON, UUID, and BigInt.

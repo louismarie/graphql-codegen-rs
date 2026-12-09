@@ -1,22 +1,145 @@
 {
   "repo": "graphql-codegen-rs",
   "upstream": "@graphql-codegen/cli (TypeScript/Node.js)",
-  "oracle_cmd": "npx graphql-codegen --config codegen.yml",
+  "oracle_cmd": "node oracle/run-oracle.mjs live",
   "cases": [
     {
-      "id": "01_scalars_and_enums",
-      "description": "Scalars, custom scalars, enums, nullable/non-null lists",
-      "fixture": "fixtures/01_scalars_and_enums.json"
+      "id": "01_shop_scalars",
+      "category": "scalars",
+      "description": "Shop product detail with every built-in scalar and unmapped DateTime, JSON, UUID, and BigInt.",
+      "fixture": "fixtures/01_shop_scalars"
     },
     {
-      "id": "02_inputs_and_mutations",
-      "description": "Input objects, default values, nested mutations",
-      "fixture": "fixtures/02_inputs_and_mutations.json"
+      "id": "02_audit_scalar_mappings",
+      "category": "scalars",
+      "description": "Audit log filter and results with TypeScript mappings for four custom scalars.",
+      "fixture": "fixtures/02_audit_scalar_mappings"
     },
     {
-      "id": "03_unions_interfaces_fragments",
-      "description": "Interfaces, union types, named and inline fragments",
-      "fixture": "fixtures/03_unions_interfaces_fragments.json"
+      "id": "03_fulfillment_enums",
+      "category": "enums",
+      "description": "Fulfillment statuses use default TypeScript enums with described and deprecated values.",
+      "fixture": "fixtures/03_fulfillment_enums"
+    },
+    {
+      "id": "04_support_enum_types",
+      "category": "enums",
+      "description": "Support ticket filtering uses string-union enums with IN_PROGRESS, inProgress, and Value2.",
+      "fixture": "fixtures/04_support_enum_types"
+    },
+    {
+      "id": "05_survey_list_nullability",
+      "category": "nullability",
+      "description": "Survey responses cover six list and item nullability shapes, including nested lists.",
+      "fixture": "fixtures/05_survey_list_nullability"
+    },
+    {
+      "id": "06_shipping_input_defaults",
+      "category": "inputs",
+      "description": "Shipping quote mutation uses nested input objects with scalar, enum, list, and object defaults.",
+      "fixture": "fixtures/06_shipping_input_defaults"
+    },
+    {
+      "id": "07_crm_recursive_filters",
+      "category": "inputs",
+      "description": "CRM contact search combines recursive filters, nested object literals, and a default empty ID list.",
+      "fixture": "fixtures/07_crm_recursive_filters"
+    },
+    {
+      "id": "08_library_interface_inheritance",
+      "category": "interfaces",
+      "description": "Library catalog has interface inheritance, defaulted interface arguments, and a fragment used on concrete types.",
+      "fixture": "fixtures/08_library_interface_inheritance"
+    },
+    {
+      "id": "09_marketplace_union",
+      "category": "unions",
+      "description": "Marketplace search projects union members and selects explicit typenames with skipTypename enabled.",
+      "fixture": "fixtures/09_marketplace_union"
+    },
+    {
+      "id": "10_admin_schema_directives",
+      "category": "directives",
+      "description": "Admin policy schema covers custom directives, descriptions, comments, and deprecated fields and enum values.",
+      "fixture": "fixtures/10_admin_schema_directives"
+    },
+    {
+      "id": "11_blog_nested_fragments",
+      "category": "fragments",
+      "description": "Blog query assembles article, byline, and avatar fragments through nested spreads.",
+      "fixture": "fixtures/11_blog_nested_fragments"
+    },
+    {
+      "id": "12_media_conditional_selections",
+      "category": "directives",
+      "description": "Media player uses field and fragment directives, including a conditionless inline fragment.",
+      "fixture": "fixtures/12_media_conditional_selections"
+    },
+    {
+      "id": "13_relay_catalog",
+      "category": "relay",
+      "description": "Relay catalog traversal uses a Node lookup and forward pagination through connections, edges, and page info.",
+      "fixture": "fixtures/13_relay_catalog"
+    },
+    {
+      "id": "14_warehouse_custom_roots",
+      "category": "schema",
+      "description": "Warehouse uses RootQuery and RootMutation, with an extension adding a stock lookup.",
+      "fixture": "fixtures/14_warehouse_custom_roots"
+    },
+    {
+      "id": "15_storefront_query_extension",
+      "category": "operations",
+      "description": "Storefront extends Query with locale-aware menus and aliases the same field with different arguments.",
+      "fixture": "fixtures/15_storefront_query_extension"
+    },
+    {
+      "id": "16_order_edge_names",
+      "category": "naming",
+      "description": "Order lines and V2 items use underscores, digits, and fields named default, type, delete, and class.",
+      "fixture": "fixtures/16_order_edge_names"
+    },
+    {
+      "id": "17_chat_subscription",
+      "category": "operations",
+      "description": "Chat timeline has query, mutation, and subscription documents with nonoptional generated typenames.",
+      "fixture": "fixtures/17_chat_subscription"
+    },
+    {
+      "id": "18_route_nested_variables",
+      "category": "variables",
+      "description": "Route preview accepts a non-null nested list variable and a nullable nested list with a default literal.",
+      "fixture": "fixtures/18_route_nested_variables"
+    },
+    {
+      "id": "19_billing_schema_only",
+      "category": "schema",
+      "description": "Schema-only billing fixture with a scalar mapping, invoice states, and a payment input.",
+      "fixture": "fixtures/19_billing_schema_only"
+    },
+    {
+      "id": "20_newsroom_fragment_query",
+      "category": "fragments",
+      "description": "Newsroom document contains fragments and exactly one query, with an interface fragment shared by two implementations.",
+      "fixture": "fixtures/20_newsroom_fragment_query"
+    },
+    {
+      "id": "21_calendar_mapped_events",
+      "category": "scalars",
+      "description": "Calendar events combine a mapped DateTime scalar and enum string unions in query filters and results.",
+      "fixture": "fixtures/21_calendar_mapped_events"
+    },
+    {
+      "id": "22_inventory_mutation_batches",
+      "category": "operations",
+      "description": "Inventory batch mutation accepts a list of input objects and returns success and rejection branches of a union.",
+      "fixture": "fixtures/22_inventory_mutation_batches"
+    },
+    {
+      "id": "90_stress_200_types",
+      "category": "stress",
+      "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",
+      "fixture": "fixtures/90_stress_200_types"
     }
   ]
 }

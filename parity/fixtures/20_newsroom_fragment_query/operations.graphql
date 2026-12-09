@@ -1,0 +1,25 @@
+fragment StoryHeadline on Story {
+  slug
+  headline
+}
+
+fragment OpinionCard on OpinionStory {
+  ...StoryHeadline
+  columnist
+}
+
+fragment NewsCard on NewsStory {
+  ...StoryHeadline
+  location
+}
+
+query NewsroomFrontPage {
+  leadStory {
+    __typename
+    ...NewsCard
+    ...OpinionCard
+  }
+  opinion {
+    ...OpinionCard
+  }
+}

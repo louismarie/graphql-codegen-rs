@@ -1,0 +1,17 @@
+input ContactFilter {
+  and: [ContactFilter!]
+  or: [ContactFilter!]
+  not: ContactFilter
+  emailDomain: String
+  optedIn: Boolean
+}
+
+type Contact {
+  id: ID!
+  email: String
+  optedIn: Boolean!
+}
+
+type Query {
+  contacts(filter: ContactFilter, ids: [ID!]): [Contact!]!
+}

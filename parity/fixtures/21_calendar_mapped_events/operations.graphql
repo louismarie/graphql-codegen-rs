@@ -1,0 +1,8 @@
+query CalendarAgenda($window: EventWindow!) {
+  calendarEvents(window: $window) {
+    id
+    startsAt
+    endsAt
+    visibility
+  }
+}

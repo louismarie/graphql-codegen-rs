@@ -1,0 +1,17 @@
+enum TicketStage {
+  OPEN
+  IN_PROGRESS
+  inProgress @deprecated(reason: "Use IN_PROGRESS.")
+  Value2
+  CLOSED
+}
+
+type Ticket {
+  id: ID!
+  subject: String!
+  stage: TicketStage!
+}
+
+type Query {
+  tickets(stages: [TicketStage!]!): [Ticket!]!
+}

@@ -1,0 +1,10 @@
+query SurveyResponseDetail($id: ID!) {
+  surveyResponse(id: $id) {
+    optionalComments
+    submittedComments
+    editableTags
+    selectedTags
+    scoreGrid
+    annotationGrid
+  }
+}

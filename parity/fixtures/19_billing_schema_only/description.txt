@@ -1,0 +1,1 @@
+Schema-only billing fixture with a scalar mapping, invoice states, and a payment input.

@@ -1,0 +1,13 @@
+query LocalizedMenus($secondaryLocale: String! = "fr") {
+  storefrontName
+  primary: menu(locale: "en") {
+    title
+    links {
+      label
+      href
+    }
+  }
+  secondary: menu(locale: $secondaryLocale) {
+    title
+  }
+}

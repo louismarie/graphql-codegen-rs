@@ -1,0 +1,24 @@
+scalar DateTime
+
+enum EventVisibility {
+  PUBLIC
+  TEAM
+  PRIVATE
+}
+
+input EventWindow {
+  startsAt: DateTime!
+  endsAt: DateTime!
+  visibility: EventVisibility = TEAM
+}
+
+type CalendarEvent {
+  id: ID!
+  startsAt: DateTime!
+  endsAt: DateTime!
+  visibility: EventVisibility!
+}
+
+type Query {
+  calendarEvents(window: EventWindow!): [CalendarEvent!]!
+}

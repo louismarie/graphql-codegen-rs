@@ -1,0 +1,13 @@
+type RouteSegment {
+  kilometers: Float!
+  checkpoints: [String!]!
+}
+
+type RoutePreview {
+  totalKilometers: Float!
+  segments: [RouteSegment!]!
+}
+
+type Query {
+  previewRoute(coordinates: [[Float!]!]!, notes: [[String]]): RoutePreview!
+}

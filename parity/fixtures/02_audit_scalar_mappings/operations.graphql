@@ -1,0 +1,8 @@
+query AuditTrail($filter: AuditFilter!) {
+  auditEntries(filter: $filter) {
+    recordedAt
+    actorId
+    sequence
+    details
+  }
+}

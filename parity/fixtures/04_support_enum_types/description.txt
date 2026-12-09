@@ -1,0 +1,1 @@
+Support ticket filtering uses string-union enums with IN_PROGRESS, inProgress, and Value2.

@@ -1,0 +1,21 @@
+fragment EpisodeArtwork on Episode {
+  artworkUrl
+}
+
+query WatchEpisode($id: ID!, $captions: Boolean!, $compact: Boolean! = false) {
+  episode(id: $id) {
+    title
+    ... {
+      synopsis
+    }
+    captions @include(if: $captions) {
+      lang
+      url
+    }
+    transcript @skip(if: $compact)
+    ... @include(if: $captions) {
+      __typename
+    }
+    ...EpisodeArtwork @skip(if: $compact)
+  }
+}

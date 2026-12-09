@@ -1,0 +1,15 @@
+query WarehouseStock($sku: String!, $warehouseId: ID!) {
+  stock(sku: $sku, warehouseId: $warehouseId) {
+    onHand
+    warehouse {
+      name
+    }
+  }
+}
+
+mutation AdjustStock($input: StockAdjustment!) {
+  adjustStock(input: $input) {
+    sku
+    onHand
+  }
+}

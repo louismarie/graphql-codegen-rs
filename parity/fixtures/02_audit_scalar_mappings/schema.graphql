@@ -1,0 +1,22 @@
+scalar DateTime
+scalar JSON
+scalar UUID
+scalar BigInt
+
+input AuditFilter {
+  since: DateTime!
+  actorId: UUID
+  minimumSequence: BigInt
+  matchingDetails: JSON
+}
+
+type AuditEntry {
+  recordedAt: DateTime!
+  actorId: UUID
+  sequence: BigInt!
+  details: JSON
+}
+
+type Query {
+  auditEntries(filter: AuditFilter!): [AuditEntry!]!
+}

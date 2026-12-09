@@ -1,0 +1,1 @@
+Order lines and V2 items use underscores, digits, and fields named default, type, delete, and class.

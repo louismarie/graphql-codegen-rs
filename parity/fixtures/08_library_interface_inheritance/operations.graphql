@@ -1,0 +1,22 @@
+fragment EntryLabel on CatalogEntry {
+  id
+  label
+}
+
+query CatalogAndBook($id: ID!, $locale: String) {
+  catalog {
+    __typename
+    ...EntryLabel
+    ... on Loanable {
+      available
+      localized: label(locale: $locale)
+    }
+    ... on ArchiveRecord {
+      shelf
+    }
+  }
+  book(id: $id) {
+    ...EntryLabel
+    isbn
+  }
+}

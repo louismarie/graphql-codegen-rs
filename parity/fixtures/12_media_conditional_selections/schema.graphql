@@ -1,0 +1,16 @@
+type Captions {
+  lang: String!
+  url: String!
+}
+
+type Episode {
+  title: String!
+  synopsis: String
+  transcript: String
+  captions: [Captions!]!
+  artworkUrl: String
+}
+
+type Query {
+  episode(id: ID!): Episode
+}

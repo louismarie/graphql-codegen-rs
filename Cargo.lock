@@ -242,6 +242,9 @@ name = "graphql_codegen-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "graphql_codegen-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -250,6 +253,7 @@ version = "0.1.0"
 dependencies = [
  "proptest",
  "serde",
+ "serde_json",
  "thiserror",
 ]
 

@@ -1,0 +1,1 @@
+Chat timeline has query, mutation, and subscription documents with nonoptional generated typenames.

@@ -1,0 +1,31 @@
+enum StockChangeReason {
+  RECEIVED
+  COUNTED
+  DAMAGED
+}
+
+input StockChange {
+  sku: String!
+  units: Int!
+  reason: StockChangeReason! = COUNTED
+}
+
+type AppliedStockChange {
+  sku: String!
+  available: Int!
+}
+
+type RejectedStockChange {
+  sku: String!
+  message: String!
+}
+
+union StockChangeResult = AppliedStockChange | RejectedStockChange
+
+type Query {
+  inventoryCount(sku: String!): Int
+}
+
+type Mutation {
+  applyStockChanges(changes: [StockChange!]!): [StockChangeResult!]!
+}

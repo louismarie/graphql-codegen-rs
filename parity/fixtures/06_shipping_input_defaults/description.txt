@@ -1,0 +1,1 @@
+Shipping quote mutation uses nested input objects with scalar, enum, list, and object defaults.

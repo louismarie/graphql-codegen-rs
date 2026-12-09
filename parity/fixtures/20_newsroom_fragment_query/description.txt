@@ -1,0 +1,1 @@
+Newsroom document contains fragments and exactly one query, with an interface fragment shared by two implementations.

@@ -1,0 +1,6 @@
+mutation QuoteShipping($input: ShippingQuoteInput! = { speed: EXPRESS }) {
+  requestQuote(input: $input) {
+    cents
+    speed
+  }
+}

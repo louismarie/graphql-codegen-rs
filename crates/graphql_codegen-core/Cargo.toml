@@ -1,13 +1,15 @@
-    [package]
-    name = "graphql_codegen-core"
-    version.workspace = true
-    edition.workspace = true
-    license.workspace = true
-    repository.workspace = true
+[package]
+name = "graphql_codegen-core"
+description = "Clean-room Rust implementation of GraphQL Code Generator's typescript + typescript-operations plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
 
-    [dependencies]
-    serde.workspace = true
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
-    [dev-dependencies]
-    proptest.workspace = true
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,216 @@
+//! Naming helpers reproducing the upstream conventions exactly:
+//! - `change-case` v5 `pascalCase` (word splitting + `_` before digit-leading words),
+//! - visitor-plugin-common `convertName` (pascal-case each `_`-separated part),
+//! - graphql-js `naturalCompare` (used by `lexicographicSortSchema`).
+
+use std::cmp::Ordering;
+
+/// Splits a string into words like `change-case` v5 `split()` for ASCII input.
+fn split_words(value: &str) -> Vec<String> {
+    let chars: Vec<char> = value.trim().chars().collect();
+    let is_lower = |c: char| c.is_lowercase();
+    let is_upper = |c: char| c.is_uppercase();
+    let is_digit = |c: char| c.is_ascii_digit();
+    const SEP: char = '\0';
+
+    // SPLIT_LOWER_UPPER_RE = /([\p{Ll}\d])(\p{Lu})/g
+    let mut pass1: Vec<char> = Vec::with_capacity(chars.len() * 2);
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if i + 1 < chars.len() && (is_lower(c) || is_digit(c)) && is_upper(chars[i + 1]) {
+            pass1.push(c);
+            pass1.push(SEP);
+            pass1.push(chars[i + 1]);
+            i += 2;
+        } else {
+            pass1.push(c);
+            i += 1;
+        }
+    }
+    // SPLIT_UPPER_UPPER_RE = /(\p{Lu})([\p{Lu}][\p{Ll}])/g
+    let mut pass2: Vec<char> = Vec::with_capacity(pass1.len() * 2);
+    let mut i = 0;
+    while i < pass1.len() {
+        let c = pass1[i];
+        if i + 2 < pass1.len() && is_upper(c) && is_upper(pass1[i + 1]) && is_lower(pass1[i + 2]) {
+            pass2.push(c);
+            pass2.push(SEP);
+            pass2.push(pass1[i + 1]);
+            pass2.push(pass1[i + 2]);
+            i += 3;
+        } else {
+            pass2.push(c);
+            i += 1;
+        }
+    }
+    // DEFAULT_STRIP_REGEXP = /[^\p{L}\d]+/g -> "\0"
+    let mut words: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for c in pass2 {
+        if c.is_alphabetic() || is_digit(c) {
+            current.push(c);
+        } else if !current.is_empty() {
+            words.push(std::mem::take(&mut current));
+        }
+    }
+    if !current.is_empty() {
+        words.push(current);
+    }
+    words
+}
+
+/// `change-case` v5 `pascalCase`.
+pub fn pascal_case(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for (index, word) in split_words(input).iter().enumerate() {
+        let mut chars = word.chars();
+        let Some(first) = chars.next() else {
+            continue;
+        };
+        if index > 0 && first.is_ascii_digit() {
+            out.push('_');
+            out.push(first);
+        } else {
+            out.extend(first.to_uppercase());
+        }
+        for c in chars {
+            out.extend(c.to_lowercase());
+        }
+    }
+    out
+}
+
+/// visitor-plugin-common default naming convention (`change-case-all#pascalCase`):
+/// with `transform_underscore == false` every `_`-separated part is converted separately.
+pub fn convert_name_with(input: &str, transform_underscore: bool) -> String {
+    if transform_underscore {
+        return pascal_case(input);
+    }
+    let mut out = String::with_capacity(input.len());
+    for (i, part) in input.split('_').enumerate() {
+        if i > 0 {
+            out.push('_');
+        }
+        out.push_str(&pascal_case(part));
+    }
+    out
+}
+
+/// `convertName(name)` for type names (underscores preserved).
+pub fn convert_name(input: &str) -> String {
+    convert_name_with(input, false)
+}
+
+/// Enum member identifier as emitted by native/const enums.
+pub fn enum_member_name(value: &str) -> String {
+    let only_underscores = !value.is_empty() && value.bytes().all(|b| b == b'_');
+    let converted = convert_name_with(value, !only_underscores);
+    if converted
+        .as_bytes()
+        .first()
+        .is_some_and(|b| b.is_ascii_digit())
+    {
+        format!("'{converted}'")
+    } else {
+        converted
+    }
+}
+
+/// graphql-js `naturalCompare` (digit runs compared numerically).
+pub fn natural_compare(a: &str, b: &str) -> Ordering {
+    let a = a.as_bytes();
+    let b = b.as_bytes();
+    let (mut ai, mut bi) = (0usize, 0usize);
+    while ai < a.len() && bi < b.len() {
+        let ac = a[ai];
+        let bc = b[bi];
+        if ac.is_ascii_digit() && bc.is_ascii_digit() {
+            // Mirrors the upstream loop: leading zeros stop number accumulation.
+            let mut a_num: u128 = 0;
+            loop {
+                let digit = a.get(ai).copied().unwrap_or(b'0');
+                ai += 1;
+                a_num = a_num
+                    .saturating_mul(10)
+                    .saturating_add(u128::from(digit - b'0'));
+                match a.get(ai) {
+                    Some(d) if d.is_ascii_digit() && a_num > 0 => continue,
+                    _ => break,
+                }
+            }
+            let mut b_num: u128 = 0;
+            loop {
+                let digit = b.get(bi).copied().unwrap_or(b'0');
+                bi += 1;
+                b_num = b_num
+                    .saturating_mul(10)
+                    .saturating_add(u128::from(digit - b'0'));
+                match b.get(bi) {
+                    Some(d) if d.is_ascii_digit() && b_num > 0 => continue,
+                    _ => break,
+                }
+            }
+            match a_num.cmp(&b_num) {
+                Ordering::Equal => {}
+                other => return other,
+            }
+        } else {
+            match ac.cmp(&bc) {
+                Ordering::Equal => {
+                    ai += 1;
+                    bi += 1;
+                }
+                other => return other,
+            }
+        }
+    }
+    a.len().cmp(&b.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pascal_case_matches_change_case_v5() {
+        let cases = [
+            ("getMEQuery", "GetMeQuery"),
+            ("V2Item", "V2Item"),
+            ("IN_PROGRESS", "InProgress"),
+            ("Level2x", "Level2x"),
+            ("abc2Def", "Abc2Def"),
+            ("UUID", "Uuid"),
+            ("JSONValue", "JsonValue"),
+            ("xMLHttp", "XMlHttp"),
+            ("a", "A"),
+            ("__typename", "Typename"),
+            ("Value2", "Value2"),
+            ("GetActorQuery", "GetActorQuery"),
+            ("order_Line", "OrderLine"),
+            ("LEVEL_2", "Level_2"),
+            ("", ""),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(pascal_case(input), expected, "input {input}");
+        }
+    }
+
+    #[test]
+    fn convert_name_keeps_underscores() {
+        assert_eq!(convert_name("Order_Line"), "Order_Line");
+        assert_eq!(convert_name("__typename"), "__Typename");
+        assert_eq!(convert_name("Unnamed_1_Query"), "Unnamed_1_Query");
+        assert_eq!(enum_member_name("__"), "__");
+        assert_eq!(enum_member_name("IN_PROGRESS"), "InProgress");
+    }
+
+    #[test]
+    fn natural_compare_orders_digit_runs_numerically() {
+        assert_eq!(natural_compare("Value2", "Value10"), Ordering::Less);
+        assert_eq!(natural_compare("a", "b"), Ordering::Less);
+        assert_eq!(natural_compare("B", "a"), Ordering::Less);
+        assert_eq!(natural_compare("abc", "ab"), Ordering::Greater);
+        assert_eq!(natural_compare("x", "x"), Ordering::Equal);
+    }
+}

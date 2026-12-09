@@ -1,0 +1,1 @@
+Storefront extends Query with locale-aware menus and aliases the same field with different arguments.

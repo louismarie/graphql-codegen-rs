@@ -1,0 +1,21 @@
+interface Story {
+  slug: String!
+  headline: String!
+}
+
+type NewsStory implements Story {
+  slug: String!
+  headline: String!
+  location: String
+}
+
+type OpinionStory implements Story {
+  slug: String!
+  headline: String!
+  columnist: String!
+}
+
+type Query {
+  leadStory: Story
+  opinion: [OpinionStory!]!
+}

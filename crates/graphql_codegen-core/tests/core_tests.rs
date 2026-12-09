@@ -1,0 +1,288 @@
+#![forbid(unsafe_code)]
+
+use graphql_codegen_core::{
+    build_schema, declared_symbols, generate, parse_documents, parser, CodegenConfig, CodegenError,
+    CodegenRequest, Plugin, ScalarMapping, Source,
+};
+use proptest::prelude::*;
+
+#[test]
+fn parses_bom_block_strings_and_unicode_escapes() {
+    let sdl = "\u{feff}\"\"\"\n  Multi-line description with \\\"\"\" quotes\n\"\"\"\ntype Query {\n  greeting: String! @deprecated(reason: \"use \\u0068ello\")\n}\n";
+    let schema = build_schema(&[Source::new("schema.graphql", sdl)]).expect("schema parses");
+    assert!(schema.get("Query").is_some());
+}
+
+#[test]
+fn config_rejects_external_mappers_and_empty_scalars() {
+    let mut cfg = CodegenConfig::default();
+    cfg.scalars.insert(
+        "DateTime".to_string(),
+        ScalarMapping::Single("./scalars#DateTime".to_string()),
+    );
+    assert!(matches!(cfg.validate(), Err(CodegenError::Config(_))));
+
+    let mut cfg2 = CodegenConfig::default();
+    cfg2.scalars.insert(
+        "DateTime".to_string(),
+        ScalarMapping::Single("   ".to_string()),
+    );
+    assert!(matches!(cfg2.validate(), Err(CodegenError::Config(_))));
+
+    assert!(matches!(
+        CodegenConfig::from_json(r#"{"unknownOption": true}"#),
+        Err(CodegenError::Config(_))
+    ));
+}
+
+#[test]
+fn validates_unknown_fields_and_fragment_cycles() {
+    let schema = build_schema(&[Source::new(
+        "schema.graphql",
+        "type User { id: ID! name: String! }\ntype Query { user: User }\n",
+    )])
+    .expect("schema builds");
+
+    let bad_field =
+        parse_documents(&[Source::new("op.graphql", "query Q { user { nope } }")]).expect("parses");
+    let err = graphql_codegen_core::generate_with(
+        &schema,
+        &bad_field,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig::default(),
+    )
+    .expect_err("unknown field must fail validation");
+    assert!(matches!(err, CodegenError::Validation(_)));
+
+    let bad_typename = parse_documents(&[Source::new(
+        "op.graphql",
+        "query Q { user { __typename { sub } } }",
+    )])
+    .expect("parses");
+    let err2 = graphql_codegen_core::generate_with(
+        &schema,
+        &bad_typename,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig::default(),
+    )
+    .expect_err("__typename with selection must fail validation");
+    assert!(matches!(err2, CodegenError::Validation(_)));
+
+    let cycle = parse_documents(&[Source::new(
+        "op.graphql",
+        "fragment A on User { ...B }\nfragment B on User { ...A }\nquery Q { user { ...A } }",
+    )])
+    .expect("parses");
+    let err3 = graphql_codegen_core::generate_with(
+        &schema,
+        &cycle,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig::default(),
+    )
+    .expect_err("cyclic fragments must fail validation");
+    assert!(matches!(err3, CodegenError::Validation(_)));
+}
+
+#[test]
+fn deep_nesting_returns_typed_limit_error_without_panic() {
+    let deep_lists = format!(
+        "type Query {{ x: {}String{} }}",
+        "[".repeat(512),
+        "]".repeat(512)
+    );
+    let err = parser::parse_document(&deep_lists).expect_err("deep list must hit limit");
+    assert!(matches!(
+        err,
+        CodegenError::Limit(_) | CodegenError::Syntax { .. }
+    ));
+
+    let deep_sel = format!("query Q {{ {}a{} }}", "a { ".repeat(512), " }".repeat(512));
+    let err2 = parser::parse_document(&deep_sel).expect_err("deep selection must hit limit");
+    assert!(matches!(
+        err2,
+        CodegenError::Limit(_) | CodegenError::Syntax { .. }
+    ));
+}
+
+#[test]
+fn schema_type_ordering_is_deterministic() {
+    let sdl_a =
+        "type Zebra { id: ID! }\ntype Alpha { id: ID! }\ntype Query { z: Zebra a: Alpha }\n";
+    let sdl_b =
+        "type Query { a: Alpha z: Zebra }\ntype Alpha { id: ID! }\ntype Zebra { id: ID! }\n";
+
+    let out_a = generate(&CodegenRequest {
+        schema: vec![Source::new("a.graphql", sdl_a)],
+        documents: Vec::new(),
+        plugins: vec![Plugin::Typescript],
+        config: CodegenConfig::default(),
+    })
+    .expect("generate a");
+
+    let out_b = generate(&CodegenRequest {
+        schema: vec![Source::new("b.graphql", sdl_b)],
+        documents: Vec::new(),
+        plugins: vec![Plugin::Typescript],
+        config: CodegenConfig::default(),
+    })
+    .expect("generate b");
+
+    assert_eq!(out_a, out_b);
+    let syms = declared_symbols(&out_a);
+    assert!(syms.contains("Scalars"));
+    assert!(syms.contains("Alpha"));
+    assert!(syms.contains("Zebra"));
+    assert!(syms.contains("Query"));
+}
+
+#[test]
+fn plugin_name_parsing_handles_short_and_scoped_names() {
+    assert_eq!(Plugin::from_name("typescript").unwrap(), Plugin::Typescript);
+    assert_eq!(
+        Plugin::from_name("@graphql-codegen/typescript").unwrap(),
+        Plugin::Typescript
+    );
+    assert_eq!(
+        Plugin::from_name("typescript-operations").unwrap(),
+        Plugin::TypescriptOperations
+    );
+    assert_eq!(
+        Plugin::from_name("@graphql-codegen/typescript-operations").unwrap(),
+        Plugin::TypescriptOperations
+    );
+    assert!(matches!(
+        Plugin::from_name("unknown-plugin"),
+        Err(CodegenError::Unsupported(_))
+    ));
+}
+
+fn graphql_token_strategy() -> impl Strategy<Value = String> {
+    let pieces = prop_oneof![
+        Just("{".to_string()),
+        Just("}".to_string()),
+        Just("(".to_string()),
+        Just(")".to_string()),
+        Just("[".to_string()),
+        Just("]".to_string()),
+        Just(":".to_string()),
+        Just("!".to_string()),
+        Just("@".to_string()),
+        Just("$".to_string()),
+        Just("=".to_string()),
+        Just("|".to_string()),
+        Just("&".to_string()),
+        Just("...".to_string()),
+        Just("type".to_string()),
+        Just("input".to_string()),
+        Just("enum".to_string()),
+        Just("union".to_string()),
+        Just("interface".to_string()),
+        Just("scalar".to_string()),
+        Just("extend".to_string()),
+        Just("schema".to_string()),
+        Just("query".to_string()),
+        Just("mutation".to_string()),
+        Just("subscription".to_string()),
+        Just("fragment".to_string()),
+        Just("on".to_string()),
+        Just("Query".to_string()),
+        Just("String".to_string()),
+        Just("ID".to_string()),
+        Just("Int".to_string()),
+        Just("true".to_string()),
+        Just("null".to_string()),
+        Just("\"str\"".to_string()),
+        Just("\"\"\"block\"\"\"".to_string()),
+        Just("# comment\n".to_string()),
+        "[A-Za-z_][A-Za-z0-9_]{0,8}",
+    ];
+    prop::collection::vec(pieces, 0..40).prop_map(|v| v.join(" "))
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(256))]
+
+    #[test]
+    fn fuzz_arbitrary_utf8_never_panics(input in ".*") {
+        let _ = parser::parse_document(&input);
+        let _ = build_schema(&[Source::new("fuzz.graphql", input.clone())]);
+        let _ = generate(&CodegenRequest {
+            schema: vec![Source::new("s.graphql", input.clone())],
+            documents: vec![Source::new("d.graphql", input)],
+            plugins: vec![Plugin::Typescript, Plugin::TypescriptOperations],
+            config: CodegenConfig::default(),
+        });
+    }
+
+    #[test]
+    fn fuzz_token_soup_is_panic_free_and_deterministic(
+        sdl in graphql_token_strategy(),
+        doc in graphql_token_strategy(),
+    ) {
+        let req = CodegenRequest {
+            schema: vec![Source::new("s.graphql", sdl)],
+            documents: vec![Source::new("d.graphql", doc)],
+            plugins: vec![Plugin::Typescript],
+            config: CodegenConfig::default(),
+        };
+        let r1 = generate(&req);
+        let r2 = generate(&req);
+        prop_assert_eq!(r1, r2);
+    }
+
+    #[test]
+    fn generated_valid_schemas_succeed_and_are_order_independent(
+        type_names in prop::collection::btree_set("[A-Z][a-z]{2,8}", 1..6),
+        enum_as_types in any::<bool>(),
+        skip_typename in any::<bool>(),
+    ) {
+        let names: Vec<String> = type_names
+            .into_iter()
+            .filter(|n| !matches!(n.as_str(), "Query" | "Mutation" | "Subscription" | "String" | "Int" | "Float" | "Boolean" | "ID"))
+            .collect();
+        prop_assume!(!names.is_empty());
+
+        let mut forward = String::new();
+        let mut reverse = String::new();
+        for name in &names {
+            forward.push_str(&format!("type {name} {{ id: ID! label: String }}\n"));
+        }
+        for name in names.iter().rev() {
+            reverse.push_str(&format!("type {name} {{ label: String id: ID! }}\n"));
+        }
+        let query_fields: Vec<String> = names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| format!("f{i}: {n}"))
+            .collect();
+        let query_def = format!("type Query {{ {} }}\n", query_fields.join(" "));
+        forward.push_str(&query_def);
+        reverse.push_str(&query_def);
+
+        let cfg = CodegenConfig {
+            enums_as_types: enum_as_types,
+            skip_typename,
+            ..CodegenConfig::default()
+        };
+
+        let out_fwd = generate(&CodegenRequest {
+            schema: vec![Source::new("fwd.graphql", forward)],
+            documents: Vec::new(),
+            plugins: vec![Plugin::Typescript],
+            config: cfg.clone(),
+        }).expect("forward schema generates");
+
+        let out_rev = generate(&CodegenRequest {
+            schema: vec![Source::new("rev.graphql", reverse)],
+            documents: Vec::new(),
+            plugins: vec![Plugin::Typescript],
+            config: cfg,
+        }).expect("reverse schema generates");
+
+        prop_assert_eq!(&out_fwd, &out_rev);
+        let syms = declared_symbols(&out_fwd);
+        for name in &names {
+            prop_assert!(syms.contains(name));
+        }
+    }
+}

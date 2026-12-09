@@ -1,0 +1,26 @@
+scalar BigInt
+
+enum InvoiceState {
+  OPEN
+  PAID
+  VOID
+}
+
+type Invoice {
+  id: ID!
+  totalMinorUnits: BigInt!
+  state: InvoiceState!
+}
+
+input PaymentInput {
+  invoiceId: ID!
+  amountMinorUnits: BigInt!
+}
+
+type Query {
+  invoice(id: ID!): Invoice
+}
+
+type Mutation {
+  recordPayment(input: PaymentInput!): Invoice!
+}

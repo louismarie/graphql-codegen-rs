@@ -1,238 +1,262 @@
 #![forbid(unsafe_code)]
+//! `graphql_codegen-core`: a clean-room Rust implementation of GraphQL Code Generator's
+//! `typescript` and `typescript-operations` plugins.
+//!
+//! Pipeline: [`parser`] (spec-compliant lexer + recursive-descent parser) -> [`schema`]
+//! (merged + `lexicographicSortSchema`-sorted semantic schema) -> [`validate`] (document
+//! validation) -> [`typescript`] / [`operations`] emitters -> [`assemble`] (the
+//! `@graphql-codegen/core` output assembly: sorted `prepend` values, then plugin contents).
+//!
+//! The library never panics on any input: every failure is a typed [`CodegenError`], all
+//! recursion is depth-bounded and selection-set resolution is work-bounded.
+
+pub mod ast;
+pub mod config;
+pub mod emit;
+pub mod lexer;
+pub mod naming;
+pub mod operations;
+pub mod parser;
+pub mod schema;
+pub mod typescript;
+pub mod validate;
+
+pub use config::{CodegenConfig, ScalarMapping};
+pub use schema::Schema;
 
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use thiserror::Error;
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum CodegenError {
-    #[error("schema parse error: {0}")]
-    Parse(String),
+    #[error("Syntax Error ({line}:{column}): {message}")]
+    Syntax {
+        line: usize,
+        column: usize,
+        message: String,
+    },
+    #[error("schema error: {0}")]
+    Schema(String),
+    #[error("GraphQL document validation failed: {0}")]
+    Validation(String),
+    #[error("invalid configuration: {0}")]
+    Config(String),
+    #[error("unsupported: {0}")]
+    Unsupported(String),
+    #[error("limit exceeded: {0}")]
+    Limit(String),
+    #[error("{source_name}: {error}")]
+    InSource {
+        source_name: String,
+        error: Box<CodegenError>,
+    },
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct CodegenInput {
-    pub schema: String,
-    pub operations: String,
+/// A named GraphQL source (file path or virtual name) and its text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Source {
+    pub name: String,
+    pub body: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct CodegenOutput {
-    pub typescript: String,
-    pub emitted_symbols: Vec<String>,
-}
-
-fn map_scalar(name: &str) -> &'static str {
-    match name {
-        "ID" | "String" => "string",
-        "Int" | "Float" => "number",
-        "Boolean" => "boolean",
-        _ => "unknown",
+impl Source {
+    pub fn new(name: impl Into<String>, body: impl Into<String>) -> Self {
+        Source {
+            name: name.into(),
+            body: body.into(),
+        }
     }
 }
 
-fn gql_type_to_ts(raw: &str, scalars: &BTreeSet<String>) -> String {
-    let trimmed = raw.trim();
-    let (inner, non_null) = match trimmed.strip_suffix('!') {
-        Some(s) => (s.trim(), true),
-        None => (trimmed, false),
-    };
-    let base = if inner.starts_with('[') && inner.ends_with(']') {
-        let elem = &inner[1..inner.len() - 1];
-        format!("Array<{}>", gql_type_to_ts(elem, scalars))
-    } else if scalars.contains(inner) {
-        format!("Scalars['{inner}']['output']")
-    } else {
-        inner.to_string()
-    };
-    if non_null {
-        base
-    } else {
-        format!("Maybe<{base}>")
+/// Supported upstream plugins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum Plugin {
+    /// `@graphql-codegen/typescript`
+    #[serde(rename = "typescript")]
+    Typescript,
+    /// `@graphql-codegen/typescript-operations`
+    #[serde(rename = "typescript-operations")]
+    TypescriptOperations,
+}
+
+impl Plugin {
+    pub fn from_name(name: &str) -> Result<Plugin, CodegenError> {
+        match name {
+            "typescript" | "@graphql-codegen/typescript" => Ok(Plugin::Typescript),
+            "typescript-operations" | "@graphql-codegen/typescript-operations" => {
+                Ok(Plugin::TypescriptOperations)
+            }
+            other => Err(CodegenError::Unsupported(format!(
+                "plugin \"{other}\" (supported: typescript, typescript-operations)"
+            ))),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Plugin::Typescript => "typescript",
+            Plugin::TypescriptOperations => "typescript-operations",
+        }
     }
 }
 
-pub fn generate_typescript(input: &CodegenInput) -> Result<CodegenOutput, CodegenError> {
-    let mut scalars: BTreeSet<String> = ["ID", "String", "Int", "Float", "Boolean"]
-        .into_iter()
-        .map(String::from)
-        .collect();
-    let mut enums: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut unions: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut objects: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
-    let mut emitted_symbols = Vec::new();
+/// Output of a single plugin (`prepend` lines are hoisted and sorted by [`assemble`]).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PluginOutput {
+    pub prepend: Vec<String>,
+    pub content: String,
+}
 
-    let normalized_schema = input.schema.replace('\r', "");
-    for raw_line in normalized_schema.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+/// Everything needed to produce one generated file.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CodegenRequest {
+    pub schema: Vec<Source>,
+    pub documents: Vec<Source>,
+    pub plugins: Vec<Plugin>,
+    pub config: CodegenConfig,
+}
+
+fn in_source(name: &str, error: CodegenError) -> CodegenError {
+    CodegenError::InSource {
+        source_name: name.to_string(),
+        error: Box::new(error),
+    }
+}
+
+fn is_blank(body: &str) -> bool {
+    let mut lexer = lexer::Lexer::new(body);
+    matches!(
+        lexer.next_token(),
+        Ok(lexer::Token {
+            kind: lexer::TokenKind::Eof,
+            ..
+        })
+    )
+}
+
+/// Parses and builds the schema from SDL sources.
+pub fn build_schema(sources: &[Source]) -> Result<Schema, CodegenError> {
+    let mut docs = Vec::with_capacity(sources.len());
+    for s in sources {
+        if is_blank(&s.body) {
             continue;
         }
-        if let Some(rest) = line.strip_prefix("scalar ") {
-            if let Some(name) = rest.split_whitespace().next() {
-                scalars.insert(name.to_string());
-            }
-        } else if let Some(rest) = line.strip_prefix("enum ") {
-            if let Some((head, body)) = rest.split_once('{') {
-                let name = head.trim().to_string();
-                let members: Vec<String> = body
-                    .trim_end_matches('}')
-                    .split_whitespace()
-                    .map(String::from)
-                    .collect();
-                enums.insert(name, members);
-            }
-        } else if let Some(rest) = line.strip_prefix("union ") {
-            if let Some((head, body)) = rest.split_once('=') {
-                let name = head.trim().to_string();
-                let members: Vec<String> = body
-                    .split('|')
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect();
-                unions.insert(name, members);
-            }
-        } else if let Some(rest) = line
-            .strip_prefix("type ")
-            .or_else(|| line.strip_prefix("input "))
-            .or_else(|| line.strip_prefix("interface "))
-        {
-            if let Some((head, body)) = rest.split_once('{') {
-                let name = head
-                    .split_whitespace()
-                    .next()
-                    .ok_or_else(|| CodegenError::Parse(line.to_string()))?
-                    .to_string();
-                let inner = body.trim_end_matches('}').trim();
-                let mut fields = Vec::new();
-                let tokens: Vec<&str> = inner.split_whitespace().collect();
-                let mut i = 0;
-                while i < tokens.len() {
-                    if let Some(fname) = tokens[i].strip_suffix(':') {
-                        let clean_name = fname.split('(').next().unwrap_or(fname).to_string();
-                        if i + 1 < tokens.len() {
-                            let ftype = tokens[i + 1].to_string();
-                            fields.push((clean_name, ftype));
-                            i += 2;
-                            continue;
-                        }
-                    } else if tokens[i].contains('(') {
-                        let fname = tokens[i].split('(').next().unwrap_or("").to_string();
-                        while i < tokens.len() && !tokens[i].ends_with("):") {
-                            i += 1;
-                        }
-                        if i + 1 < tokens.len() {
-                            fields.push((fname, tokens[i + 1].to_string()));
-                            i += 2;
-                            continue;
-                        }
-                    }
-                    i += 1;
-                }
-                objects.insert(name, fields);
-            }
-        }
+        docs.push(parser::parse_document(&s.body).map_err(|e| in_source(&s.name, e))?);
     }
-
-    let mut out = String::new();
-    out.push_str("export type Maybe<T> = T | null;\n");
-    out.push_str("export type InputMaybe<T> = Maybe<T>;\n");
-    out.push_str(
-        "export type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };\n\n",
-    );
-
-    emitted_symbols.push("Scalars".to_string());
-    out.push_str("export type Scalars = {\n");
-    for s in &scalars {
-        let ts = map_scalar(s);
-        out.push_str(&format!("  {s}: {{ input: {ts}; output: {ts}; }};\n"));
-    }
-    out.push_str("};\n\n");
-
-    for (name, members) in &enums {
-        emitted_symbols.push(name.clone());
-        out.push_str(&format!("export enum {name} {{\n"));
-        for m in members {
-            out.push_str(&format!("  {m} = '{m}',\n"));
-        }
-        out.push_str("}\n\n");
-    }
-
-    for (name, members) in &unions {
-        emitted_symbols.push(name.clone());
-        out.push_str(&format!(
-            "export type {name} = {};\n\n",
-            members.join(" | ")
+    if docs.is_empty() {
+        return Err(CodegenError::Schema(
+            "no type definitions found in schema sources".into(),
         ));
     }
+    Schema::build(&docs)
+}
 
-    for (name, fields) in &objects {
-        emitted_symbols.push(name.clone());
-        out.push_str(&format!("export type {name} = {{\n"));
-        for (fname, ftype) in fields {
-            let ts_ty = gql_type_to_ts(ftype, &scalars);
-            out.push_str(&format!("  {fname}: {ts_ty};\n"));
+/// Parses executable documents. Sources are processed sorted by name (upstream sorts loaded
+/// document files by location); blank files are ignored.
+pub fn parse_documents(sources: &[Source]) -> Result<Vec<ast::Document>, CodegenError> {
+    let mut sorted: Vec<&Source> = sources.iter().collect();
+    sorted.sort_by(|a, b| a.name.cmp(&b.name));
+    let mut docs = Vec::with_capacity(sorted.len());
+    for s in sorted {
+        if is_blank(&s.body) {
+            continue;
         }
-        out.push_str("};\n\n");
+        docs.push(parser::parse_document(&s.body).map_err(|e| in_source(&s.name, e))?);
     }
+    Ok(docs)
+}
 
-    for raw_line in input.operations.replace('\r', "").lines() {
-        let line = raw_line.trim();
-        for (kw, suffix) in [
-            ("query ", "Query"),
-            ("mutation ", "Mutation"),
-            ("subscription ", "Subscription"),
-            ("fragment ", "Fragment"),
-        ] {
-            if let Some(rest) = line.strip_prefix(kw) {
-                if let Some(raw_name) = rest
-                    .split(|c: char| c.is_whitespace() || c == '(' || c == '{')
-                    .next()
-                {
-                    if !raw_name.is_empty() {
-                        let op_ty = format!("{raw_name}{suffix}");
-                        emitted_symbols.push(op_ty.clone());
-                        out.push_str(&format!("export type {op_ty} = Record<string, unknown>;\n"));
-                        if suffix != "Fragment" {
-                            let var_ty = format!("{raw_name}{suffix}Variables");
-                            emitted_symbols.push(var_ty.clone());
-                            out.push_str(&format!(
-                                "export type {var_ty} = Exact<{{ [key: string]: never }}>;\n"
-                            ));
-                        }
-                    }
-                }
+/// `@graphql-codegen/core` output assembly: unique `prepend` values (comments first, then
+/// `package`, then `import`, then everything else; stable), followed by plugin contents.
+pub fn assemble(outputs: &[PluginOutput]) -> String {
+    fn rank(value: &str) -> u8 {
+        if value.starts_with("/*")
+            || value.starts_with("//")
+            || value.starts_with(" *")
+            || value.starts_with("*/")
+        {
+            0
+        } else if value.starts_with("package") {
+            1
+        } else if value.starts_with("import") {
+            2
+        } else {
+            3
+        }
+    }
+    let mut prepend: Vec<&str> = Vec::new();
+    for o in outputs {
+        for p in &o.prepend {
+            if !p.is_empty() && !prepend.contains(&p.as_str()) {
+                prepend.push(p);
             }
         }
     }
-
-    Ok(CodegenOutput {
-        typescript: out,
-        emitted_symbols,
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use proptest::prelude::*;
-
-    #[test]
-    fn emits_scalars_enums_and_query_types() {
-        let res = generate_typescript(&CodegenInput {
-            schema: "enum Role { ADMIN USER }\ntype Query { role: Role! }\n".into(),
-            operations: "query GetRole { role }\n".into(),
-        })
-        .expect("valid schema");
-        assert!(res.emitted_symbols.contains(&"Role".to_string()));
-        assert!(res.emitted_symbols.contains(&"GetRoleQuery".to_string()));
-        assert!(res.typescript.contains("export enum Role"));
-    }
-
-    proptest! {
-        #[test]
-        fn never_panics_on_arbitrary_input(schema in ".*", ops in ".*") {
-            let _ = generate_typescript(&CodegenInput { schema, operations: ops });
+    prepend.sort_by_key(|p| rank(p));
+    let mut parts: Vec<&str> = prepend;
+    for o in outputs {
+        if !o.content.is_empty() {
+            parts.push(&o.content);
         }
     }
+    parts.join("\n")
+}
+
+/// Runs the given plugins against an already-built schema and parsed documents.
+pub fn generate_with(
+    schema: &Schema,
+    documents: &[ast::Document],
+    plugins: &[Plugin],
+    config: &CodegenConfig,
+) -> Result<String, CodegenError> {
+    config.validate()?;
+    if !documents.is_empty() {
+        validate::validate_documents(schema, documents)?;
+    }
+    let mut outputs = Vec::with_capacity(plugins.len());
+    for plugin in plugins {
+        outputs.push(match plugin {
+            Plugin::Typescript => typescript::typescript_plugin(schema, config),
+            Plugin::TypescriptOperations => {
+                operations::operations_plugin(schema, documents, config)?
+            }
+        });
+    }
+    Ok(assemble(&outputs))
+}
+
+/// One-shot generation: parse schema + documents and run the plugins.
+pub fn generate(request: &CodegenRequest) -> Result<String, CodegenError> {
+    let schema = build_schema(&request.schema)?;
+    let documents = parse_documents(&request.documents)?;
+    generate_with(&schema, &documents, &request.plugins, &request.config)
+}
+
+/// Top-level TypeScript declaration names (exported or local) found in generated code.
+/// Used for structural symbol-set comparisons between implementations.
+pub fn declared_symbols(ts: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for line in ts.lines() {
+        let rest = line
+            .strip_prefix("export ")
+            .unwrap_or(line)
+            .trim_start_matches("declare ");
+        let rest = rest
+            .strip_prefix("type ")
+            .or_else(|| rest.strip_prefix("enum "))
+            .or_else(|| rest.strip_prefix("const enum "))
+            .or_else(|| rest.strip_prefix("const "))
+            .or_else(|| rest.strip_prefix("interface "));
+        if let Some(rest) = rest {
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '$')
+                .collect();
+            if !name.is_empty() {
+                out.insert(name);
+            }
+        }
+    }
+    out
 }

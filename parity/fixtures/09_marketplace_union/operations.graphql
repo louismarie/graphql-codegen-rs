@@ -1,0 +1,16 @@
+query SearchMarketplace($text: String!) {
+  search(text: $text) {
+    __typename
+    ... on Seller {
+      id
+      displayName
+    }
+    ... on Listing {
+      id
+      title
+      seller {
+        displayName
+      }
+    }
+  }
+}

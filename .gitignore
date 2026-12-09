@@ -1,4 +1,8 @@
 /target
 /parity/tmp
+oracle/node_modules/
+node_modules/
 **/*.rs.bk
 .DS_Store
+*.tmp
+*.log

@@ -1,0 +1,28 @@
+interface CatalogEntry {
+  id: ID!
+  label(locale: String = "en"): String!
+}
+
+interface Loanable implements CatalogEntry {
+  id: ID!
+  label(locale: String = "en"): String!
+  available: Boolean!
+}
+
+type Book implements CatalogEntry & Loanable {
+  id: ID!
+  label(locale: String = "en"): String!
+  available: Boolean!
+  isbn: String!
+}
+
+type ArchiveRecord implements CatalogEntry {
+  id: ID!
+  label(locale: String = "en"): String!
+  shelf: String!
+}
+
+type Query {
+  catalog: [CatalogEntry!]!
+  book(id: ID!): Book
+}

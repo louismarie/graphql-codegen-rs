@@ -1,0 +1,1 @@
+Survey responses cover six list and item nullability shapes, including nested lists.

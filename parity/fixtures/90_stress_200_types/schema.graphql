@@ -1,0 +1,1340 @@
+scalar DateTime
+scalar JSON
+scalar UUID
+scalar BigInt
+
+interface RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+}
+
+enum CustomerState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CustomerFilter {
+  ids: [ID!]
+  states: [CustomerState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CustomerFilter!]
+}
+
+type Customer implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: CustomerState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CustomerNote!]!
+  account: Account
+}
+
+type CustomerNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Customer!
+}
+
+union CustomerSearchHit = Customer | CustomerNote
+
+type CustomerEdge {
+  cursor: String!
+  node: Customer!
+}
+
+type CustomerConnection {
+  edges: [CustomerEdge!]!
+  nextCursor: String
+}
+
+type CustomerEvent {
+  occurredAt: DateTime!
+  previousState: CustomerState
+  record: Customer!
+}
+
+enum AccountState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input AccountFilter {
+  ids: [ID!]
+  states: [AccountState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [AccountFilter!]
+}
+
+type Account implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: AccountState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [AccountNote!]!
+  contact: Contact
+}
+
+type AccountNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Account!
+}
+
+union AccountSearchHit = Account | AccountNote
+
+type AccountEdge {
+  cursor: String!
+  node: Account!
+}
+
+type AccountConnection {
+  edges: [AccountEdge!]!
+  nextCursor: String
+}
+
+type AccountEvent {
+  occurredAt: DateTime!
+  previousState: AccountState
+  record: Account!
+}
+
+enum ContactState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ContactFilter {
+  ids: [ID!]
+  states: [ContactState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ContactFilter!]
+}
+
+type Contact implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: ContactState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ContactNote!]!
+  customer: Customer
+}
+
+type ContactNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Contact!
+}
+
+union ContactSearchHit = Contact | ContactNote
+
+type ContactEdge {
+  cursor: String!
+  node: Contact!
+}
+
+type ContactConnection {
+  edges: [ContactEdge!]!
+  nextCursor: String
+}
+
+type ContactEvent {
+  occurredAt: DateTime!
+  previousState: ContactState
+  record: Contact!
+}
+
+enum AddressState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input AddressFilter {
+  ids: [ID!]
+  states: [AddressState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [AddressFilter!]
+}
+
+type Address implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: AddressState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [AddressNote!]!
+  customer: Customer
+}
+
+type AddressNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Address!
+}
+
+union AddressSearchHit = Address | AddressNote
+
+type AddressEdge {
+  cursor: String!
+  node: Address!
+}
+
+type AddressConnection {
+  edges: [AddressEdge!]!
+  nextCursor: String
+}
+
+type AddressEvent {
+  occurredAt: DateTime!
+  previousState: AddressState
+  record: Address!
+}
+
+enum ProductState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ProductFilter {
+  ids: [ID!]
+  states: [ProductState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ProductFilter!]
+}
+
+type Product implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: ProductState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ProductNote!]!
+  category: Category
+}
+
+type ProductNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Product!
+}
+
+union ProductSearchHit = Product | ProductNote
+
+type ProductEdge {
+  cursor: String!
+  node: Product!
+}
+
+type ProductConnection {
+  edges: [ProductEdge!]!
+  nextCursor: String
+}
+
+type ProductEvent {
+  occurredAt: DateTime!
+  previousState: ProductState
+  record: Product!
+}
+
+enum CategoryState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CategoryFilter {
+  ids: [ID!]
+  states: [CategoryState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CategoryFilter!]
+}
+
+type Category implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: CategoryState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CategoryNote!]!
+  product: Product
+}
+
+type CategoryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Category!
+}
+
+union CategorySearchHit = Category | CategoryNote
+
+type CategoryEdge {
+  cursor: String!
+  node: Category!
+}
+
+type CategoryConnection {
+  edges: [CategoryEdge!]!
+  nextCursor: String
+}
+
+type CategoryEvent {
+  occurredAt: DateTime!
+  previousState: CategoryState
+  record: Category!
+}
+
+enum InventoryState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input InventoryFilter {
+  ids: [ID!]
+  states: [InventoryState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [InventoryFilter!]
+}
+
+type Inventory implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: InventoryState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [InventoryNote!]!
+  warehouse: Warehouse
+}
+
+type InventoryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Inventory!
+}
+
+union InventorySearchHit = Inventory | InventoryNote
+
+type InventoryEdge {
+  cursor: String!
+  node: Inventory!
+}
+
+type InventoryConnection {
+  edges: [InventoryEdge!]!
+  nextCursor: String
+}
+
+type InventoryEvent {
+  occurredAt: DateTime!
+  previousState: InventoryState
+  record: Inventory!
+}
+
+enum WarehouseState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input WarehouseFilter {
+  ids: [ID!]
+  states: [WarehouseState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [WarehouseFilter!]
+}
+
+type Warehouse implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: WarehouseState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [WarehouseNote!]!
+  address: Address
+}
+
+type WarehouseNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Warehouse!
+}
+
+union WarehouseSearchHit = Warehouse | WarehouseNote
+
+type WarehouseEdge {
+  cursor: String!
+  node: Warehouse!
+}
+
+type WarehouseConnection {
+  edges: [WarehouseEdge!]!
+  nextCursor: String
+}
+
+type WarehouseEvent {
+  occurredAt: DateTime!
+  previousState: WarehouseState
+  record: Warehouse!
+}
+
+enum SupplierState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SupplierFilter {
+  ids: [ID!]
+  states: [SupplierState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SupplierFilter!]
+}
+
+type Supplier implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: SupplierState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SupplierNote!]!
+  product: Product
+}
+
+type SupplierNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Supplier!
+}
+
+union SupplierSearchHit = Supplier | SupplierNote
+
+type SupplierEdge {
+  cursor: String!
+  node: Supplier!
+}
+
+type SupplierConnection {
+  edges: [SupplierEdge!]!
+  nextCursor: String
+}
+
+type SupplierEvent {
+  occurredAt: DateTime!
+  previousState: SupplierState
+  record: Supplier!
+}
+
+enum PurchaseOrderState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PurchaseOrderFilter {
+  ids: [ID!]
+  states: [PurchaseOrderState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PurchaseOrderFilter!]
+}
+
+type PurchaseOrder implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: PurchaseOrderState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PurchaseOrderNote!]!
+  supplier: Supplier
+}
+
+type PurchaseOrderNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: PurchaseOrder!
+}
+
+union PurchaseOrderSearchHit = PurchaseOrder | PurchaseOrderNote
+
+type PurchaseOrderEdge {
+  cursor: String!
+  node: PurchaseOrder!
+}
+
+type PurchaseOrderConnection {
+  edges: [PurchaseOrderEdge!]!
+  nextCursor: String
+}
+
+type PurchaseOrderEvent {
+  occurredAt: DateTime!
+  previousState: PurchaseOrderState
+  record: PurchaseOrder!
+}
+
+enum OrderState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input OrderFilter {
+  ids: [ID!]
+  states: [OrderState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [OrderFilter!]
+}
+
+type Order implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: OrderState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [OrderNote!]!
+  customer: Customer
+}
+
+type OrderNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Order!
+}
+
+union OrderSearchHit = Order | OrderNote
+
+type OrderEdge {
+  cursor: String!
+  node: Order!
+}
+
+type OrderConnection {
+  edges: [OrderEdge!]!
+  nextCursor: String
+}
+
+type OrderEvent {
+  occurredAt: DateTime!
+  previousState: OrderState
+  record: Order!
+}
+
+enum OrderLineState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input OrderLineFilter {
+  ids: [ID!]
+  states: [OrderLineState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [OrderLineFilter!]
+}
+
+type OrderLine implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: OrderLineState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [OrderLineNote!]!
+  product: Product
+}
+
+type OrderLineNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: OrderLine!
+}
+
+union OrderLineSearchHit = OrderLine | OrderLineNote
+
+type OrderLineEdge {
+  cursor: String!
+  node: OrderLine!
+}
+
+type OrderLineConnection {
+  edges: [OrderLineEdge!]!
+  nextCursor: String
+}
+
+type OrderLineEvent {
+  occurredAt: DateTime!
+  previousState: OrderLineState
+  record: OrderLine!
+}
+
+enum ShipmentState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ShipmentFilter {
+  ids: [ID!]
+  states: [ShipmentState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ShipmentFilter!]
+}
+
+type Shipment implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: ShipmentState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ShipmentNote!]!
+  order: Order
+}
+
+type ShipmentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Shipment!
+}
+
+union ShipmentSearchHit = Shipment | ShipmentNote
+
+type ShipmentEdge {
+  cursor: String!
+  node: Shipment!
+}
+
+type ShipmentConnection {
+  edges: [ShipmentEdge!]!
+  nextCursor: String
+}
+
+type ShipmentEvent {
+  occurredAt: DateTime!
+  previousState: ShipmentState
+  record: Shipment!
+}
+
+enum DeliveryState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input DeliveryFilter {
+  ids: [ID!]
+  states: [DeliveryState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [DeliveryFilter!]
+}
+
+type Delivery implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: DeliveryState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [DeliveryNote!]!
+  shipment: Shipment
+}
+
+type DeliveryNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Delivery!
+}
+
+union DeliverySearchHit = Delivery | DeliveryNote
+
+type DeliveryEdge {
+  cursor: String!
+  node: Delivery!
+}
+
+type DeliveryConnection {
+  edges: [DeliveryEdge!]!
+  nextCursor: String
+}
+
+type DeliveryEvent {
+  occurredAt: DateTime!
+  previousState: DeliveryState
+  record: Delivery!
+}
+
+enum InvoiceState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input InvoiceFilter {
+  ids: [ID!]
+  states: [InvoiceState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [InvoiceFilter!]
+}
+
+type Invoice implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: InvoiceState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [InvoiceNote!]!
+  order: Order
+}
+
+type InvoiceNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Invoice!
+}
+
+union InvoiceSearchHit = Invoice | InvoiceNote
+
+type InvoiceEdge {
+  cursor: String!
+  node: Invoice!
+}
+
+type InvoiceConnection {
+  edges: [InvoiceEdge!]!
+  nextCursor: String
+}
+
+type InvoiceEvent {
+  occurredAt: DateTime!
+  previousState: InvoiceState
+  record: Invoice!
+}
+
+enum PaymentState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PaymentFilter {
+  ids: [ID!]
+  states: [PaymentState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PaymentFilter!]
+}
+
+type Payment implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: PaymentState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PaymentNote!]!
+  invoice: Invoice
+}
+
+type PaymentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Payment!
+}
+
+union PaymentSearchHit = Payment | PaymentNote
+
+type PaymentEdge {
+  cursor: String!
+  node: Payment!
+}
+
+type PaymentConnection {
+  edges: [PaymentEdge!]!
+  nextCursor: String
+}
+
+type PaymentEvent {
+  occurredAt: DateTime!
+  previousState: PaymentState
+  record: Payment!
+}
+
+enum RefundState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input RefundFilter {
+  ids: [ID!]
+  states: [RefundState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [RefundFilter!]
+}
+
+type Refund implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: RefundState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [RefundNote!]!
+  payment: Payment
+}
+
+type RefundNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Refund!
+}
+
+union RefundSearchHit = Refund | RefundNote
+
+type RefundEdge {
+  cursor: String!
+  node: Refund!
+}
+
+type RefundConnection {
+  edges: [RefundEdge!]!
+  nextCursor: String
+}
+
+type RefundEvent {
+  occurredAt: DateTime!
+  previousState: RefundState
+  record: Refund!
+}
+
+enum ReturnState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ReturnFilter {
+  ids: [ID!]
+  states: [ReturnState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ReturnFilter!]
+}
+
+type Return implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: ReturnState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ReturnNote!]!
+  orderLine: OrderLine
+}
+
+type ReturnNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Return!
+}
+
+union ReturnSearchHit = Return | ReturnNote
+
+type ReturnEdge {
+  cursor: String!
+  node: Return!
+}
+
+type ReturnConnection {
+  edges: [ReturnEdge!]!
+  nextCursor: String
+}
+
+type ReturnEvent {
+  occurredAt: DateTime!
+  previousState: ReturnState
+  record: Return!
+}
+
+enum PromotionState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input PromotionFilter {
+  ids: [ID!]
+  states: [PromotionState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [PromotionFilter!]
+}
+
+type Promotion implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: PromotionState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [PromotionNote!]!
+  category: Category
+}
+
+type PromotionNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Promotion!
+}
+
+union PromotionSearchHit = Promotion | PromotionNote
+
+type PromotionEdge {
+  cursor: String!
+  node: Promotion!
+}
+
+type PromotionConnection {
+  edges: [PromotionEdge!]!
+  nextCursor: String
+}
+
+type PromotionEvent {
+  occurredAt: DateTime!
+  previousState: PromotionState
+  record: Promotion!
+}
+
+enum CouponState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input CouponFilter {
+  ids: [ID!]
+  states: [CouponState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [CouponFilter!]
+}
+
+type Coupon implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: CouponState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [CouponNote!]!
+  promotion: Promotion
+}
+
+type CouponNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Coupon!
+}
+
+union CouponSearchHit = Coupon | CouponNote
+
+type CouponEdge {
+  cursor: String!
+  node: Coupon!
+}
+
+type CouponConnection {
+  edges: [CouponEdge!]!
+  nextCursor: String
+}
+
+type CouponEvent {
+  occurredAt: DateTime!
+  previousState: CouponState
+  record: Coupon!
+}
+
+enum SupportTicketState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SupportTicketFilter {
+  ids: [ID!]
+  states: [SupportTicketState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SupportTicketFilter!]
+}
+
+type SupportTicket implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: SupportTicketState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SupportTicketNote!]!
+  order: Order
+}
+
+type SupportTicketNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SupportTicket!
+}
+
+union SupportTicketSearchHit = SupportTicket | SupportTicketNote
+
+type SupportTicketEdge {
+  cursor: String!
+  node: SupportTicket!
+}
+
+type SupportTicketConnection {
+  edges: [SupportTicketEdge!]!
+  nextCursor: String
+}
+
+type SupportTicketEvent {
+  occurredAt: DateTime!
+  previousState: SupportTicketState
+  record: SupportTicket!
+}
+
+enum SupportAgentState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input SupportAgentFilter {
+  ids: [ID!]
+  states: [SupportAgentState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [SupportAgentFilter!]
+}
+
+type SupportAgent implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: SupportAgentState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [SupportAgentNote!]!
+  supportTicket: SupportTicket
+}
+
+type SupportAgentNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: SupportAgent!
+}
+
+union SupportAgentSearchHit = SupportAgent | SupportAgentNote
+
+type SupportAgentEdge {
+  cursor: String!
+  node: SupportAgent!
+}
+
+type SupportAgentConnection {
+  edges: [SupportAgentEdge!]!
+  nextCursor: String
+}
+
+type SupportAgentEvent {
+  occurredAt: DateTime!
+  previousState: SupportAgentState
+  record: SupportAgent!
+}
+
+enum ReviewState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input ReviewFilter {
+  ids: [ID!]
+  states: [ReviewState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [ReviewFilter!]
+}
+
+type Review implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: ReviewState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [ReviewNote!]!
+  product: Product
+}
+
+type ReviewNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Review!
+}
+
+union ReviewSearchHit = Review | ReviewNote
+
+type ReviewEdge {
+  cursor: String!
+  node: Review!
+}
+
+type ReviewConnection {
+  edges: [ReviewEdge!]!
+  nextCursor: String
+}
+
+type ReviewEvent {
+  occurredAt: DateTime!
+  previousState: ReviewState
+  record: Review!
+}
+
+enum NotificationState {
+  ACTIVE
+  ARCHIVED
+  PENDING
+}
+
+input NotificationFilter {
+  ids: [ID!]
+  states: [NotificationState!] = [ACTIVE]
+  updatedAfter: DateTime
+  and: [NotificationFilter!]
+}
+
+type Notification implements RecordNode {
+  id: ID!
+  publicId: UUID!
+  updatedAt: DateTime!
+  label: String!
+  state: NotificationState!
+  revision: BigInt!
+  metadata: JSON
+  tags: [String!]!
+  notes(first: Int = 5): [NotificationNote!]!
+  customer: Customer
+}
+
+type NotificationNote {
+  id: ID!
+  body: String!
+  createdAt: DateTime!
+  subject: Notification!
+}
+
+union NotificationSearchHit = Notification | NotificationNote
+
+type NotificationEdge {
+  cursor: String!
+  node: Notification!
+}
+
+type NotificationConnection {
+  edges: [NotificationEdge!]!
+  nextCursor: String
+}
+
+type NotificationEvent {
+  occurredAt: DateTime!
+  previousState: NotificationState
+  record: Notification!
+}
+
+type Query {
+  node(id: ID!): RecordNode
+  customerPage(filter: CustomerFilter, first: Int = 20, after: String): CustomerConnection!
+  searchCustomer(text: String!): [CustomerSearchHit!]!
+  accountPage(filter: AccountFilter, first: Int = 20, after: String): AccountConnection!
+  searchAccount(text: String!): [AccountSearchHit!]!
+  contactPage(filter: ContactFilter, first: Int = 20, after: String): ContactConnection!
+  searchContact(text: String!): [ContactSearchHit!]!
+  addressPage(filter: AddressFilter, first: Int = 20, after: String): AddressConnection!
+  searchAddress(text: String!): [AddressSearchHit!]!
+  productPage(filter: ProductFilter, first: Int = 20, after: String): ProductConnection!
+  searchProduct(text: String!): [ProductSearchHit!]!
+  categoryPage(filter: CategoryFilter, first: Int = 20, after: String): CategoryConnection!
+  searchCategory(text: String!): [CategorySearchHit!]!
+  inventoryPage(filter: InventoryFilter, first: Int = 20, after: String): InventoryConnection!
+  searchInventory(text: String!): [InventorySearchHit!]!
+  warehousePage(filter: WarehouseFilter, first: Int = 20, after: String): WarehouseConnection!
+  searchWarehouse(text: String!): [WarehouseSearchHit!]!
+  supplierPage(filter: SupplierFilter, first: Int = 20, after: String): SupplierConnection!
+  searchSupplier(text: String!): [SupplierSearchHit!]!
+  purchaseOrderPage(filter: PurchaseOrderFilter, first: Int = 20, after: String): PurchaseOrderConnection!
+  searchPurchaseOrder(text: String!): [PurchaseOrderSearchHit!]!
+  orderPage(filter: OrderFilter, first: Int = 20, after: String): OrderConnection!
+  searchOrder(text: String!): [OrderSearchHit!]!
+  orderLinePage(filter: OrderLineFilter, first: Int = 20, after: String): OrderLineConnection!
+  searchOrderLine(text: String!): [OrderLineSearchHit!]!
+  shipmentPage(filter: ShipmentFilter, first: Int = 20, after: String): ShipmentConnection!
+  searchShipment(text: String!): [ShipmentSearchHit!]!
+  deliveryPage(filter: DeliveryFilter, first: Int = 20, after: String): DeliveryConnection!
+  searchDelivery(text: String!): [DeliverySearchHit!]!
+  invoicePage(filter: InvoiceFilter, first: Int = 20, after: String): InvoiceConnection!
+  searchInvoice(text: String!): [InvoiceSearchHit!]!
+  paymentPage(filter: PaymentFilter, first: Int = 20, after: String): PaymentConnection!
+  searchPayment(text: String!): [PaymentSearchHit!]!
+  refundPage(filter: RefundFilter, first: Int = 20, after: String): RefundConnection!
+  searchRefund(text: String!): [RefundSearchHit!]!
+  returnPage(filter: ReturnFilter, first: Int = 20, after: String): ReturnConnection!
+  searchReturn(text: String!): [ReturnSearchHit!]!
+  promotionPage(filter: PromotionFilter, first: Int = 20, after: String): PromotionConnection!
+  searchPromotion(text: String!): [PromotionSearchHit!]!
+  couponPage(filter: CouponFilter, first: Int = 20, after: String): CouponConnection!
+  searchCoupon(text: String!): [CouponSearchHit!]!
+  supportTicketPage(filter: SupportTicketFilter, first: Int = 20, after: String): SupportTicketConnection!
+  searchSupportTicket(text: String!): [SupportTicketSearchHit!]!
+  supportAgentPage(filter: SupportAgentFilter, first: Int = 20, after: String): SupportAgentConnection!
+  searchSupportAgent(text: String!): [SupportAgentSearchHit!]!
+  reviewPage(filter: ReviewFilter, first: Int = 20, after: String): ReviewConnection!
+  searchReview(text: String!): [ReviewSearchHit!]!
+  notificationPage(filter: NotificationFilter, first: Int = 20, after: String): NotificationConnection!
+  searchNotification(text: String!): [NotificationSearchHit!]!
+}
+
+type Mutation {
+  setCustomerState(id: ID!, state: CustomerState!): CustomerEvent!
+  setAccountState(id: ID!, state: AccountState!): AccountEvent!
+  setContactState(id: ID!, state: ContactState!): ContactEvent!
+  setAddressState(id: ID!, state: AddressState!): AddressEvent!
+  setProductState(id: ID!, state: ProductState!): ProductEvent!
+  setCategoryState(id: ID!, state: CategoryState!): CategoryEvent!
+  setInventoryState(id: ID!, state: InventoryState!): InventoryEvent!
+  setWarehouseState(id: ID!, state: WarehouseState!): WarehouseEvent!
+  setSupplierState(id: ID!, state: SupplierState!): SupplierEvent!
+  setPurchaseOrderState(id: ID!, state: PurchaseOrderState!): PurchaseOrderEvent!
+  setOrderState(id: ID!, state: OrderState!): OrderEvent!
+  setOrderLineState(id: ID!, state: OrderLineState!): OrderLineEvent!
+  setShipmentState(id: ID!, state: ShipmentState!): ShipmentEvent!
+  setDeliveryState(id: ID!, state: DeliveryState!): DeliveryEvent!
+  setInvoiceState(id: ID!, state: InvoiceState!): InvoiceEvent!
+  setPaymentState(id: ID!, state: PaymentState!): PaymentEvent!
+  setRefundState(id: ID!, state: RefundState!): RefundEvent!
+  setReturnState(id: ID!, state: ReturnState!): ReturnEvent!
+  setPromotionState(id: ID!, state: PromotionState!): PromotionEvent!
+  setCouponState(id: ID!, state: CouponState!): CouponEvent!
+  setSupportTicketState(id: ID!, state: SupportTicketState!): SupportTicketEvent!
+  setSupportAgentState(id: ID!, state: SupportAgentState!): SupportAgentEvent!
+  setReviewState(id: ID!, state: ReviewState!): ReviewEvent!
+  setNotificationState(id: ID!, state: NotificationState!): NotificationEvent!
+}
+
+type Subscription {
+  watchCustomer(ids: [ID!]!): CustomerEvent!
+  watchAccount(ids: [ID!]!): AccountEvent!
+  watchContact(ids: [ID!]!): ContactEvent!
+  watchAddress(ids: [ID!]!): AddressEvent!
+  watchProduct(ids: [ID!]!): ProductEvent!
+  watchCategory(ids: [ID!]!): CategoryEvent!
+  watchInventory(ids: [ID!]!): InventoryEvent!
+  watchWarehouse(ids: [ID!]!): WarehouseEvent!
+  watchSupplier(ids: [ID!]!): SupplierEvent!
+  watchPurchaseOrder(ids: [ID!]!): PurchaseOrderEvent!
+  watchOrder(ids: [ID!]!): OrderEvent!
+  watchOrderLine(ids: [ID!]!): OrderLineEvent!
+  watchShipment(ids: [ID!]!): ShipmentEvent!
+  watchDelivery(ids: [ID!]!): DeliveryEvent!
+  watchInvoice(ids: [ID!]!): InvoiceEvent!
+  watchPayment(ids: [ID!]!): PaymentEvent!
+  watchRefund(ids: [ID!]!): RefundEvent!
+  watchReturn(ids: [ID!]!): ReturnEvent!
+  watchPromotion(ids: [ID!]!): PromotionEvent!
+  watchCoupon(ids: [ID!]!): CouponEvent!
+  watchSupportTicket(ids: [ID!]!): SupportTicketEvent!
+  watchSupportAgent(ids: [ID!]!): SupportAgentEvent!
+  watchReview(ids: [ID!]!): ReviewEvent!
+  watchNotification(ids: [ID!]!): NotificationEvent!
+}

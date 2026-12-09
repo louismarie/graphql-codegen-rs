@@ -1,0 +1,1 @@
+Warehouse uses RootQuery and RootMutation, with an extension adding a stock lookup.

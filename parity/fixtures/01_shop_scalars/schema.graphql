@@ -1,0 +1,20 @@
+scalar DateTime
+scalar JSON
+scalar UUID
+scalar BigInt
+
+type Product {
+  id: ID!
+  publicId: UUID!
+  title: String!
+  stock: Int!
+  weightKg: Float
+  available: Boolean!
+  updatedAt: DateTime
+  attributes: JSON
+  lifetimeUnitsSold: BigInt!
+}
+
+type Query {
+  product(id: ID!): Product
+}

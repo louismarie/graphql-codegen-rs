@@ -1,0 +1,1159 @@
+fragment CustomerSummary on Customer {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment AccountSummary on Account {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment ContactSummary on Contact {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment AddressSummary on Address {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment ProductSummary on Product {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment CategorySummary on Category {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment InventorySummary on Inventory {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment WarehouseSummary on Warehouse {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment SupplierSummary on Supplier {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment PurchaseOrderSummary on PurchaseOrder {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment OrderSummary on Order {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment OrderLineSummary on OrderLine {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment ShipmentSummary on Shipment {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment DeliverySummary on Delivery {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment InvoiceSummary on Invoice {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment PaymentSummary on Payment {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment RefundSummary on Refund {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment ReturnSummary on Return {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment PromotionSummary on Promotion {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment CouponSummary on Coupon {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment SupportTicketSummary on SupportTicket {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment SupportAgentSummary on SupportAgent {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment ReviewSummary on Review {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+fragment NotificationSummary on Notification {
+  id
+  publicId
+  label
+  state
+  updatedAt
+  revision
+  tags
+}
+
+query BrowseCustomer($filter: CustomerFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: customerPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CustomerSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: account {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchCustomer(text: $text) {
+    __typename
+    ... on Customer {
+      ...CustomerSummary
+    }
+    ... on CustomerNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetCustomerState($id: ID!, $state: CustomerState!) {
+  change: setCustomerState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...CustomerSummary
+    }
+  }
+}
+
+subscription WatchCustomer($ids: [ID!]!) {
+  watchCustomer(ids: $ids) {
+    occurredAt
+    record {
+      ...CustomerSummary
+    }
+  }
+}
+
+query BrowseAccount($filter: AccountFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: accountPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AccountSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: contact {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchAccount(text: $text) {
+    __typename
+    ... on Account {
+      ...AccountSummary
+    }
+    ... on AccountNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseContact($filter: ContactFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: contactPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ContactSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customer {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchContact(text: $text) {
+    __typename
+    ... on Contact {
+      ...ContactSummary
+    }
+    ... on ContactNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseAddress($filter: AddressFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: addressPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...AddressSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customer {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchAddress(text: $text) {
+    __typename
+    ... on Address {
+      ...AddressSummary
+    }
+    ... on AddressNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseProduct($filter: ProductFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: productPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ProductSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: category {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchProduct(text: $text) {
+    __typename
+    ... on Product {
+      ...ProductSummary
+    }
+    ... on ProductNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetProductState($id: ID!, $state: ProductState!) {
+  change: setProductState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...ProductSummary
+    }
+  }
+}
+
+subscription WatchProduct($ids: [ID!]!) {
+  watchProduct(ids: $ids) {
+    occurredAt
+    record {
+      ...ProductSummary
+    }
+  }
+}
+
+query BrowseCategory($filter: CategoryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: categoryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CategorySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: product {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchCategory(text: $text) {
+    __typename
+    ... on Category {
+      ...CategorySummary
+    }
+    ... on CategoryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseInventory($filter: InventoryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: inventoryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InventorySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: warehouse {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchInventory(text: $text) {
+    __typename
+    ... on Inventory {
+      ...InventorySummary
+    }
+    ... on InventoryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetInventoryState($id: ID!, $state: InventoryState!) {
+  change: setInventoryState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...InventorySummary
+    }
+  }
+}
+
+subscription WatchInventory($ids: [ID!]!) {
+  watchInventory(ids: $ids) {
+    occurredAt
+    record {
+      ...InventorySummary
+    }
+  }
+}
+
+query BrowseWarehouse($filter: WarehouseFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: warehousePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...WarehouseSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: address {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchWarehouse(text: $text) {
+    __typename
+    ... on Warehouse {
+      ...WarehouseSummary
+    }
+    ... on WarehouseNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSupplier($filter: SupplierFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: supplierPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SupplierSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: product {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchSupplier(text: $text) {
+    __typename
+    ... on Supplier {
+      ...SupplierSummary
+    }
+    ... on SupplierNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePurchaseOrder($filter: PurchaseOrderFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: purchaseOrderPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PurchaseOrderSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: supplier {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchPurchaseOrder(text: $text) {
+    __typename
+    ... on PurchaseOrder {
+      ...PurchaseOrderSummary
+    }
+    ... on PurchaseOrderNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseOrder($filter: OrderFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: orderPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...OrderSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customer {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchOrder(text: $text) {
+    __typename
+    ... on Order {
+      ...OrderSummary
+    }
+    ... on OrderNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetOrderState($id: ID!, $state: OrderState!) {
+  change: setOrderState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...OrderSummary
+    }
+  }
+}
+
+subscription WatchOrder($ids: [ID!]!) {
+  watchOrder(ids: $ids) {
+    occurredAt
+    record {
+      ...OrderSummary
+    }
+  }
+}
+
+query BrowseOrderLine($filter: OrderLineFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: orderLinePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...OrderLineSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: product {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchOrderLine(text: $text) {
+    __typename
+    ... on OrderLine {
+      ...OrderLineSummary
+    }
+    ... on OrderLineNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseShipment($filter: ShipmentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: shipmentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ShipmentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: order {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchShipment(text: $text) {
+    __typename
+    ... on Shipment {
+      ...ShipmentSummary
+    }
+    ... on ShipmentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetShipmentState($id: ID!, $state: ShipmentState!) {
+  change: setShipmentState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...ShipmentSummary
+    }
+  }
+}
+
+subscription WatchShipment($ids: [ID!]!) {
+  watchShipment(ids: $ids) {
+    occurredAt
+    record {
+      ...ShipmentSummary
+    }
+  }
+}
+
+query BrowseDelivery($filter: DeliveryFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: deliveryPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...DeliverySummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: shipment {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchDelivery(text: $text) {
+    __typename
+    ... on Delivery {
+      ...DeliverySummary
+    }
+    ... on DeliveryNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseInvoice($filter: InvoiceFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: invoicePage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...InvoiceSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: order {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchInvoice(text: $text) {
+    __typename
+    ... on Invoice {
+      ...InvoiceSummary
+    }
+    ... on InvoiceNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowsePayment($filter: PaymentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: paymentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PaymentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: invoice {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchPayment(text: $text) {
+    __typename
+    ... on Payment {
+      ...PaymentSummary
+    }
+    ... on PaymentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetPaymentState($id: ID!, $state: PaymentState!) {
+  change: setPaymentState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...PaymentSummary
+    }
+  }
+}
+
+subscription WatchPayment($ids: [ID!]!) {
+  watchPayment(ids: $ids) {
+    occurredAt
+    record {
+      ...PaymentSummary
+    }
+  }
+}
+
+query BrowseRefund($filter: RefundFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: refundPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...RefundSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: payment {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchRefund(text: $text) {
+    __typename
+    ... on Refund {
+      ...RefundSummary
+    }
+    ... on RefundNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseReturn($filter: ReturnFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: returnPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReturnSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: orderLine {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchReturn(text: $text) {
+    __typename
+    ... on Return {
+      ...ReturnSummary
+    }
+    ... on ReturnNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetReturnState($id: ID!, $state: ReturnState!) {
+  change: setReturnState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...ReturnSummary
+    }
+  }
+}
+
+subscription WatchReturn($ids: [ID!]!) {
+  watchReturn(ids: $ids) {
+    occurredAt
+    record {
+      ...ReturnSummary
+    }
+  }
+}
+
+query BrowsePromotion($filter: PromotionFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: promotionPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...PromotionSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: category {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchPromotion(text: $text) {
+    __typename
+    ... on Promotion {
+      ...PromotionSummary
+    }
+    ... on PromotionNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseCoupon($filter: CouponFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: couponPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...CouponSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: promotion {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchCoupon(text: $text) {
+    __typename
+    ... on Coupon {
+      ...CouponSummary
+    }
+    ... on CouponNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseSupportTicket($filter: SupportTicketFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: supportTicketPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SupportTicketSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: order {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchSupportTicket(text: $text) {
+    __typename
+    ... on SupportTicket {
+      ...SupportTicketSummary
+    }
+    ... on SupportTicketNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+mutation SetSupportTicketState($id: ID!, $state: SupportTicketState!) {
+  change: setSupportTicketState(id: $id, state: $state) {
+    occurredAt
+    previousState
+    record {
+      ...SupportTicketSummary
+    }
+  }
+}
+
+subscription WatchSupportTicket($ids: [ID!]!) {
+  watchSupportTicket(ids: $ids) {
+    occurredAt
+    record {
+      ...SupportTicketSummary
+    }
+  }
+}
+
+query BrowseSupportAgent($filter: SupportAgentFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: supportAgentPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...SupportAgentSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: supportTicket {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchSupportAgent(text: $text) {
+    __typename
+    ... on SupportAgent {
+      ...SupportAgentSummary
+    }
+    ... on SupportAgentNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseReview($filter: ReviewFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: reviewPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...ReviewSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: product {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchReview(text: $text) {
+    __typename
+    ... on Review {
+      ...ReviewSummary
+    }
+    ... on ReviewNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}
+
+query BrowseNotification($filter: NotificationFilter, $first: Int = 10, $after: String, $text: String!) {
+  page: notificationPage(filter: $filter, first: $first, after: $after) {
+    nextCursor
+    edges {
+      cursor
+      node {
+        ...NotificationSummary
+        recentNotes: notes(first: 2) {
+          body
+          createdAt
+        }
+        related: customer {
+          id
+          label
+        }
+      }
+    }
+  }
+  hits: searchNotification(text: $text) {
+    __typename
+    ... on Notification {
+      ...NotificationSummary
+    }
+    ... on NotificationNote {
+      body
+      subject {
+        id
+      }
+    }
+  }
+}

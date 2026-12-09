@@ -1,0 +1,1 @@
+Fulfillment statuses use default TypeScript enums with described and deprecated values.

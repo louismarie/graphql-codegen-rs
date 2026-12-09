@@ -1,0 +1,13 @@
+query ProductDetail($id: ID!) {
+  product(id: $id) {
+    id
+    publicId
+    title
+    stock
+    weightKg
+    available
+    updatedAt
+    attributes
+    lifetimeUnitsSold
+  }
+}

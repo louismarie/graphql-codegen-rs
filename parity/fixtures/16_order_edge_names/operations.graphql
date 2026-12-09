@@ -1,0 +1,12 @@
+query OrderLineDetail($id: ID!) {
+  line(id: $id) {
+    id
+    default
+    type
+    item {
+      sku
+      class
+      delete
+    }
+  }
+}

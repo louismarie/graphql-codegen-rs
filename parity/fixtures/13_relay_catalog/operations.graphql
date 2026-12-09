@@ -1,0 +1,27 @@
+fragment ProductCard on CatalogProduct {
+  id
+  name
+  priceCents
+}
+
+query BrowseCatalog($first: Int = 10, $cursor: String, $selected: ID!) {
+  products(first: $first, after: $cursor) {
+    edges {
+      cursor
+      node {
+        ...ProductCard
+      }
+    }
+    pageInfo {
+      endCursor
+      hasNextPage
+    }
+  }
+  node(id: $selected) {
+    __typename
+    id
+    ... on CatalogProduct {
+      ...ProductCard
+    }
+  }
+}

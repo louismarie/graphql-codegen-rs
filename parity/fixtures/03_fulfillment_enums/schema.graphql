@@ -1,0 +1,19 @@
+"Lifecycle of a fulfillment request."
+enum Status {
+  "Ready to be picked."
+  ACTIVE
+  "Items are being picked."
+  IN_PROGRESS
+  SHIPPED
+  "Retained for older shipment records."
+  SENT @deprecated(reason: "Use SHIPPED.")
+}
+
+type Fulfillment {
+  reference: ID!
+  status: Status!
+}
+
+type Query {
+  fulfillments(status: Status, first: Int = 20): [Fulfillment!]!
+}

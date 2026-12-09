@@ -1,0 +1,17 @@
+type Menu {
+  title: String!
+  links: [MenuLink!]!
+}
+
+type MenuLink {
+  label: String!
+  href: String!
+}
+
+type Query {
+  storefrontName: String!
+}
+
+extend type Query {
+  menu(locale: String = "en"): Menu!
+}

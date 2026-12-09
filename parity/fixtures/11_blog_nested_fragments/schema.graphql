@@ -1,0 +1,21 @@
+type Avatar {
+  url: String!
+  alt: String
+}
+
+type Author {
+  id: ID!
+  name: String!
+  avatar: Avatar
+}
+
+type Article {
+  id: ID!
+  headline: String!
+  summary: String
+  author: Author!
+}
+
+type Query {
+  article(slug: String!): Article
+}
