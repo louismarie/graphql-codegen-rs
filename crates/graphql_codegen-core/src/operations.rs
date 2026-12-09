@@ -12,7 +12,7 @@ use crate::ast::{
 };
 use crate::config::{scalar_table, CodegenConfig, InlineFragmentTypes};
 use crate::emit::{indent, node_comment, Decl};
-use crate::naming::convert_name;
+use crate::naming::{convert_enum_type_name, convert_type_name};
 use crate::schema::{InputValue, NamedType, Schema, TypeDef, BUILT_IN_SCALARS};
 use crate::typescript::string_literal_enum;
 use crate::{CodegenError, PluginOutput};
@@ -354,7 +354,7 @@ pub fn operations_plugin_with_external_fragments<'a>(
     for t in schema.user_types() {
         match (&t.def, used.get(t.name.as_str())) {
             (TypeDef::Enum(values), Some(UsedKind::Enum)) => {
-                schema_types.push(string_literal_enum(t, values));
+                schema_types.push(string_literal_enum(t, values, cfg));
             }
             (TypeDef::InputObject(_), Some(UsedKind::Input)) => {
                 schema_types.push(ctx.input_object(t, &used));
@@ -398,6 +398,7 @@ pub fn operations_plugin_with_external_fragments<'a>(
     Ok(PluginOutput {
         prepend: Vec::new(),
         content: parts.join("\n"),
+        append: Vec::new(),
     })
 }
 
@@ -564,7 +565,7 @@ impl<'a> Ctx<'a> {
         };
         let decl = Decl::new()
             .export(true)
-            .name(convert_name(&t.name))
+            .name(convert_type_name(self.cfg, &t.name))
             .comment(t.description.as_deref());
         let ro = if self.cfg.immutable_types {
             "readonly "
@@ -607,7 +608,8 @@ impl<'a> Ctx<'a> {
 
     fn used_ts_type(&self, name: &str, used: &HashMap<&'a str, UsedKind>) -> Option<String> {
         match used.get(name)? {
-            UsedKind::Enum | UsedKind::Input => Some(convert_name(name)),
+            UsedKind::Enum => Some(convert_enum_type_name(self.cfg, name)),
+            UsedKind::Input => Some(convert_type_name(self.cfg, name)),
             UsedKind::Scalar => Some(
                 self.scalars
                     .get(name)
@@ -698,10 +700,10 @@ impl<'a> Ctx<'a> {
         op: &'a OperationDefinition,
         unnamed_counter: &mut usize,
     ) -> Result<String, CodegenError> {
-        let name = match &op.name {
-            Some(n) => convert_name(n),
+        let raw_name = match &op.name {
+            Some(n) => n.clone(),
             None => {
-                let n = convert_name(&format!("Unnamed_{unnamed_counter}_"));
+                let n = format!("Unnamed_{unnamed_counter}_");
                 *unnamed_counter += 1;
                 n
             }
@@ -717,13 +719,16 @@ impl<'a> Ctx<'a> {
         let result = Decl::new()
             .export(true)
             .kind("type")
-            .name(convert_name(&format!("{name}{suffix}")))
+            .name(convert_type_name(self.cfg, &format!("{raw_name}{suffix}")))
             .content(merged)
             .string();
         let mut vars = Decl::new()
             .export(true)
             .kind("type")
-            .name(convert_name(&format!("{name}{suffix}Variables")))
+            .name(convert_type_name(
+                self.cfg,
+                &format!("{raw_name}{suffix}Variables"),
+            ))
             .block_transformer(exact_transformer);
         if let Some(block) = self.variables_block(&op.variable_definitions) {
             vars = vars.block(block);
@@ -744,7 +749,11 @@ impl<'a> Ctx<'a> {
         let base = match self.scalars.get(base_name) {
             Some((input, _)) if self.schema.is_scalar(base_name) => input.clone(),
             _ => {
-                let converted = convert_name(base_name);
+                let converted = if self.schema.is_enum(base_name) {
+                    convert_enum_type_name(self.cfg, base_name)
+                } else {
+                    convert_type_name(self.cfg, base_name)
+                };
                 match &self.cfg.namespaced_import_name {
                     Some(ns) if !ns.is_empty() => format!("{ns}.{converted}"),
                     _ => converted,
@@ -779,7 +788,7 @@ impl<'a> Ctx<'a> {
     }
 
     fn fragment(&self, f: &'a FragmentDefinition) -> Result<String, CodegenError> {
-        let merged_name = convert_name(&format!("{}Fragment", f.name));
+        let merged_name = convert_type_name(self.cfg, &format!("{}Fragment", f.name));
         let (grouped, _) = self.build_grouped(&f.type_condition, &SelSet::Ast(&f.selection_set))?;
         let mut sub_types: Vec<(String, String)> = Vec::new();
         for (type_name, entries) in grouped.iter() {
@@ -787,7 +796,8 @@ impl<'a> Ctx<'a> {
             if possible.is_empty() {
                 continue;
             }
-            let decl_name = convert_name(&format!("{}_{}_Fragment", f.name, type_name));
+            let decl_name =
+                convert_type_name(self.cfg, &format!("{}_{}_Fragment", f.name, type_name));
             let content = if possible.len() > 1 {
                 possible
                     .iter()
@@ -993,9 +1003,9 @@ impl<'a> Ctx<'a> {
             let single_possible = possible_types.len() == 1;
             for possible in possible_types {
                 let type_name = if single_possible {
-                    convert_name(&format!("{}Fragment", spread.name))
+                    convert_type_name(self.cfg, &format!("{}Fragment", spread.name))
                 } else {
-                    convert_name(&format!("{}_{}_Fragment", spread.name, possible))
+                    convert_type_name(self.cfg, &format!("{}_{}_Fragment", spread.name, possible))
                 };
                 let usage = Rc::new(Usage {
                     type_name,
@@ -1377,7 +1387,7 @@ impl<'a> Ctx<'a> {
 
     fn leaf_type(&self, named: &str) -> String {
         if self.schema.is_enum(named) {
-            let converted = convert_name(named);
+            let converted = convert_enum_type_name(self.cfg, named);
             match &self.cfg.namespaced_import_name {
                 Some(ns) if !ns.is_empty() => format!("{ns}.{converted}"),
                 _ => converted,

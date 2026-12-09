@@ -1,0 +1,37 @@
+scalar DateTime
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+interface Node {
+  id: ID!
+}
+
+type Customer implements Node {
+  id: ID!
+  fullName: String!
+  status: AccountStatus!
+  orders(limit: Int = 10): [Order!]!
+}
+
+type Order implements Node {
+  id: ID!
+  totalCents: Int!
+  placedAt: DateTime!
+}
+
+union LookupHit = Customer | Order
+
+input CustomerFilter {
+  status: AccountStatus
+  search: String
+}
+
+type Query {
+  customer(id: ID!): Customer
+  customers(filter: CustomerFilter): [Customer!]!
+  lookup(q: String!): [LookupHit!]!
+}

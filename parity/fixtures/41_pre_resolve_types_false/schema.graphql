@@ -1,0 +1,37 @@
+scalar DateTime
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+interface Trackable {
+  id: ID!
+}
+
+type Task implements Trackable {
+  id: ID!
+  title: String!
+  priority: Priority!
+  dueAt: DateTime
+  assignee: Member
+}
+
+type Member implements Trackable {
+  id: ID!
+  name: String!
+  email: String
+}
+
+union Activity = Task | Member
+
+input TaskFilter {
+  priority: Priority
+  query: String
+}
+
+type Query {
+  tasks(filter: TaskFilter): [Task!]!
+  activity: [Activity!]!
+}

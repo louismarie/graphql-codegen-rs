@@ -1,0 +1,6 @@
+{
+  "onlyOperationTypes": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

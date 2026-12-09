@@ -5,22 +5,33 @@
       "types_bytes": 52973,
       "operations_bytes": 36122,
       "rust_iters": 15,
-      "rust_median_ms": 7.434719,
-      "rust_min_ms": 6.086913999999999,
+      "rust_median_ms": 7.244391,
+      "rust_min_ms": 6.527944,
       "oracle_iters": 3,
-      "upstream_median_ms": 128.898551,
-      "speedup": 17.33738033676861
+      "upstream_median_ms": 185.88357499999984,
+      "speedup": 25.658964984082143
     },
     {
       "fixture": "91_stress_1000_types",
       "types_bytes": 290931,
       "operations_bytes": 156097,
       "rust_iters": 15,
-      "rust_median_ms": 46.490184,
-      "rust_min_ms": 40.590644000000005,
+      "rust_median_ms": 53.050608,
+      "rust_min_ms": 28.344943,
       "oracle_iters": 3,
-      "upstream_median_ms": 680.9793019999997,
-      "speedup": 14.64780827711931
+      "upstream_median_ms": 329.31679800000006,
+      "speedup": 6.207597055249585
+    },
+    {
+      "fixture": "92_stress_500_vue_ts_files",
+      "types_bytes": 2664,
+      "operations_bytes": 152869,
+      "rust_iters": 15,
+      "rust_median_ms": 18.543951,
+      "rust_min_ms": 15.304412,
+      "oracle_iters": 3,
+      "upstream_median_ms": 1076.7790779999996,
+      "speedup": 58.06632459285508
     }
   ]
 }

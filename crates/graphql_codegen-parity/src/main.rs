@@ -2,16 +2,19 @@
 
 use clap::{Parser, Subcommand};
 use graphql_codegen_core::{
-    build_schema, declared_symbols, generate_client_preset, generate_near_operation_files,
-    generate_with, parse_documents, ClientPresetConfig, CodegenConfig, NearOperationFileConfig,
-    Plugin, Source,
+    build_schema, declared_symbols, fetch_introspection_schema, generate_client_preset,
+    generate_near_operation_files, generate_with, parse_documents, AddPluginConfig,
+    ClientPresetConfig, CodegenConfig, NearOperationFileConfig, Plugin, Source,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
-use std::time::Instant;
+use std::thread;
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Parser)]
 #[command(name = "graphql_codegen-parity")]
@@ -66,6 +69,12 @@ struct ManifestCase {
 struct FixtureMeta {
     #[serde(default)]
     mode: String,
+    #[serde(default)]
+    schema_source: String,
+    #[serde(default)]
+    headers: BTreeMap<String, String>,
+    #[serde(default)]
+    add: Vec<serde_json::Value>,
     #[serde(default)]
     preset_config: serde_json::Value,
 }
@@ -156,11 +165,20 @@ impl FixtureMode {
 #[derive(Debug)]
 struct FixtureInputs {
     mode: FixtureMode,
+    http_introspection: bool,
+    headers: Vec<(String, String)>,
+    add_plugins: Vec<Plugin>,
     preset_config: serde_json::Value,
     schema: Vec<Source>,
     documents: Vec<Source>,
     config: CodegenConfig,
     consumer_path: Option<PathBuf>,
+}
+
+fn has_fixture_schema(dir: &Path) -> bool {
+    dir.join("schema.graphql").exists()
+        || dir.join("schema.json").exists()
+        || dir.join("schemas").exists()
 }
 
 fn walk_files_sorted(dir: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
@@ -179,10 +197,32 @@ fn walk_files_sorted(dir: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Err
 }
 
 fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::Error>> {
-    let schema_path = dir.join("schema.graphql");
-    let schema_body = fs::read_to_string(&schema_path)
-        .map_err(|e| format!("failed to read {}: {e}", schema_path.display()))?;
-    let schema = vec![Source::new("schema.graphql", schema_body)];
+    let schemas_dir = dir.join("schemas");
+    let schema_json_path = dir.join("schema.json");
+    let schema_sdl_path = dir.join("schema.graphql");
+
+    let schema = if schemas_dir.exists() {
+        let files = walk_files_sorted(&schemas_dir)?;
+        let mut out = Vec::with_capacity(files.len());
+        for f in files {
+            let rel = f
+                .strip_prefix(&schemas_dir)?
+                .to_string_lossy()
+                .replace('\\', "/");
+            let body = fs::read_to_string(&f)
+                .map_err(|e| format!("failed to read {}: {e}", f.display()))?;
+            out.push(Source::new(rel, body));
+        }
+        out
+    } else if schema_json_path.exists() {
+        let body = fs::read_to_string(&schema_json_path)
+            .map_err(|e| format!("failed to read {}: {e}", schema_json_path.display()))?;
+        vec![Source::new("schema.json", body)]
+    } else {
+        let schema_body = fs::read_to_string(&schema_sdl_path)
+            .map_err(|e| format!("failed to read {}: {e}", schema_sdl_path.display()))?;
+        vec![Source::new("schema.graphql", schema_body)]
+    };
 
     let meta_path = dir.join("fixture.json");
     let meta: FixtureMeta = if meta_path.exists() {
@@ -196,6 +236,12 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "near-operation-file" => FixtureMode::NearOperationFile,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
     };
+    let http_introspection = meta.schema_source == "http-introspection";
+    let headers: Vec<(String, String)> = meta.headers.into_iter().collect();
+    let mut add_plugins = Vec::with_capacity(meta.add.len());
+    for item in &meta.add {
+        add_plugins.push(Plugin::Add(AddPluginConfig::from_value(item)?));
+    }
 
     let docs_dir = dir.join("documents");
     let ops_path = dir.join("operations.graphql");
@@ -241,6 +287,9 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
 
     Ok(FixtureInputs {
         mode,
+        http_introspection,
+        headers,
+        add_plugins,
         preset_config: meta.preset_config,
         schema,
         documents,
@@ -301,23 +350,114 @@ fn parse_near_op_cfg(val: &serde_json::Value) -> NearOperationFileConfig {
     out
 }
 
+fn load_schema_via_mock_http(
+    payload: String,
+    headers: &[(String, String)],
+) -> Result<graphql_codegen_core::Schema, Box<dyn std::error::Error>> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let addr = listener.local_addr()?;
+    let expected_headers = headers.to_vec();
+
+    let handle = thread::spawn(move || -> Result<(), String> {
+        let (mut stream, _) = listener.accept().map_err(|e| e.to_string())?;
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .map_err(|e| e.to_string())?;
+        let mut raw = Vec::new();
+        let mut chunk = [0u8; 4096];
+        let header_end = loop {
+            let n = stream.read(&mut chunk).map_err(|e| e.to_string())?;
+            if n == 0 {
+                return Err("unexpected EOF reading HTTP headers".into());
+            }
+            raw.extend_from_slice(&chunk[..n]);
+            if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                break pos + 4;
+            }
+        };
+        let headers_str = String::from_utf8_lossy(&raw[..header_end]).to_string();
+        let content_length: usize = headers_str
+            .lines()
+            .find_map(|line| {
+                let (k, v) = line.split_once(':')?;
+                if k.trim().eq_ignore_ascii_case("content-length") {
+                    v.trim().parse::<usize>().ok()
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(0);
+        while raw.len() < header_end + content_length {
+            let n = stream.read(&mut chunk).map_err(|e| e.to_string())?;
+            if n == 0 {
+                break;
+            }
+            raw.extend_from_slice(&chunk[..n]);
+        }
+        let req = String::from_utf8_lossy(&raw).to_string();
+        let req_lower = req.to_ascii_lowercase();
+        for (hk, hv) in &expected_headers {
+            let needle = format!("{}: {}", hk.to_ascii_lowercase(), hv.to_ascii_lowercase());
+            if !req_lower.contains(&needle) {
+                let err_body = r#"{"errors":[{"message":"unauthorized"}]}"#;
+                let resp = format!(
+                    "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    err_body.len(),
+                    err_body
+                );
+                let _ = stream.write_all(resp.as_bytes());
+                return Err(format!("mock server missing expected header `{hk}`"));
+            }
+        }
+        if !req.contains("IntrospectionQuery") || !req.contains("__schema") {
+            return Err("mock server did not receive IntrospectionQuery".into());
+        }
+        let resp = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            payload.len(),
+            payload
+        );
+        stream
+            .write_all(resp.as_bytes())
+            .map_err(|e| e.to_string())?;
+        stream.flush().map_err(|e| e.to_string())?;
+        Ok(())
+    });
+
+    let url = format!("http://{addr}/graphql");
+    let schema_res = fetch_introspection_schema(&url, headers);
+    let server_res = handle
+        .join()
+        .map_err(|_| "mock HTTP server thread panicked")?;
+    server_res?;
+    Ok(schema_res?)
+}
+
 /// Runs the Rust codegen engine for a fixture and returns a deterministic map of
 /// `relative_output_path -> generated_ts`.
 fn generate_fixture(
     inputs: &FixtureInputs,
 ) -> Result<BTreeMap<String, String>, Box<dyn std::error::Error>> {
-    let schema = build_schema(&inputs.schema)?;
+    let schema = if inputs.http_introspection {
+        let payload = inputs
+            .schema
+            .first()
+            .map(|s| s.body.clone())
+            .ok_or("http-introspection fixture missing schema.json payload")?;
+        load_schema_via_mock_http(payload, &inputs.headers)?
+    } else {
+        build_schema(&inputs.schema)?
+    };
     match inputs.mode {
         FixtureMode::Standard => {
             let documents = parse_documents(&inputs.documents)?;
-            let types_ts =
-                generate_with(&schema, &documents, &[Plugin::Typescript], &inputs.config)?;
-            let ops_ts = generate_with(
-                &schema,
-                &documents,
-                &[Plugin::TypescriptOperations],
-                &inputs.config,
-            )?;
+            let mut ts_plugins = inputs.add_plugins.clone();
+            ts_plugins.push(Plugin::Typescript);
+            let mut ops_plugins = inputs.add_plugins.clone();
+            ops_plugins.push(Plugin::TypescriptOperations);
+
+            let types_ts = generate_with(&schema, &documents, &ts_plugins, &inputs.config)?;
+            let ops_ts = generate_with(&schema, &documents, &ops_plugins, &inputs.config)?;
             let mut out = BTreeMap::new();
             out.insert("types.ts".to_string(), types_ts);
             out.insert("operations.ts".to_string(), ops_ts);
@@ -424,7 +564,7 @@ fn verify_manifest_completeness(manifest: &Manifest) -> Result<(), Box<dyn std::
     let mut on_disk = BTreeSet::new();
     for entry in fs::read_dir(fixtures_root)? {
         let entry = entry?;
-        if entry.file_type()?.is_dir() && entry.path().join("schema.graphql").exists() {
+        if entry.file_type()?.is_dir() && has_fixture_schema(&entry.path()) {
             if let Some(name) = entry.file_name().to_str() {
                 on_disk.insert(name.to_string());
             }
@@ -1038,6 +1178,9 @@ fn run_bench(
         let mut defaults = vec!["90_stress_200_types".to_string()];
         if Path::new("parity/fixtures/91_stress_1000_types/schema.graphql").exists() {
             defaults.push("91_stress_1000_types".to_string());
+        }
+        if Path::new("parity/fixtures/92_stress_500_vue_ts_files/schema.graphql").exists() {
+            defaults.push("92_stress_500_vue_ts_files".to_string());
         }
         defaults
     } else {

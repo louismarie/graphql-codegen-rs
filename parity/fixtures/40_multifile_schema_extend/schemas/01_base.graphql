@@ -1,0 +1,29 @@
+schema {
+  query: RootQuery
+}
+
+scalar DateTime
+
+interface Entity {
+  id: ID!
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+}
+
+input SearchFilter {
+  query: String
+}
+
+type User implements Entity {
+  id: ID!
+  name: String!
+}
+
+union SearchResult = User
+
+type RootQuery {
+  user(id: ID!): User
+}

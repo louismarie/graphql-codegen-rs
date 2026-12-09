@@ -1,0 +1,40 @@
+scalar DateTime
+
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+interface Billable {
+  id: ID!
+}
+
+type Workspace implements Billable {
+  id: ID!
+  name: String!
+  tier: PlanTier!
+  createdAt: DateTime!
+}
+
+type Seat implements Billable {
+  id: ID!
+  email: String!
+}
+
+union BillingTarget = Workspace | Seat
+
+input UpgradePlanInput {
+  workspaceId: ID!
+  tier: PlanTier!
+  effectiveAt: DateTime
+}
+
+type Query {
+  workspace(id: ID!): Workspace
+  targets: [BillingTarget!]!
+}
+
+type Mutation {
+  upgradePlan(input: UpgradePlanInput!): Workspace!
+}

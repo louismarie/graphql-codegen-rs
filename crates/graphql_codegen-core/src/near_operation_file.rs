@@ -6,9 +6,8 @@
 
 use crate::ast::{Definition, Document, FragmentDefinition};
 use crate::config::CodegenConfig;
-use crate::extract::{extract_documents, is_extractable_code_file, ExtractionWarning};
+use crate::extract::ExtractionWarning;
 use crate::operations::operations_plugin_with_external_fragments;
-use crate::parser::parse_document;
 use crate::schema::Schema;
 use crate::validate::validate_documents;
 use crate::{assemble, CodegenError, PluginOutput, Source};
@@ -67,32 +66,12 @@ pub fn generate_near_operation_files(
     let mut per_file_docs: Vec<(String, Vec<Document>)> = Vec::new();
     let mut all_docs: Vec<Document> = Vec::new();
 
-    for src in sorted {
-        let mut docs_for_file = Vec::new();
-        if is_extractable_code_file(&src.name) {
-            let mut extracted = extract_documents(&src.name, &src.body);
-            warnings.append(&mut extracted.warnings);
-            for item in extracted.documents {
-                if item.body.trim().is_empty() {
-                    continue;
-                }
-                let parsed = parse_document(&item.body).map_err(|e| CodegenError::InSource {
-                    source_name: format!("{}:{}", item.source_name, item.line),
-                    error: Box::new(e),
-                })?;
-                docs_for_file.push(parsed);
-            }
-        } else if !src.body.trim().is_empty() {
-            let parsed = parse_document(&src.body).map_err(|e| CodegenError::InSource {
-                source_name: src.name.clone(),
-                error: Box::new(e),
-            })?;
-            docs_for_file.push(parsed);
-        }
-
+    for item in crate::extract_and_parse_sources_parallel(&sorted)? {
+        warnings.extend(item.warnings);
+        let docs_for_file: Vec<Document> = item.docs.into_iter().map(|(_, d)| d).collect();
         if !docs_for_file.is_empty() {
             all_docs.extend(docs_for_file.iter().cloned());
-            per_file_docs.push((src.name.clone(), docs_for_file));
+            per_file_docs.push((item.source_name, docs_for_file));
         }
     }
 
@@ -144,6 +123,7 @@ pub fn generate_near_operation_files(
                 outputs.push(PluginOutput {
                     prepend: Vec::new(),
                     content: format!("{import_kw} * as {ns} from '{import_spec}';\n"),
+                    append: Vec::new(),
                 });
             }
         }

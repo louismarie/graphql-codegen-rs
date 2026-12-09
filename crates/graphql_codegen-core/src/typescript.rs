@@ -3,7 +3,9 @@
 use crate::ast::Type;
 use crate::config::{scalar_table, CodegenConfig};
 use crate::emit::{indent, node_comment, transform_comment, Decl};
-use crate::naming::{convert_name, convert_name_with, enum_member_name};
+use crate::naming::{
+    convert_enum_member_name, convert_enum_type_name, convert_type_name, convert_type_name_bare,
+};
 use crate::schema::{FieldDef, InputValue, NamedType, ObjectDef, Schema, TypeDef};
 use crate::{CodegenError, PluginOutput};
 
@@ -31,6 +33,7 @@ pub fn typescript_plugin(
             "export type InputMaybe<T> = Maybe<T>;".to_string(),
         ],
         content: content.join("\n"),
+        append: Vec::new(),
     })
 }
 
@@ -112,7 +115,10 @@ impl TsCtx<'_> {
                 if input { "input" } else { "output" }
             );
         }
-        convert_name(name)
+        if self.schema.is_enum(name) {
+            return convert_enum_type_name(self.cfg, name);
+        }
+        convert_type_name(self.cfg, name)
     }
 
     /// Visitor `NamedType` / `ListType` / `NonNullType` composition.
@@ -131,16 +137,31 @@ impl TsCtx<'_> {
     fn type_definition(&self, t: &NamedType) -> String {
         match &t.def {
             TypeDef::Scalar => String::new(),
-            TypeDef::Object(o) => self.object(t, o, false),
-            TypeDef::Interface(o) => self.object(t, o, true),
+            TypeDef::Object(o) => {
+                if self.cfg.only_operation_types {
+                    String::new()
+                } else {
+                    self.object(t, o, false)
+                }
+            }
+            TypeDef::Interface(o) => {
+                if self.cfg.only_operation_types {
+                    String::new()
+                } else {
+                    self.object(t, o, true)
+                }
+            }
             TypeDef::Union(members) => {
+                if self.cfg.only_operation_types {
+                    return String::new();
+                }
                 let possible = members
                     .iter()
                     .map(|m| {
                         if self.schema.is_scalar(m) {
                             format!("Scalars['{m}']['output']")
                         } else {
-                            convert_name(m)
+                            convert_type_name(self.cfg, m)
                         }
                     })
                     .collect::<Vec<_>>()
@@ -148,24 +169,28 @@ impl TsCtx<'_> {
                 Decl::new()
                     .export(true)
                     .kind("type")
-                    .name(convert_name(&t.name))
+                    .name(convert_type_name(self.cfg, &t.name))
                     .comment(t.description.as_deref())
                     .content(possible)
                     .string()
             }
             TypeDef::Enum(values) => {
                 if self.cfg.enums_as_types {
-                    string_literal_enum(t, values)
+                    string_literal_enum(t, values, self.cfg)
                 } else if self.cfg.enums_as_const {
-                    const_object_enum(t, values)
+                    const_object_enum(t, values, self.cfg)
                 } else {
                     let block = values
                         .iter()
                         .map(|v| {
+                            let only_underscores =
+                                !v.name.is_empty() && v.name.bytes().all(|b| b == b'_');
+                            let member =
+                                convert_enum_member_name(self.cfg, &v.name, !only_underscores);
                             format!(
                                 "{}{}",
                                 node_comment(v.description.as_deref(), v.deprecation.as_deref()),
-                                indent(&format!("{} = '{}'", enum_member_name(&v.name), v.name), 1)
+                                indent(&format!("{member} = '{}'", v.name), 1)
                             )
                         })
                         .collect::<Vec<_>>()
@@ -178,7 +203,7 @@ impl TsCtx<'_> {
                     Decl::new()
                         .export(true)
                         .kind(kind)
-                        .name(convert_name(&t.name))
+                        .name(convert_enum_type_name(self.cfg, &t.name))
                         .comment(t.description.as_deref())
                         .block(block)
                         .string()
@@ -187,7 +212,7 @@ impl TsCtx<'_> {
             TypeDef::InputObject(input) => {
                 let decl = Decl::new()
                     .export(true)
-                    .name(convert_name(&t.name))
+                    .name(convert_type_name(self.cfg, &t.name))
                     .comment(t.description.as_deref());
                 let ro = self.readonly_prefix();
                 if input.one_of {
@@ -287,10 +312,14 @@ impl TsCtx<'_> {
         let mut decl = Decl::new()
             .export(true)
             .kind("type")
-            .name(convert_name(&t.name))
+            .name(convert_type_name(self.cfg, &t.name))
             .comment(t.description.as_deref());
         if !is_interface {
-            let interfaces: Vec<String> = o.interfaces.iter().map(|i| convert_name(i)).collect();
+            let interfaces: Vec<String> = o
+                .interfaces
+                .iter()
+                .map(|i| convert_type_name(self.cfg, i))
+                .collect();
             let mut merged = interfaces.join(" & ");
             if !interfaces.is_empty() && !fields.is_empty() {
                 merged.push_str(" & ");
@@ -312,7 +341,11 @@ impl TsCtx<'_> {
             .iter()
             .filter(|f| !f.args.is_empty())
             .map(|f| {
-                let raw = format!("{}{}Args", t.name, convert_name(&f.name));
+                let raw = format!(
+                    "{}{}Args",
+                    t.name,
+                    convert_type_name_bare(self.cfg, &f.name)
+                );
                 let block = f
                     .args
                     .iter()
@@ -324,7 +357,7 @@ impl TsCtx<'_> {
                 Decl::new()
                     .export(true)
                     .kind("type")
-                    .name(convert_name(&raw))
+                    .name(convert_type_name(self.cfg, &raw))
                     .comment(t.description.as_deref())
                     .block(block)
                     .string()
@@ -338,8 +371,10 @@ impl TsCtx<'_> {
         let base_name = a.ty.named();
         let base = if self.schema.is_scalar(base_name) {
             format!("Scalars['{base_name}']['input']")
+        } else if self.schema.is_enum(base_name) {
+            convert_enum_type_name(self.cfg, base_name)
         } else {
-            convert_name(base_name)
+            convert_type_name(self.cfg, base_name)
         };
         let ty = wrap_input_maybe(&base, &a.ty, self.cfg.immutable_types);
         let ao = self.cfg.avoid_optionals.for_typescript();
@@ -376,7 +411,11 @@ fn wrap_input_maybe(base: &str, ty: &Type, immutable: bool) -> String {
 }
 
 /// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'string-literal'`.
-pub fn string_literal_enum(t: &NamedType, values: &[crate::schema::EnumValue]) -> String {
+pub fn string_literal_enum(
+    t: &NamedType,
+    values: &[crate::schema::EnumValue],
+    cfg: &CodegenConfig,
+) -> String {
     let body = values
         .iter()
         .map(|v| {
@@ -392,27 +431,22 @@ pub fn string_literal_enum(t: &NamedType, values: &[crate::schema::EnumValue]) -
         .export(true)
         .kind("type")
         .comment(t.description.as_deref())
-        .name(convert_name(&t.name))
+        .name(convert_enum_type_name(cfg, &t.name))
         .content(format!("\n{body}"))
         .string()
 }
 
 /// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'const'`.
-fn const_object_enum(t: &NamedType, values: &[crate::schema::EnumValue]) -> String {
-    let enum_type_name = convert_name(&t.name);
+fn const_object_enum(
+    t: &NamedType,
+    values: &[crate::schema::EnumValue],
+    cfg: &CodegenConfig,
+) -> String {
+    let enum_type_name = convert_enum_type_name(cfg, &t.name);
     let block = values
         .iter()
         .map(|v| {
-            let converted = convert_name_with(&v.name, true);
-            let option_name = if converted
-                .as_bytes()
-                .first()
-                .is_some_and(|b| b.is_ascii_digit())
-            {
-                format!("'{converted}'")
-            } else {
-                converted
-            };
+            let option_name = convert_enum_member_name(cfg, &v.name, true);
             format!(
                 "{}{}",
                 transform_comment(v.description.as_deref(), 1),

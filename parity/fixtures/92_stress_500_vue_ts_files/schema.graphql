@@ -1,0 +1,66 @@
+scalar DateTime
+scalar JSON
+
+enum RecordStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+interface Node {
+  id: ID!
+  updatedAt: DateTime!
+}
+
+type Account implements Node {
+  id: ID!
+  updatedAt: DateTime!
+  name: String!
+  email: String!
+  status: RecordStatus!
+}
+
+type Product implements Node {
+  id: ID!
+  updatedAt: DateTime!
+  sku: String!
+  title: String!
+  priceCents: Int!
+  tags: [String!]!
+  metadata: JSON
+}
+
+type OrderLine {
+  id: ID!
+  quantity: Int!
+  product: Product!
+}
+
+type Order implements Node {
+  id: ID!
+  updatedAt: DateTime!
+  code: String!
+  status: RecordStatus!
+  customer: Account!
+  lines: [OrderLine!]!
+}
+
+union SearchHit = Account | Product | Order
+
+input SearchFilter {
+  query: String
+  status: RecordStatus = ACTIVE
+  limit: Int = 25
+}
+
+type Query {
+  account(id: ID!): Account
+  product(sku: String!): Product
+  orders(filter: SearchFilter): [Order!]!
+  search(query: String!): [SearchHit!]!
+}
+
+type Mutation {
+  archiveOrder(id: ID!): Order
+  updateProductPrice(sku: String!, priceCents: Int!): Product
+}

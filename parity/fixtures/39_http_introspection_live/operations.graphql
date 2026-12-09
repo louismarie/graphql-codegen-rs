@@ -1,0 +1,19 @@
+query ActiveDeployments($status: DeploymentStatus) {
+  deployments(status: $status) {
+    id
+    status
+    service {
+      id
+      name
+      region
+      lastDeployedAt
+    }
+  }
+}
+
+mutation TriggerDeploy($input: TriggerDeploymentInput!) {
+  triggerDeployment(input: $input) {
+    id
+    status
+  }
+}

@@ -226,6 +226,54 @@
       "fixture": "fixtures/37_near_operation_file"
     },
     {
+      "id": "38_introspection_json",
+      "category": "introspection",
+      "description": "Loads schema directly from GraphQL Introspection JSON ({\"data\":{\"__schema\":...}}) including descriptions, deprecations, default values, @oneOf, and custom roots.",
+      "fixture": "fixtures/38_introspection_json"
+    },
+    {
+      "id": "39_http_introspection_live",
+      "category": "introspection",
+      "description": "Fetches schema over live HTTP POST introspection against a local in-process mock GraphQL server with Authorization Bearer header verification.",
+      "fixture": "fixtures/39_http_introspection_live"
+    },
+    {
+      "id": "40_multifile_schema_extend",
+      "category": "schema",
+      "description": "Merges four modular SDL files with extend type, extend input, extend interface, extend enum, extend union, and extend schema definitions.",
+      "fixture": "fixtures/40_multifile_schema_extend"
+    },
+    {
+      "id": "41_pre_resolve_types_false",
+      "category": "config",
+      "description": "Config compatibility for preResolveTypes: false matching @graphql-codegen/typescript-operations@7 output.",
+      "fixture": "fixtures/41_pre_resolve_types_false"
+    },
+    {
+      "id": "42_only_operation_types",
+      "category": "config",
+      "description": "onlyOperationTypes: true emits Scalars, Enums, and InputObjects while omitting Object, Interface, and Union base definitions.",
+      "fixture": "fixtures/42_only_operation_types"
+    },
+    {
+      "id": "43_types_prefix_suffix",
+      "category": "naming",
+      "description": "typesPrefix and typesSuffix applied across schema types, Args, enum values, fragments, operation results, and variables.",
+      "fixture": "fixtures/43_types_prefix_suffix"
+    },
+    {
+      "id": "44_naming_convention",
+      "category": "naming",
+      "description": "namingConvention object ({ typeNames: change-case-all#pascalCase, enumValues: keep }) transforms snake_case types while preserving enum keys.",
+      "fixture": "fixtures/44_naming_convention"
+    },
+    {
+      "id": "45_add_banner_and_codegen_ts",
+      "category": "config",
+      "description": "@graphql-codegen/add plugin prepends /* eslint-disable */ header banner paired with a typed codegen.ts configuration file.",
+      "fixture": "fixtures/45_add_banner_and_codegen_ts"
+    },
+    {
       "id": "90_stress_200_types",
       "category": "stress",
       "description": "Commerce operations schema with 200 explicitly defined types (123 objects, 1 interface, 24 unions, 24 enums, 24 inputs, 4 custom scalars) and 40 operations (24 queries, 8 mutations, 8 subscriptions).",
@@ -236,6 +284,12 @@
       "category": "stress",
       "description": "Enterprise SaaS ERP schema with 1,000 explicitly defined types (623 objects, 1 interface, 124 unions, 124 enums, 124 inputs, 4 custom scalars) and 150 complex operations (100 queries, 25 mutations, 25 subscriptions) plus 124 fragments.",
       "fixture": "fixtures/91_stress_1000_types"
+    },
+    {
+      "id": "92_stress_500_vue_ts_files",
+      "category": "stress",
+      "description": "500-file TypeScript/TSX/Vue SFC monorepo stress fixture (250 .vue + 250 .ts/.tsx) exercising parallel GraphQL document extraction.",
+      "fixture": "fixtures/92_stress_500_vue_ts_files"
     }
   ]
 }

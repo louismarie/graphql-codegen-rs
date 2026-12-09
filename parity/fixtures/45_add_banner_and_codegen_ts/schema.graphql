@@ -1,0 +1,19 @@
+scalar DateTime
+
+enum ReleaseChannel {
+  STABLE
+  BETA
+  CANARY
+}
+
+type Release {
+  id: ID!
+  version: String!
+  channel: ReleaseChannel!
+  publishedAt: DateTime!
+}
+
+type Query {
+  latestRelease(channel: ReleaseChannel = STABLE): Release
+  releases: [Release!]!
+}

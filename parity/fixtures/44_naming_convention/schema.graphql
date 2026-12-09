@@ -1,0 +1,29 @@
+scalar DateTime
+
+enum ticket_status {
+  OPEN_NOW
+  in_progress
+  RESOLVED_V2
+}
+
+type support_agent {
+  id: ID!
+  display_name: String!
+}
+
+type support_ticket {
+  id: ID!
+  subject: String!
+  status: ticket_status!
+  created_at: DateTime!
+  assigned_agent(include_offline: Boolean = false): support_agent
+}
+
+input ticket_filter {
+  status: ticket_status
+  min_priority: Int = 1
+}
+
+type Query {
+  list_tickets(filter: ticket_filter): [support_ticket!]!
+}

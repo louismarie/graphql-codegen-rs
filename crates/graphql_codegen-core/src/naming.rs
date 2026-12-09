@@ -3,6 +3,8 @@
 //! - visitor-plugin-common `convertName` (pascal-case each `_`-separated part),
 //! - graphql-js `naturalCompare` (used by `lexicographicSortSchema`).
 
+use crate::config::{CodegenConfig, NamingConvention};
+use crate::CodegenError;
 use std::cmp::Ordering;
 
 /// Splits a string into words like `change-case` v5 `split()` for ASCII input.
@@ -79,6 +81,289 @@ pub fn pascal_case(input: &str) -> String {
         }
     }
     out
+}
+
+/// `change-case` v5 `camelCase`.
+pub fn camel_case(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for (index, word) in split_words(input).iter().enumerate() {
+        if index == 0 {
+            for c in word.chars() {
+                out.extend(c.to_lowercase());
+            }
+        } else {
+            let mut chars = word.chars();
+            let Some(first) = chars.next() else {
+                continue;
+            };
+            if first.is_ascii_digit() {
+                out.push('_');
+                out.push(first);
+            } else {
+                out.extend(first.to_uppercase());
+            }
+            for c in chars {
+                out.extend(c.to_lowercase());
+            }
+        }
+    }
+    out
+}
+
+/// `change-case` v5 `constantCase` (`UPPER_SNAKE_CASE`).
+pub fn constant_case(input: &str) -> String {
+    split_words(input)
+        .iter()
+        .map(|w| w.to_uppercase())
+        .collect::<Vec<_>>()
+        .join("_")
+}
+
+/// `change-case` v5 `snakeCase` (`lower_snake_case`).
+pub fn snake_case(input: &str) -> String {
+    split_words(input)
+        .iter()
+        .map(|w| w.to_lowercase())
+        .collect::<Vec<_>>()
+        .join("_")
+}
+
+/// `change-case-all` `upperCase` (character-level uppercase, preserves separators).
+pub fn upper_case(input: &str) -> String {
+    input.to_uppercase()
+}
+
+/// `change-case-all` `lowerCase` (character-level lowercase, preserves separators).
+pub fn lower_case(input: &str) -> String {
+    input.to_lowercase()
+}
+
+/// `change-case-all` `upperCaseFirst`.
+pub fn upper_case_first(input: &str) -> String {
+    let mut chars = input.chars();
+    let Some(first) = chars.next() else {
+        return String::new();
+    };
+    let mut out = String::with_capacity(input.len());
+    out.extend(first.to_uppercase());
+    out.push_str(chars.as_str());
+    out
+}
+
+/// `change-case-all` `lowerCaseFirst`.
+pub fn lower_case_first(input: &str) -> String {
+    let mut chars = input.chars();
+    let Some(first) = chars.next() else {
+        return String::new();
+    };
+    let mut out = String::with_capacity(input.len());
+    out.extend(first.to_lowercase());
+    out.push_str(chars.as_str());
+    out
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CaseFn {
+    Keep,
+    Pascal,
+    Camel,
+    Constant,
+    Snake,
+    Upper,
+    Lower,
+    UpperFirst,
+    LowerFirst,
+}
+
+impl CaseFn {
+    fn parse(spec: &str) -> Result<Self, CodegenError> {
+        let trimmed = spec.trim();
+        if trimmed == "keep" {
+            return Ok(CaseFn::Keep);
+        }
+        let fn_name = match trimmed.split_once('#') {
+            Some((module, name)) => {
+                // Accept standard change-case packages
+                let valid_mod = matches!(
+                    module,
+                    "change-case-all"
+                        | "change-case"
+                        | "pascal-case"
+                        | "camel-case"
+                        | "constant-case"
+                        | "snake-case"
+                        | "upper-case"
+                        | "lower-case"
+                        | "upper-case-first"
+                        | "lower-case-first"
+                );
+                if !valid_mod {
+                    return Err(CodegenError::Config(format!(
+                        "unsupported namingConvention module \"{spec}\" (supported: keep, change-case-all#pascalCase|camelCase|constantCase|snakeCase|upperCase|lowerCase|upperCaseFirst|lowerCaseFirst, upper-case#upperCase, lower-case#lowerCase)"
+                    )));
+                }
+                name
+            }
+            None => trimmed,
+        };
+        match fn_name {
+            "pascalCase" => Ok(CaseFn::Pascal),
+            "camelCase" => Ok(CaseFn::Camel),
+            "constantCase" => Ok(CaseFn::Constant),
+            "snakeCase" => Ok(CaseFn::Snake),
+            "upperCase" => Ok(CaseFn::Upper),
+            "lowerCase" => Ok(CaseFn::Lower),
+            "upperCaseFirst" => Ok(CaseFn::UpperFirst),
+            "lowerCaseFirst" => Ok(CaseFn::LowerFirst),
+            _ => Err(CodegenError::Config(format!(
+                "unsupported namingConvention function \"{spec}\""
+            ))),
+        }
+    }
+
+    fn apply(self, s: &str) -> String {
+        match self {
+            CaseFn::Keep => s.to_string(),
+            CaseFn::Pascal => pascal_case(s),
+            CaseFn::Camel => camel_case(s),
+            CaseFn::Constant => constant_case(s),
+            CaseFn::Snake => snake_case(s),
+            CaseFn::Upper => upper_case(s),
+            CaseFn::Lower => lower_case(s),
+            CaseFn::UpperFirst => upper_case_first(s),
+            CaseFn::LowerFirst => lower_case_first(s),
+        }
+    }
+}
+
+/// Validates a `namingConvention` configuration value.
+pub fn validate_naming_convention(nc: &NamingConvention) -> Result<(), CodegenError> {
+    match nc {
+        NamingConvention::Single(s) => {
+            let _ = CaseFn::parse(s)?;
+            Ok(())
+        }
+        NamingConvention::Map(m) => {
+            if let Some(t) = &m.type_names {
+                let _ = CaseFn::parse(t)?;
+            }
+            if let Some(e) = &m.enum_values {
+                let _ = CaseFn::parse(e)?;
+            }
+            Ok(())
+        }
+    }
+}
+
+fn convert_name_parts_with(input: &str, func: CaseFn, remove_underscore: bool) -> String {
+    if func == CaseFn::Keep {
+        return input.to_string();
+    }
+    if remove_underscore {
+        return func.apply(input);
+    }
+    let mut out = String::with_capacity(input.len());
+    for (i, part) in input.split('_').enumerate() {
+        if i > 0 {
+            out.push('_');
+        }
+        out.push_str(&func.apply(part));
+    }
+    out
+}
+
+/// Applies `config.namingConvention` matching upstream `visitor-plugin-common` `convertFactory`.
+fn apply_naming_convention(
+    cfg: &CodegenConfig,
+    input: &str,
+    is_enum_value: bool,
+    opts_transform_underscore: Option<bool>,
+) -> String {
+    match &cfg.naming_convention {
+        None => convert_name_parts_with(
+            input,
+            CaseFn::Pascal,
+            opts_transform_underscore.unwrap_or(false),
+        ),
+        Some(NamingConvention::Single(spec)) => {
+            let func = CaseFn::parse(spec).unwrap_or(CaseFn::Pascal);
+            if func == CaseFn::Keep {
+                return input.to_string();
+            }
+            convert_name_parts_with(input, func, opts_transform_underscore.unwrap_or(false))
+        }
+        Some(NamingConvention::Map(map)) => {
+            let spec = if is_enum_value {
+                map.enum_values.as_deref()
+            } else {
+                map.type_names.as_deref()
+            };
+            match spec {
+                Some("keep") => input.to_string(),
+                None => {
+                    let tu = map.transform_underscore.unwrap_or(false)
+                        || opts_transform_underscore.unwrap_or(false);
+                    convert_name_parts_with(input, CaseFn::Pascal, tu)
+                }
+                Some(s) => {
+                    let func = CaseFn::parse(s).unwrap_or(CaseFn::Pascal);
+                    // Mirrors upstream `naming.js`: explicit per-category entry defaults
+                    // `transformUnderscore` to `true` when `opts?.transformUnderscore` is unset.
+                    let tu = opts_transform_underscore.unwrap_or(true);
+                    convert_name_parts_with(input, func, tu)
+                }
+            }
+        }
+    }
+}
+
+/// Converts a GraphQL type/operation/fragment name using `namingConvention`, `typesPrefix`,
+/// and `typesSuffix`.
+pub fn convert_type_name(cfg: &CodegenConfig, input: &str) -> String {
+    let core = apply_naming_convention(cfg, input, false, None);
+    format!("{}{}{}", cfg.types_prefix, core, cfg.types_suffix)
+}
+
+/// Converts a name using `namingConvention` (`typeNames`) WITHOUT `typesPrefix`/`typesSuffix`.
+pub fn convert_type_name_bare(cfg: &CodegenConfig, input: &str) -> String {
+    apply_naming_convention(cfg, input, false, None)
+}
+
+/// Converts an enum type name using `namingConvention`, `enumPrefix`, and `enumSuffix`.
+pub fn convert_enum_type_name(cfg: &CodegenConfig, input: &str) -> String {
+    let core = apply_naming_convention(cfg, input, false, None);
+    let prefix = if cfg.enum_prefix_enabled() {
+        cfg.types_prefix.as_str()
+    } else {
+        ""
+    };
+    let suffix = if cfg.enum_suffix_enabled() {
+        cfg.types_suffix.as_str()
+    } else {
+        ""
+    };
+    format!("{prefix}{core}{suffix}")
+}
+
+/// Converts an enum member identifier for native `enum`, `const enum`, and `enumsAsConst`,
+/// matching upstream `convertSchemaEnumToDeclarationBlockString` (`useTypesPrefix: false`,
+/// `useTypesSuffix: true`).
+pub fn convert_enum_member_name(
+    cfg: &CodegenConfig,
+    value: &str,
+    transform_underscore: bool,
+) -> String {
+    let core = apply_naming_convention(cfg, value, true, Some(transform_underscore));
+    let with_suffix = format!("{core}{}", cfg.types_suffix);
+    if with_suffix
+        .as_bytes()
+        .first()
+        .is_some_and(|b| b.is_ascii_digit())
+    {
+        format!("'{with_suffix}'")
+    } else {
+        with_suffix
+    }
 }
 
 /// visitor-plugin-common default naming convention (`change-case-all#pascalCase`):

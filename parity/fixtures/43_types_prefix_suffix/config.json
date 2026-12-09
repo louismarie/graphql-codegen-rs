@@ -1,0 +1,7 @@
+{
+  "typesPrefix": "Gql",
+  "typesSuffix": "Dto",
+  "scalars": {
+    "DateTime": "string"
+  }
+}

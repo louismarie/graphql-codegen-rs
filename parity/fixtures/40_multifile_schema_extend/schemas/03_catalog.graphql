@@ -1,0 +1,18 @@
+type Article implements Entity & Timestamped {
+  id: ID!
+  version: Int!
+  createdAt: DateTime!
+  title: String!
+  author: User!
+}
+
+extend input SearchFilter {
+  role: UserRole = MEMBER
+  limit: Int! = 20
+}
+
+extend union SearchResult = Article
+
+extend type RootQuery {
+  search(filter: SearchFilter): [SearchResult!]!
+}

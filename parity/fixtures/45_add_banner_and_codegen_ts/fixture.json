@@ -1,0 +1,8 @@
+{
+  "mode": "standard",
+  "add": [
+    {
+      "content": "/* eslint-disable */"
+    }
+  ]
+}

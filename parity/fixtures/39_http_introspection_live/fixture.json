@@ -1,0 +1,7 @@
+{
+  "mode": "standard",
+  "schemaSource": "http-introspection",
+  "headers": {
+    "Authorization": "Bearer live-parity-token"
+  }
+}

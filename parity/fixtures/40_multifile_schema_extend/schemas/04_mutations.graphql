@@ -1,0 +1,7 @@
+type RootMutation {
+  publishArticle(title: String!, authorId: ID!): Article!
+}
+
+extend schema {
+  mutation: RootMutation
+}

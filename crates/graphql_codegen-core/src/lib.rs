@@ -15,6 +15,7 @@ pub mod client_preset;
 pub mod config;
 pub mod emit;
 pub mod extract;
+pub mod introspection;
 pub mod lexer;
 pub mod naming;
 pub mod near_operation_file;
@@ -26,12 +27,16 @@ pub mod validate;
 
 pub use client_preset::{generate_client_preset, ClientPresetConfig, ClientPresetOutput};
 pub use config::{
-    AvoidOptionals, AvoidOptionalsObject, CodegenConfig, DocumentMode, InlineFragmentTypes,
-    ScalarMapping,
+    AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
+    DocumentMode, InlineFragmentTypes, NamingConvention, NamingConventionMap, ScalarMapping,
 };
 pub use extract::{
     extract_documents, extract_from_js_ts, extract_from_vue, is_extractable_code_file, is_vue_file,
     ExtractedDocument, ExtractionResult, ExtractionWarning,
+};
+pub use introspection::{
+    fetch_introspection_json, fetch_introspection_schema, is_http_url, is_introspection_json,
+    parse_introspection_json, schema_from_introspection_json, INTROSPECTION_QUERY,
 };
 pub use near_operation_file::{
     generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
@@ -84,7 +89,7 @@ impl Source {
 }
 
 /// Supported upstream plugins.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Plugin {
     /// `@graphql-codegen/typescript`
     #[serde(rename = "typescript")]
@@ -92,6 +97,9 @@ pub enum Plugin {
     /// `@graphql-codegen/typescript-operations`
     #[serde(rename = "typescript-operations")]
     TypescriptOperations,
+    /// `@graphql-codegen/add`
+    #[serde(rename = "add")]
+    Add(AddPluginConfig),
 }
 
 impl Plugin {
@@ -101,25 +109,42 @@ impl Plugin {
             "typescript-operations" | "@graphql-codegen/typescript-operations" => {
                 Ok(Plugin::TypescriptOperations)
             }
+            "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
+                "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
+                    .into(),
+            )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, add)"
             ))),
         }
     }
 
-    pub fn name(self) -> &'static str {
+    pub fn from_name_with_config(
+        name: &str,
+        config: &serde_json::Value,
+    ) -> Result<Plugin, CodegenError> {
+        match name {
+            "add" | "@graphql-codegen/add" => Ok(Plugin::Add(AddPluginConfig::from_value(config)?)),
+            other => Plugin::from_name(other),
+        }
+    }
+
+    pub fn name(&self) -> &'static str {
         match self {
             Plugin::Typescript => "typescript",
             Plugin::TypescriptOperations => "typescript-operations",
+            Plugin::Add(_) => "add",
         }
     }
 }
 
-/// Output of a single plugin (`prepend` lines are hoisted and sorted by [`assemble`]).
+/// Output of a single plugin (`prepend` lines are hoisted and sorted by [`assemble`]; `append`
+/// lines are emitted after all plugin `content` blocks).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PluginOutput {
     pub prepend: Vec<String>,
     pub content: String,
+    pub append: Vec<String>,
 }
 
 /// Everything needed to produce one generated file.
@@ -149,10 +174,17 @@ fn is_blank(body: &str) -> bool {
     )
 }
 
-/// Parses and builds the schema from SDL sources.
+/// Parses and builds the schema from SDL and/or Introspection JSON sources.
 pub fn build_schema(sources: &[Source]) -> Result<Schema, CodegenError> {
     let mut docs = Vec::with_capacity(sources.len());
     for s in sources {
+        if introspection::is_introspection_json(&s.name, &s.body) {
+            docs.push(
+                introspection::parse_introspection_json(&s.body)
+                    .map_err(|e| in_source(&s.name, e))?,
+            );
+            continue;
+        }
         if is_blank(&s.body) {
             continue;
         }
@@ -166,9 +198,93 @@ pub fn build_schema(sources: &[Source]) -> Result<Schema, CodegenError> {
     Schema::build(&docs)
 }
 
+pub(crate) struct ParsedSourceItem {
+    pub source_name: String,
+    pub docs: Vec<(String, ast::Document)>,
+    pub warnings: Vec<ExtractionWarning>,
+}
+
+fn extract_and_parse_one(s: &Source) -> Result<ParsedSourceItem, CodegenError> {
+    let mut docs = Vec::new();
+    let mut warnings = Vec::new();
+    if extract::is_extractable_code_file(&s.name) {
+        let mut extracted = extract::extract_documents(&s.name, &s.body);
+        warnings.append(&mut extracted.warnings);
+        for item in extracted.documents {
+            if is_blank(&item.body) {
+                continue;
+            }
+            let loc = format!("{}:{}", item.source_name, item.line);
+            let parsed = parser::parse_document(&item.body).map_err(|e| in_source(&loc, e))?;
+            docs.push((item.raw_sdl, parsed));
+        }
+    } else if !is_blank(&s.body) {
+        let parsed = parser::parse_document(&s.body).map_err(|e| in_source(&s.name, e))?;
+        docs.push((s.body.replace("\r\n", "\n"), parsed));
+    }
+    Ok(ParsedSourceItem {
+        source_name: s.name.clone(),
+        docs,
+        warnings,
+    })
+}
+
+/// Extracts and parses a pre-sorted slice of sources, automatically parallelizing across CPU
+/// cores using `std::thread::scope` for larger monorepo batches while preserving exact
+/// deterministic input order.
+pub(crate) fn extract_and_parse_sources_parallel(
+    sorted: &[&Source],
+) -> Result<Vec<ParsedSourceItem>, CodegenError> {
+    const PARALLEL_THRESHOLD: usize = 16;
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(sorted.len());
+
+    if sorted.len() < PARALLEL_THRESHOLD || threads <= 1 {
+        let mut out = Vec::with_capacity(sorted.len());
+        for s in sorted {
+            out.push(extract_and_parse_one(s)?);
+        }
+        return Ok(out);
+    }
+
+    let chunk_size = sorted.len().div_ceil(threads);
+    let chunk_results: Vec<Result<Vec<ParsedSourceItem>, CodegenError>> =
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = sorted
+                .chunks(chunk_size)
+                .map(|chunk| {
+                    scope.spawn(move || {
+                        let mut local = Vec::with_capacity(chunk.len());
+                        for s in chunk {
+                            local.push(extract_and_parse_one(s)?);
+                        }
+                        Ok(local)
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| match h.join() {
+                    Ok(res) => res,
+                    Err(_) => Err(CodegenError::Limit(
+                        "parallel document extraction worker terminated unexpectedly".into(),
+                    )),
+                })
+                .collect()
+        });
+
+    let mut out = Vec::with_capacity(sorted.len());
+    for chunk_res in chunk_results {
+        out.extend(chunk_res?);
+    }
+    Ok(out)
+}
+
 /// Parses executable documents. Sources are processed sorted by name (upstream sorts loaded
 /// document files by location); blank files are ignored. Code files (`.ts`, `.tsx`, `.js`,
-/// `.jsx`, `.vue`) are automatically scanned for embedded GraphQL template literals.
+/// `.jsx`, `.vue`) are automatically scanned for embedded GraphQL template literals in parallel.
 pub fn parse_documents(sources: &[Source]) -> Result<Vec<ast::Document>, CodegenError> {
     let (docs, _warnings) = parse_documents_with_warnings(sources)?;
     Ok(docs)
@@ -181,31 +297,21 @@ pub fn parse_documents_with_warnings(
 ) -> Result<(Vec<ast::Document>, Vec<ExtractionWarning>), CodegenError> {
     let mut sorted: Vec<&Source> = sources.iter().collect();
     sorted.sort_by(|a, b| a.name.cmp(&b.name));
-    let mut docs = Vec::with_capacity(sorted.len());
+    let items = extract_and_parse_sources_parallel(&sorted)?;
+    let mut docs = Vec::with_capacity(items.len());
     let mut warnings = Vec::new();
-    for s in sorted {
-        if extract::is_extractable_code_file(&s.name) {
-            let mut extracted = extract::extract_documents(&s.name, &s.body);
-            warnings.append(&mut extracted.warnings);
-            for item in extracted.documents {
-                if is_blank(&item.body) {
-                    continue;
-                }
-                let loc = format!("{}:{}", item.source_name, item.line);
-                docs.push(parser::parse_document(&item.body).map_err(|e| in_source(&loc, e))?);
-            }
-            continue;
+    for item in items {
+        warnings.extend(item.warnings);
+        for (_, doc) in item.docs {
+            docs.push(doc);
         }
-        if is_blank(&s.body) {
-            continue;
-        }
-        docs.push(parser::parse_document(&s.body).map_err(|e| in_source(&s.name, e))?);
     }
     Ok((docs, warnings))
 }
 
 /// `@graphql-codegen/core` output assembly: unique `prepend` values (comments first, then
-/// `package`, then `import`, then everything else; stable), followed by plugin contents.
+/// `package`, then `import`, then everything else; stable), followed by plugin contents,
+/// followed by unique `append` values.
 pub fn assemble(outputs: &[PluginOutput]) -> String {
     fn rank(value: &str) -> u8 {
         if value.starts_with("/*")
@@ -237,7 +343,41 @@ pub fn assemble(outputs: &[PluginOutput]) -> String {
             parts.push(&o.content);
         }
     }
+    let mut append: Vec<&str> = Vec::new();
+    for o in outputs {
+        for a in &o.append {
+            if !a.is_empty() && !append.contains(&a.as_str()) {
+                append.push(a);
+            }
+        }
+    }
+    parts.extend(append);
     parts.join("\n")
+}
+
+fn add_plugin(add_cfg: &AddPluginConfig) -> Result<PluginOutput, CodegenError> {
+    if add_cfg.content.is_empty() {
+        return Err(CodegenError::Config(
+            "Configuration provided for 'add' plugin is invalid: \"content\" is missing!".into(),
+        ));
+    }
+    Ok(match add_cfg.placement {
+        AddPlacement::Prepend => PluginOutput {
+            prepend: add_cfg.content.clone(),
+            content: String::new(),
+            append: Vec::new(),
+        },
+        AddPlacement::Content => PluginOutput {
+            prepend: Vec::new(),
+            content: add_cfg.content.join("\n"),
+            append: Vec::new(),
+        },
+        AddPlacement::Append => PluginOutput {
+            prepend: Vec::new(),
+            content: String::new(),
+            append: add_cfg.content.clone(),
+        },
+    })
 }
 
 /// Runs the given plugins against an already-built schema and parsed documents.
@@ -258,6 +398,7 @@ pub fn generate_with(
             Plugin::TypescriptOperations => {
                 operations::operations_plugin(schema, documents, config)?
             }
+            Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });
     }
     Ok(assemble(&outputs))

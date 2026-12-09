@@ -1,0 +1,9 @@
+{
+  "namingConvention": {
+    "typeNames": "change-case-all#pascalCase",
+    "enumValues": "keep"
+  },
+  "scalars": {
+    "DateTime": "string"
+  }
+}

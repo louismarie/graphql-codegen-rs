@@ -1,0 +1,35 @@
+query SearchWorkspace($filter: SearchFilter, $userId: ID!) {
+  user(id: $userId) {
+    id
+    version
+    createdAt
+    name
+    role
+    email
+  }
+  search(filter: $filter) {
+    __typename
+    ... on User {
+      id
+      name
+      role
+    }
+    ... on Article {
+      id
+      title
+      author {
+        id
+        name
+      }
+    }
+  }
+}
+
+mutation PublishArticle($title: String!, $authorId: ID!) {
+  publishArticle(title: $title, authorId: $authorId) {
+    id
+    version
+    title
+    createdAt
+  }
+}

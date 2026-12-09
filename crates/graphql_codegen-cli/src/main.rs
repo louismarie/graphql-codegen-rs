@@ -1,19 +1,23 @@
 #![forbid(unsafe_code)]
 
 mod glob;
+mod ts_config;
 mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    build_schema, generate_client_preset, generate_near_operation_files, generate_with,
-    parse_documents_with_warnings, AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode,
-    NearOperationFileConfig, Plugin, ScalarMapping, Source,
+    build_schema, fetch_introspection_json, generate_client_preset, generate_near_operation_files,
+    generate_with, is_http_url, parse_documents_with_warnings, AddPluginConfig, AvoidOptionals,
+    ClientPresetConfig, CodegenConfig, DocumentMode, NamingConvention, NearOperationFileConfig,
+    Plugin, ScalarMapping, Source,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::thread;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -41,13 +45,17 @@ enum Command {
 
 #[derive(Debug, Clone, Default, Args)]
 struct GenerateArgs {
-    /// Path to a codegen.yml / codegen.yaml / codegen.json configuration file
+    /// Path to a codegen.yml / codegen.yaml / codegen.json / codegen.ts / codegen.js configuration file
     #[arg(short, long)]
     config: Option<PathBuf>,
 
-    /// GraphQL schema file path(s) or glob pattern(s)
+    /// GraphQL schema file path(s), glob pattern(s), introspection JSON, or HTTP/HTTPS endpoint URL(s)
     #[arg(short, long = "schema")]
     schema: Vec<String>,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
 
     /// GraphQL documents file path(s) or glob pattern(s) (`.graphql`, `.gql`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`)
     #[arg(short, long = "documents")]
@@ -61,6 +69,10 @@ struct GenerateArgs {
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
+
+    /// Prepend banner content via the `add` plugin (e.g. `--add "/* eslint-disable */"`, repeatable)
+    #[arg(long = "add", value_name = "CONTENT")]
+    add_banners: Vec<String>,
 
     /// Preset to run (`client` or `near-operation-file`)
     #[arg(long)]
@@ -118,6 +130,22 @@ struct GenerateArgs {
     #[arg(long)]
     dedupe_fragments: bool,
 
+    /// Only emit Scalars, Enums, and InputObjects from the `typescript` plugin
+    #[arg(long)]
+    only_operation_types: bool,
+
+    /// Prefix prepended to generated type names
+    #[arg(long)]
+    types_prefix: Option<String>,
+
+    /// Suffix appended to generated type names
+    #[arg(long)]
+    types_suffix: Option<String>,
+
+    /// Naming convention (`keep`, `change-case-all#pascalCase`, `change-case-all#camelCase`, etc.)
+    #[arg(long)]
+    naming_convention: Option<String>,
+
     /// Document representation for `client` preset (`document-node` or `string`)
     #[arg(long)]
     document_mode: Option<String>,
@@ -129,6 +157,23 @@ struct GenerateArgs {
     /// Verify generated output matches existing files on disk without writing (exits non-zero on drift)
     #[arg(long)]
     check: bool,
+
+    /// Watch schema, documents, and config files and regenerate automatically on changes
+    #[arg(short, long)]
+    watch: bool,
+
+    /// Polling interval in milliseconds for `--watch` mode (default: 300)
+    #[arg(long, default_value_t = 300)]
+    watch_interval: u64,
+}
+
+#[derive(Debug, Clone)]
+enum SchemaEntry {
+    Pattern(String),
+    Http {
+        url: String,
+        headers: Vec<(String, String)>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -141,10 +186,100 @@ enum TargetKind {
 #[derive(Debug)]
 struct OutputTarget {
     output_path: PathBuf,
-    schema_patterns: Vec<String>,
+    schema_entries: Vec<SchemaEntry>,
     document_patterns: Vec<String>,
     kind: TargetKind,
     config: CodegenConfig,
+}
+
+fn parse_header_arg(raw: &str) -> Result<(String, String), String> {
+    let Some((k, v)) = raw.split_once(':') else {
+        return Err(format!(
+            "invalid --header value \"{raw}\": expected `Header-Name: value`"
+        ));
+    };
+    let name = k.trim();
+    let val = v.trim();
+    if name.is_empty() {
+        return Err(format!(
+            "invalid --header value \"{raw}\": header name must not be empty"
+        ));
+    }
+    Ok((name.to_string(), val.to_string()))
+}
+
+fn schema_entries_from_cli(
+    schemas: &[String],
+    cli_headers: &[(String, String)],
+) -> Vec<SchemaEntry> {
+    schemas
+        .iter()
+        .map(|s| {
+            if is_http_url(s) {
+                SchemaEntry::Http {
+                    url: s.clone(),
+                    headers: cli_headers.to_vec(),
+                }
+            } else {
+                SchemaEntry::Pattern(s.clone())
+            }
+        })
+        .collect()
+}
+
+fn value_to_schema_entries(
+    val: &Value,
+    cli_headers: &[(String, String)],
+) -> Result<Vec<SchemaEntry>, String> {
+    let parse_one = |item: &Value| -> Result<SchemaEntry, String> {
+        match item {
+            Value::String(s) => {
+                if is_http_url(s) {
+                    Ok(SchemaEntry::Http {
+                        url: s.clone(),
+                        headers: cli_headers.to_vec(),
+                    })
+                } else {
+                    Ok(SchemaEntry::Pattern(s.clone()))
+                }
+            }
+            Value::Object(map) if map.len() == 1 => {
+                let Some((url, opts)) = map.iter().next() else {
+                    return Err("empty schema entry object".to_string());
+                };
+                if !is_http_url(url) {
+                    return Ok(SchemaEntry::Pattern(url.clone()));
+                }
+                let mut headers = Vec::new();
+                if let Some(hdrs) = opts.get("headers").and_then(|h| h.as_object()) {
+                    for (hk, hv) in hdrs {
+                        let hs = hv.as_str().ok_or_else(|| {
+                            format!("schema header `{hk}` for `{url}` must be a string")
+                        })?;
+                        headers.push((hk.clone(), hs.to_string()));
+                    }
+                }
+                for (ck, cv) in cli_headers {
+                    headers.push((ck.clone(), cv.clone()));
+                }
+                Ok(SchemaEntry::Http {
+                    url: url.clone(),
+                    headers,
+                })
+            }
+            _ => Err(
+                "config `schema` entries must be strings or `{ \"http://...\": { headers: { ... } } }` objects"
+                    .to_string(),
+            ),
+        }
+    };
+
+    match val {
+        Value::String(_) | Value::Object(_) => Ok(vec![parse_one(val)?]),
+        Value::Array(arr) => arr.iter().map(parse_one).collect(),
+        Value::Null => Ok(Vec::new()),
+        _ => Err("config `schema` must be a string, object, or array".to_string()),
+    }
 }
 
 fn parse_scalar_arg(raw: &str) -> Result<(String, ScalarMapping), String> {
@@ -208,6 +343,18 @@ fn apply_cli_overrides(cfg: &mut CodegenConfig, args: &GenerateArgs) -> Result<(
     }
     if args.dedupe_fragments {
         cfg.dedupe_fragments = true;
+    }
+    if args.only_operation_types {
+        cfg.only_operation_types = true;
+    }
+    if let Some(prefix) = &args.types_prefix {
+        cfg.types_prefix = prefix.clone();
+    }
+    if let Some(suffix) = &args.types_suffix {
+        cfg.types_suffix = suffix.clone();
+    }
+    if let Some(nc) = &args.naming_convention {
+        cfg.naming_convention = Some(NamingConvention::Single(nc.clone()));
     }
     if let Some(dm) = &args.document_mode {
         cfg.document_mode = parse_document_mode(dm)?;
@@ -281,9 +428,16 @@ fn parse_plugins_from_value(
             }
             Value::Object(map) if map.len() == 1 => {
                 if let Some((name, plugin_cfg)) = map.iter().next() {
-                    plugins.push(Plugin::from_name(name).map_err(|e| e.to_string())?);
-                    if plugin_cfg.is_object() {
-                        *target_cfg = merge_config_value(target_cfg, plugin_cfg)?;
+                    if matches!(name.as_str(), "add" | "@graphql-codegen/add") {
+                        plugins.push(
+                            Plugin::from_name_with_config(name, plugin_cfg)
+                                .map_err(|e| e.to_string())?,
+                        );
+                    } else {
+                        plugins.push(Plugin::from_name(name).map_err(|e| e.to_string())?);
+                        if plugin_cfg.is_object() {
+                            *target_cfg = merge_config_value(target_cfg, plugin_cfg)?;
+                        }
                     }
                 }
             }
@@ -378,14 +532,19 @@ fn parse_preset_name(
 fn load_targets_from_config(
     config_path: &Path,
     args: &GenerateArgs,
+    cli_headers: &[(String, String)],
 ) -> Result<(PathBuf, Vec<OutputTarget>), String> {
     let raw = fs::read_to_string(config_path)
         .map_err(|e| format!("failed to read config {}: {e}", config_path.display()))?;
-    let root = yaml::parse_yaml_or_json(&raw)
-        .map_err(|e| format!("failed to parse config {}: {e}", config_path.display()))?;
+    let root = if ts_config::is_ts_or_js_config(config_path) {
+        ts_config::load_ts_or_js_config(config_path, &raw)?
+    } else {
+        yaml::parse_yaml_or_json(&raw)
+            .map_err(|e| format!("failed to parse config {}: {e}", config_path.display()))?
+    };
     let obj = root.as_object().ok_or_else(|| {
         format!(
-            "config {} must be a YAML/JSON object",
+            "config {} must be a YAML/JSON/JS/TS object",
             config_path.display()
         )
     })?;
@@ -397,9 +556,9 @@ fn load_targets_from_config(
         .to_path_buf();
 
     let global_schema = if !args.schema.is_empty() {
-        args.schema.clone()
+        schema_entries_from_cli(&args.schema, cli_headers)
     } else if let Some(s) = obj.get("schema") {
-        value_to_string_list(s, "schema")?
+        value_to_schema_entries(s, cli_headers)?
     } else {
         Vec::new()
     };
@@ -440,7 +599,7 @@ fn load_targets_from_config(
             target_cfg = merge_config_value(&target_cfg, tc)?;
         }
 
-        let kind = if let Some(preset_val) = spec_obj.get("preset") {
+        let mut kind = if let Some(preset_val) = spec_obj.get("preset") {
             let preset_name = preset_val
                 .as_str()
                 .ok_or_else(|| format!("generates target `{out_key}` `preset` must be a string"))?;
@@ -460,14 +619,22 @@ fn load_targets_from_config(
             ));
         };
 
+        if !args.add_banners.is_empty() {
+            if let TargetKind::Plugins(ref mut plugins) = kind {
+                for banner in args.add_banners.iter().rev() {
+                    plugins.insert(0, Plugin::Add(AddPluginConfig::prepend(banner.clone())));
+                }
+            }
+        }
+
         apply_cli_overrides(&mut target_cfg, args)?;
 
-        let schema_patterns = if let Some(s) = spec_obj.get("schema") {
-            value_to_string_list(s, "schema")?
+        let schema_entries = if let Some(s) = spec_obj.get("schema") {
+            value_to_schema_entries(s, cli_headers)?
         } else {
             global_schema.clone()
         };
-        if schema_patterns.is_empty() {
+        if schema_entries.is_empty() {
             return Err(format!(
                 "generates target `{out_key}` has no `schema` configured"
             ));
@@ -487,7 +654,7 @@ fn load_targets_from_config(
 
         targets.push(OutputTarget {
             output_path: out_path,
-            schema_patterns,
+            schema_entries,
             document_patterns,
             kind,
             config: target_cfg,
@@ -499,6 +666,28 @@ fn load_targets_from_config(
     }
 
     Ok((base_dir, targets))
+}
+
+fn load_schema_sources(base_dir: &Path, entries: &[SchemaEntry]) -> Result<Vec<Source>, String> {
+    let mut sources = Vec::new();
+    let mut file_patterns = Vec::new();
+    for entry in entries {
+        match entry {
+            SchemaEntry::Pattern(pat) => file_patterns.push(pat.clone()),
+            SchemaEntry::Http { url, headers } => {
+                if !file_patterns.is_empty() {
+                    sources.extend(load_sources(base_dir, &file_patterns)?);
+                    file_patterns.clear();
+                }
+                let json = fetch_introspection_json(url, headers).map_err(|e| e.to_string())?;
+                sources.push(Source::new(format!("{url}.json"), json));
+            }
+        }
+    }
+    if !file_patterns.is_empty() {
+        sources.extend(load_sources(base_dir, &file_patterns)?);
+    }
+    Ok(sources)
 }
 
 fn load_sources(base_dir: &Path, patterns: &[String]) -> Result<Vec<Source>, String> {
@@ -548,20 +737,26 @@ fn write_or_check_file(
     Ok(())
 }
 
-fn run_generate(args: &GenerateArgs) -> Result<(), String> {
-    let (base_dir, targets) = if let Some(config_path) = &args.config {
-        load_targets_from_config(config_path, args)?
+fn resolve_targets(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>), String> {
+    let cli_headers: Vec<(String, String)> = args
+        .headers
+        .iter()
+        .map(|h| parse_header_arg(h))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    if let Some(config_path) = &args.config {
+        load_targets_from_config(config_path, args, &cli_headers)
     } else {
         if args.schema.is_empty() {
             return Err(
-                "missing `--schema <PATH>` (or `--config <codegen.yml>`). Run with `--help` for usage."
+                "missing `--schema <PATH|URL>` (or `--config <codegen.yml|codegen.ts>`). Run with `--help` for usage."
                     .to_string(),
             );
         }
         let mut cfg = CodegenConfig::default();
         apply_cli_overrides(&mut cfg, args)?;
 
-        let kind = if let Some(preset_name) = &args.preset {
+        let mut kind = if let Some(preset_name) = &args.preset {
             parse_preset_name(preset_name, None, args)?
         } else if !args.plugins.is_empty() {
             TargetKind::Plugins(
@@ -576,24 +771,35 @@ fn run_generate(args: &GenerateArgs) -> Result<(), String> {
             TargetKind::Plugins(vec![Plugin::Typescript])
         };
 
+        if !args.add_banners.is_empty() {
+            if let TargetKind::Plugins(ref mut plugins) = kind {
+                for banner in args.add_banners.iter().rev() {
+                    plugins.insert(0, Plugin::Add(AddPluginConfig::prepend(banner.clone())));
+                }
+            }
+        }
+
         let output_path = args.output.clone().unwrap_or_else(|| PathBuf::from("-"));
 
-        (
+        Ok((
             PathBuf::from("."),
             vec![OutputTarget {
                 output_path,
-                schema_patterns: args.schema.clone(),
+                schema_entries: schema_entries_from_cli(&args.schema, &cli_headers),
                 document_patterns: args.documents.clone(),
                 kind,
                 config: cfg,
             }],
-        )
-    };
+        ))
+    }
+}
 
+fn run_generate_once(args: &GenerateArgs) -> Result<(PathBuf, Vec<OutputTarget>), String> {
+    let (base_dir, targets) = resolve_targets(args)?;
     let mut drift_files: Vec<String> = Vec::new();
 
     for target in &targets {
-        let schema_sources = load_sources(&base_dir, &target.schema_patterns)?;
+        let schema_sources = load_schema_sources(&base_dir, &target.schema_entries)?;
         let doc_sources = load_sources(&base_dir, &target.document_patterns)?;
         let schema = build_schema(&schema_sources).map_err(|e| e.to_string())?;
 
@@ -663,7 +869,137 @@ fn run_generate(args: &GenerateArgs) -> Result<(), String> {
             drift_files.join("\n  - ")
         ));
     }
-    Ok(())
+    Ok((base_dir, targets))
+}
+
+/// File modification fingerprint map (`path -> (byte_len, mtime_nanos)`) used by `--watch`.
+type WatchSnapshot = BTreeMap<PathBuf, (u64, u128)>;
+
+fn file_stamp(path: &Path) -> Option<(u64, u128)> {
+    let meta = fs::metadata(path).ok()?;
+    let nanos = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    Some((meta.len(), nanos))
+}
+
+fn collect_watch_snapshot(
+    args: &GenerateArgs,
+    base_dir: &Path,
+    targets: &[OutputTarget],
+) -> WatchSnapshot {
+    let mut snap = WatchSnapshot::new();
+    if let Some(cfg) = &args.config {
+        if let Some(stamp) = file_stamp(cfg) {
+            snap.insert(cfg.clone(), stamp);
+        }
+    }
+    for target in targets {
+        let local_schemas: Vec<String> = target
+            .schema_entries
+            .iter()
+            .filter_map(|e| match e {
+                SchemaEntry::Pattern(p) => Some(p.clone()),
+                SchemaEntry::Http { .. } => None,
+            })
+            .collect();
+        if let Ok(paths) = glob::expand_patterns(base_dir, &local_schemas) {
+            for p in paths {
+                if let Some(stamp) = file_stamp(&p) {
+                    snap.insert(p, stamp);
+                }
+            }
+        }
+        if !target.document_patterns.is_empty() {
+            if let Ok(paths) = glob::expand_patterns(base_dir, &target.document_patterns) {
+                for p in paths {
+                    if let Some(stamp) = file_stamp(&p) {
+                        snap.insert(p, stamp);
+                    }
+                }
+            }
+        }
+    }
+    snap
+}
+
+fn run_watch(args: &GenerateArgs) -> Result<(), String> {
+    if args.check {
+        return Err("`--watch` cannot be combined with `--check`".to_string());
+    }
+    let interval = Duration::from_millis(args.watch_interval.max(50));
+
+    let t0 = Instant::now();
+    let (mut base_dir, mut targets) = match run_generate_once(args) {
+        Ok(res) => {
+            eprintln!(
+                "[watch] Initial generation complete in {:.2} ms",
+                t0.elapsed().as_secs_f64() * 1000.0
+            );
+            res
+        }
+        Err(err) => {
+            eprintln!("[watch] Initial generation error: {err}");
+            resolve_targets(args)?
+        }
+    };
+
+    let mut prev = collect_watch_snapshot(args, &base_dir, &targets);
+    eprintln!(
+        "[watch] Watching {} file(s) (poll interval {} ms). Press Ctrl+C to stop.",
+        prev.len(),
+        interval.as_millis()
+    );
+
+    loop {
+        thread::sleep(interval);
+        let current = collect_watch_snapshot(args, &base_dir, &targets);
+        if current != prev {
+            let changed: Vec<String> = current
+                .iter()
+                .filter(|(k, v)| prev.get(*k) != Some(*v))
+                .map(|(k, _)| k.display().to_string())
+                .chain(
+                    prev.keys()
+                        .filter(|k| !current.contains_key(*k))
+                        .map(|k| format!("{} (removed)", k.display())),
+                )
+                .collect();
+            eprintln!(
+                "[watch] Change detected ({}) — regenerating...",
+                changed.join(", ")
+            );
+            let start = Instant::now();
+            match run_generate_once(args) {
+                Ok((new_base, new_targets)) => {
+                    base_dir = new_base;
+                    targets = new_targets;
+                    eprintln!(
+                        "[watch] Regenerated in {:.2} ms",
+                        start.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
+                Err(err) => {
+                    eprintln!(
+                        "[watch] Generation failed ({:.2} ms): {err}",
+                        start.elapsed().as_secs_f64() * 1000.0
+                    );
+                }
+            }
+            prev = collect_watch_snapshot(args, &base_dir, &targets);
+        }
+    }
+}
+
+fn run_generate(args: &GenerateArgs) -> Result<(), String> {
+    if args.watch {
+        run_watch(args)
+    } else {
+        run_generate_once(args).map(|_| ())
+    }
 }
 
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
@@ -914,6 +1250,186 @@ generates:
             ..GenerateArgs::default()
         };
         run_generate(&check_args).expect("preset --check passes");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_loads_codegen_ts_add_banner_multifile_schema_and_watch_snapshot() {
+        let dir = temp_dir("codegen_ts");
+        fs::create_dir_all(dir.join("schemas")).expect("create schemas dir");
+        fs::write(
+            dir.join("schemas/01_base.graphql"),
+            "type User { id: ID! name: String! }\ntype Query { user(id: ID!): User }\n",
+        )
+        .expect("write base");
+        fs::write(
+            dir.join("schemas/02_ext.graphql"),
+            "extend type User { email: String }\n",
+        )
+        .expect("write ext");
+        fs::write(
+            dir.join("ops.graphql"),
+            "query GetUser($id: ID!) { user(id: $id) { id name email } }\n",
+        )
+        .expect("write ops");
+
+        let cfg_path = dir.join("codegen.ts");
+        fs::write(
+            &cfg_path,
+            r#"
+import type { CodegenConfig } from '@graphql-codegen/cli';
+
+const config: CodegenConfig = {
+  schema: 'schemas/**/*.graphql',
+  documents: 'ops.graphql',
+  generates: {
+    'out/types.ts': {
+      plugins: [
+        { add: { content: '/* eslint-disable */' } },
+        'typescript',
+        'typescript-operations',
+      ],
+      config: {
+        typesPrefix: 'Api',
+      },
+    },
+  },
+} satisfies CodegenConfig;
+
+export default config;
+"#,
+        )
+        .expect("write codegen.ts");
+
+        let args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            ..GenerateArgs::default()
+        };
+        let (base_dir, targets) = run_generate_once(&args).expect("run codegen.ts");
+        let generated = fs::read_to_string(dir.join("out/types.ts")).expect("read out/types.ts");
+        assert!(generated.starts_with("/* eslint-disable */\n"));
+        assert!(generated.contains("export type ApiUser ="));
+        assert!(generated.contains("email?: Maybe<Scalars['String']['output']>;"));
+        assert!(generated.contains("export type ApiGetUserQuery ="));
+
+        // Verify watch snapshot detects file modifications cleanly
+        let snap1 = collect_watch_snapshot(&args, &base_dir, &targets);
+        assert_eq!(snap1.len(), 4); // codegen.ts + 2 schema files + ops.graphql
+        fs::write(
+            dir.join("schemas/02_ext.graphql"),
+            "extend type User { email: String bio: String }\n",
+        )
+        .expect("modify ext schema");
+        let snap2 = collect_watch_snapshot(&args, &base_dir, &targets);
+        assert_ne!(snap1, snap2);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_live_http_introspection_with_header_and_dynamic_js_config() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let payload = r#"{"data":{"__schema":{"queryType":{"name":"Query"},"mutationType":null,"subscriptionType":null,"types":[{"kind":"SCALAR","name":"ID"},{"kind":"SCALAR","name":"String"},{"kind":"OBJECT","name":"Query","interfaces":[],"fields":[{"name":"ping","args":[],"type":{"kind":"NON_NULL","ofType":{"kind":"SCALAR","name":"String"}},"isDeprecated":false,"deprecationReason":null}]}]}}}"#;
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock server");
+        let addr = listener.local_addr().expect("addr");
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("accept");
+            let mut raw = Vec::new();
+            let mut buf = [0u8; 4096];
+            let header_end = loop {
+                let n = stream.read(&mut buf).expect("read");
+                raw.extend_from_slice(&buf[..n]);
+                if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                    break pos + 4;
+                }
+            };
+            let hdrs = String::from_utf8_lossy(&raw[..header_end]).to_ascii_lowercase();
+            assert!(hdrs.contains("authorization: bearer cli-token-42"));
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                payload.len(),
+                payload
+            );
+            stream.write_all(resp.as_bytes()).expect("write");
+        });
+
+        let dir = temp_dir("http_and_js");
+        let out_ts = dir.join("types.ts");
+        let args = GenerateArgs {
+            schema: vec![format!("http://{addr}/graphql")],
+            headers: vec!["Authorization: Bearer cli-token-42".to_string()],
+            output: Some(out_ts.clone()),
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&args).expect("CLI HTTP introspection succeeds");
+        server.join().expect("server joined");
+        let rendered = fs::read_to_string(&out_ts).expect("read types.ts");
+        assert!(rendered.contains("ping: Scalars['String']['output'];"));
+
+        // Dynamic codegen.mjs fallback via node
+        fs::write(dir.join("s.graphql"), "type Query { ok: Boolean! }\n").expect("write sdl");
+        let dyn_cfg = dir.join("codegen.mjs");
+        fs::write(
+            &dyn_cfg,
+            r#"const target = ['out', 'dyn.ts'].join('/');
+export default {
+  schema: 's.graphql',
+  generates: {
+    [target]: {
+      plugins: [{ add: { content: '/* dynamic */' } }, 'typescript'],
+    },
+  },
+};
+"#,
+        )
+        .expect("write codegen.mjs");
+        let dyn_args = GenerateArgs {
+            config: Some(dyn_cfg),
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&dyn_args).expect("dynamic codegen.mjs via node fallback");
+        let dyn_out = fs::read_to_string(dir.join("out/dyn.ts")).expect("read dyn.ts");
+        assert!(dyn_out.starts_with("/* dynamic */\n"));
+        assert!(dyn_out.contains("ok: Scalars['Boolean']['output'];"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_fixture_45_codegen_ts_matches_expected_byte_for_byte() {
+        let fixture_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../parity/fixtures/45_add_banner_and_codegen_ts");
+        let dir = temp_dir("fixture45");
+        fs::copy(
+            fixture_dir.join("schema.graphql"),
+            dir.join("schema.graphql"),
+        )
+        .expect("copy sdl");
+        fs::copy(
+            fixture_dir.join("operations.graphql"),
+            dir.join("operations.graphql"),
+        )
+        .expect("copy ops");
+        fs::copy(fixture_dir.join("codegen.ts"), dir.join("codegen.ts")).expect("copy codegen.ts");
+
+        let args = GenerateArgs {
+            config: Some(dir.join("codegen.ts")),
+            ..GenerateArgs::default()
+        };
+        run_generate_once(&args).expect("run fixture 45 codegen.ts");
+
+        let exp_types =
+            fs::read_to_string(fixture_dir.join("expected/types.ts")).expect("read exp types");
+        let exp_ops =
+            fs::read_to_string(fixture_dir.join("expected/operations.ts")).expect("read exp ops");
+        let act_types = fs::read_to_string(dir.join("out/types.ts")).expect("read act types");
+        let act_ops = fs::read_to_string(dir.join("out/operations.ts")).expect("read act ops");
+
+        assert_eq!(act_types, exp_types);
+        assert_eq!(act_ops, exp_ops);
 
         let _ = fs::remove_dir_all(&dir);
     }

@@ -1,0 +1,15 @@
+query GetWorkspace($id: ID!) {
+  workspace(id: $id) {
+    id
+    name
+    tier
+    createdAt
+  }
+}
+
+mutation UpgradeWorkspace($input: UpgradePlanInput!) {
+  upgradePlan(input: $input) {
+    id
+    tier
+  }
+}

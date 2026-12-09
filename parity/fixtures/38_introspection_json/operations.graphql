@@ -1,0 +1,25 @@
+query ListInvoices($filter: InvoiceFilter, $key: LookupKey!) {
+  invoice(key: $key) {
+    id
+    amountCents
+    state
+    metadata
+  }
+  invoices(filter: $filter) {
+    id
+    createdAt
+    state
+  }
+  documents {
+    __typename
+    ... on Invoice { id amountCents }
+    ... on CreditNote { id reason }
+  }
+}
+
+mutation PayInvoice($id: ID!) {
+  markPaid(id: $id) {
+    id
+    state
+  }
+}

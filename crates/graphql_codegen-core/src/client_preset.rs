@@ -13,10 +13,9 @@ use crate::ast::{
     SelectionSet, Type, Value, VariableDefinition,
 };
 use crate::config::{CodegenConfig, DocumentMode, InlineFragmentTypes};
-use crate::extract::{extract_documents, is_extractable_code_file, ExtractionWarning};
-use crate::naming::convert_name;
+use crate::extract::ExtractionWarning;
+use crate::naming::{convert_type_name, convert_type_name_bare};
 use crate::operations::operations_plugin;
-use crate::parser::parse_document;
 use crate::schema::Schema;
 use crate::validate::validate_documents;
 use crate::{assemble, CodegenError, PluginOutput, Source};
@@ -85,37 +84,10 @@ pub fn generate_client_preset(
     let mut warnings = Vec::new();
     let mut loaded: Vec<LoadedSource> = Vec::new();
 
-    for src in sorted {
-        if is_extractable_code_file(&src.name) {
-            let mut extracted = extract_documents(&src.name, &src.body);
-            warnings.append(&mut extracted.warnings);
-            for doc_item in extracted.documents {
-                if doc_item.body.trim().is_empty() {
-                    continue;
-                }
-                let parsed =
-                    parse_document(&doc_item.body).map_err(|e| CodegenError::InSource {
-                        source_name: format!("{}:{}", doc_item.source_name, doc_item.line),
-                        error: Box::new(e),
-                    })?;
-                loaded.push(LoadedSource {
-                    raw_sdl: doc_item.raw_sdl,
-                    document: parsed,
-                });
-            }
-        } else {
-            let trimmed = src.body.trim();
-            if trimmed.is_empty() {
-                continue;
-            }
-            let parsed = parse_document(&src.body).map_err(|e| CodegenError::InSource {
-                source_name: src.name.clone(),
-                error: Box::new(e),
-            })?;
-            loaded.push(LoadedSource {
-                raw_sdl: src.body.replace("\r\n", "\n"),
-                document: parsed,
-            });
+    for item in crate::extract_and_parse_sources_parallel(&sorted)? {
+        warnings.extend(item.warnings);
+        for (raw_sdl, document) in item.docs {
+            loaded.push(LoadedSource { raw_sdl, document });
         }
     }
 
@@ -150,12 +122,12 @@ pub fn generate_client_preset(
         for def in &item.document.definitions {
             match def {
                 Definition::Fragment(f) => {
-                    first_var = Some(fragment_var_name(&f.name));
+                    first_var = Some(fragment_var_name(&f.name, &effective_cfg));
                     break;
                 }
                 Definition::Operation(op) => {
                     if let Some(name) = &op.name {
-                        first_var = Some(operation_var_name(name));
+                        first_var = Some(operation_var_name(name, &effective_cfg));
                         break;
                     }
                 }
@@ -208,12 +180,12 @@ pub fn generate_client_preset(
     Ok(ClientPresetOutput { files, warnings })
 }
 
-fn fragment_var_name(name: &str) -> String {
-    convert_name(&format!("{name}FragmentDoc"))
+fn fragment_var_name(name: &str, cfg: &CodegenConfig) -> String {
+    convert_type_name_bare(cfg, &format!("{name}FragmentDoc"))
 }
 
-fn operation_var_name(name: &str) -> String {
-    convert_name(&format!("{name}Document"))
+fn operation_var_name(name: &str, cfg: &CodegenConfig) -> String {
+    convert_type_name_bare(cfg, &format!("{name}Document"))
 }
 
 fn emit_graphql_ts(
@@ -272,10 +244,12 @@ fn emit_graphql_ts(
     let add_out = PluginOutput {
         prepend: vec!["/* eslint-disable */".to_string()],
         content: String::new(),
+        append: Vec::new(),
     };
     let tdn_out = PluginOutput {
         prepend: tdn_prepend,
         content: tdn_parts.join("\n"),
+        append: Vec::new(),
     };
     Ok(assemble(&[add_out, ops_out, tdn_out]))
 }
@@ -411,8 +385,8 @@ fn emit_fragment_doc(
     fragments_by_name: &HashMap<String, &FragmentDefinition>,
     cfg: &CodegenConfig,
 ) -> String {
-    let var_name = fragment_var_name(&frag.name);
-    let type_name = convert_name(&format!("{}Fragment", frag.name));
+    let var_name = fragment_var_name(&frag.name, cfg);
+    let type_name = convert_type_name(cfg, &format!("{}Fragment", frag.name));
     if cfg.document_mode == DocumentMode::String {
         let printed = escape_template_body(&print_fragment(frag));
         let doc = format!("\n    {printed}\n    ");
@@ -456,10 +430,10 @@ fn emit_operation_doc(
     cfg: &CodegenConfig,
 ) -> Option<String> {
     let op_name = op.name.as_deref()?;
-    let var_name = operation_var_name(op_name);
+    let var_name = operation_var_name(op_name, cfg);
     let suffix = op.kind.pascal();
-    let result_type = convert_name(&format!("{op_name}{suffix}"));
-    let vars_type = convert_name(&format!("{op_name}{suffix}Variables"));
+    let result_type = convert_type_name(cfg, &format!("{op_name}{suffix}"));
+    let vars_type = convert_type_name(cfg, &format!("{op_name}{suffix}Variables"));
 
     let dep_names = collect_transitive_spreads(&op.selection_set, fragments_by_name);
     let dep_set: HashSet<&str> = dep_names.iter().map(String::as_str).collect();

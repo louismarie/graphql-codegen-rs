@@ -1,0 +1,27 @@
+fragment MemberSummary on Member {
+  id
+  name
+}
+
+query BoardOverview($filter: TaskFilter, $includeEmail: Boolean!) {
+  tasks(filter: $filter) {
+    id
+    title
+    priority
+    dueAt
+    assignee {
+      ...MemberSummary
+      contact: email @include(if: $includeEmail)
+    }
+  }
+  activity {
+    __typename
+    ... on Task {
+      id
+      title
+    }
+    ... on Member {
+      ...MemberSummary
+    }
+  }
+}

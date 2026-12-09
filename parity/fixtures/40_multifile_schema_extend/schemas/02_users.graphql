@@ -1,0 +1,19 @@
+interface Timestamped {
+  createdAt: DateTime!
+}
+
+extend interface Entity {
+  version: Int!
+}
+
+extend enum UserRole {
+  AUDITOR
+  GUEST @deprecated(reason: "Use VIEWER")
+}
+
+extend type User implements Timestamped {
+  version: Int!
+  createdAt: DateTime!
+  role: UserRole!
+  email: String
+}

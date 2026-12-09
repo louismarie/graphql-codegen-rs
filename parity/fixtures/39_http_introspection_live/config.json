@@ -1,0 +1,6 @@
+{
+  "scalars": {
+    "UUID": "string",
+    "Timestamp": "number"
+  }
+}

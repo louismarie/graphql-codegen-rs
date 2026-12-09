@@ -1,0 +1,1 @@
+500-file TypeScript/TSX/Vue SFC monorepo stress fixture (250 .vue + 250 .ts/.tsx) exercising parallel GraphQL document extraction.

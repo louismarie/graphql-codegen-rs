@@ -1,0 +1,30 @@
+fragment CustomerCard on Customer {
+  id
+  fullName
+  status
+}
+
+query CustomerDetail($id: ID!, $filter: CustomerFilter) {
+  customer(id: $id) {
+    ...CustomerCard
+    orders(limit: 5) {
+      id
+      totalCents
+      placedAt
+    }
+  }
+  customers(filter: $filter) {
+    ...CustomerCard
+  }
+  lookup(q: "test") {
+    __typename
+    ... on Customer {
+      id
+      fullName
+    }
+    ... on Order {
+      id
+      totalCents
+    }
+  }
+}

@@ -32,6 +32,7 @@
 //   node oracle/run-oracle.mjs versions
 
 import { execFile } from 'node:child_process';
+import { createServer } from 'node:http';
 import {
   copyFileSync,
   existsSync,
@@ -53,6 +54,7 @@ const REPO_ROOT = resolve(ORACLE_DIR, '..');
 const require = createRequire(import.meta.url);
 
 const UPSTREAM_PACKAGES = [
+  '@graphql-codegen/add',
   '@graphql-codegen/cli',
   '@graphql-codegen/typescript',
   '@graphql-codegen/typescript-operations',
@@ -93,9 +95,17 @@ function parseArgs(argv) {
   return { flags, positional };
 }
 
+function hasFixtureSchema(dir) {
+  return (
+    existsSync(join(dir, 'schema.graphql')) ||
+    existsSync(join(dir, 'schema.json')) ||
+    existsSync(join(dir, 'schemas'))
+  );
+}
+
 function listFixtures(fixturesDir, only) {
   const ids = readdirSync(fixturesDir, { withFileTypes: true })
-    .filter(d => d.isDirectory() && existsSync(join(fixturesDir, d.name, 'schema.graphql')))
+    .filter(d => d.isDirectory() && hasFixtureSchema(join(fixturesDir, d.name)))
     .map(d => d.name)
     .sort();
   return only.length ? ids.filter(id => only.includes(id)) : ids;
@@ -115,12 +125,21 @@ function walkFilesSorted(dir) {
 }
 
 function loadFixture(dir) {
-  const schemaPath = join(dir, 'schema.graphql');
+  const schemasDir = join(dir, 'schemas');
+  const schemaJsonPath = join(dir, 'schema.json');
+  const schemaSdlPath = join(dir, 'schema.graphql');
   const opsPath = join(dir, 'operations.graphql');
   const docsDir = join(dir, 'documents');
   const configPath = join(dir, 'config.json');
   const fixtureMetaPath = join(dir, 'fixture.json');
   const meta = existsSync(fixtureMetaPath) ? JSON.parse(readFileSync(fixtureMetaPath, 'utf8')) : {};
+
+  let schemaPath = schemaSdlPath;
+  if (existsSync(schemasDir)) {
+    schemaPath = walkFilesSorted(schemasDir);
+  } else if (existsSync(schemaJsonPath)) {
+    schemaPath = schemaJsonPath;
+  }
 
   let documents = null;
   if (existsSync(docsDir)) {
@@ -134,13 +153,46 @@ function loadFixture(dir) {
 
   return {
     mode: meta.mode ?? 'standard',
+    schemaSource: meta.schemaSource ?? 'file',
+    headers: meta.headers ?? {},
+    add: meta.add ?? [],
     presetConfig: meta.presetConfig ?? {},
     schemaPath,
+    schemaJsonPath: existsSync(schemaJsonPath) ? schemaJsonPath : null,
     documents,
     docsDir: existsSync(docsDir) ? docsDir : null,
     config: existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {},
     consumerPath: existsSync(join(dir, 'consumer.ts')) ? join(dir, 'consumer.ts') : null,
   };
+}
+
+function startMockGraphqlServer(jsonPayload, expectedHeaders) {
+  return new Promise((resolveStart, rejectStart) => {
+    const server = createServer((req, res) => {
+      const chunks = [];
+      req.on('data', c => chunks.push(c));
+      req.on('end', () => {
+        for (const [k, v] of Object.entries(expectedHeaders)) {
+          const got = req.headers[k.toLowerCase()];
+          if (got !== v) {
+            res.writeHead(401, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ errors: [{ message: `missing/invalid header ${k}` }] }));
+            return;
+          }
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(jsonPayload);
+      });
+    });
+    server.on('error', rejectStart);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolveStart({
+        url: `http://127.0.0.1:${addr.port}/graphql`,
+        close: () => new Promise(r => server.close(r)),
+      });
+    });
+  });
 }
 
 let generateFn = null;
@@ -161,91 +213,109 @@ async function runUpstream(fixtureDir) {
   const generate = await upstreamGenerate();
   const fx = loadFixture(fixtureDir);
 
-  if (fx.mode === 'client-preset') {
-    const outDir = join(fixtureDir, '__oracle_client__') + '/';
-    const config = {
-      schema: fx.schemaPath,
-      documents: fx.documents,
-      generates: {
-        [outDir]: {
-          preset: 'client',
-          presetConfig: fx.presetConfig,
-          config: fx.config,
-        },
-      },
-      silent: true,
-      cwd: ORACLE_DIR,
-      pluginLoader: name => import(require.resolve(name)),
-    };
-    const files = await generate(config, false);
-    const result = {};
-    for (const f of files) {
-      const rel = relative(outDir, f.filename).replaceAll('\\', '/');
-      result[rel] = f.content;
-    }
-    return result;
+  let mockServer = null;
+  let schemaSpec = fx.schemaPath;
+  if (fx.schemaSource === 'http-introspection') {
+    const payload = readFileSync(fx.schemaJsonPath, 'utf8');
+    mockServer = await startMockGraphqlServer(payload, fx.headers);
+    schemaSpec = [{ [mockServer.url]: { headers: fx.headers } }];
   }
 
-  if (fx.mode === 'near-operation-file') {
-    const baseDir = fx.docsDir ?? fixtureDir;
-    const baseTypesPath = fx.presetConfig.baseTypesPath ?? 'types.ts';
+  try {
+    if (fx.mode === 'client-preset') {
+      const outDir = join(fixtureDir, '__oracle_client__') + '/';
+      const config = {
+        schema: schemaSpec,
+        documents: fx.documents,
+        generates: {
+          [outDir]: {
+            preset: 'client',
+            presetConfig: fx.presetConfig,
+            config: fx.config,
+          },
+        },
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const rel = relative(outDir, f.filename).replaceAll('\\', '/');
+        result[rel] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'near-operation-file') {
+      const baseDir = fx.docsDir ?? fixtureDir;
+      const baseTypesPath = fx.presetConfig.baseTypesPath ?? 'types.ts';
+      const generates = {
+        [join(baseDir, baseTypesPath)]: {
+          plugins: ['typescript'],
+          config: fx.config,
+        },
+        [baseDir + '/']: {
+          preset: 'near-operation-file',
+          presetConfig: {
+            extension: '.generated.ts',
+            baseTypesPath,
+            ...fx.presetConfig,
+          },
+          plugins: ['typescript-operations'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        documents: fx.documents,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const rel = relative(baseDir, f.filename).replaceAll('\\', '/');
+        result[rel] = f.content;
+      }
+      return result;
+    }
+
+    const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
     const generates = {
-      [join(baseDir, baseTypesPath)]: {
-        plugins: ['typescript'],
+      [join(fixtureDir, '__oracle__', 'types.ts')]: {
+        plugins: [...addPlugins, 'typescript'],
         config: fx.config,
       },
-      [baseDir + '/']: {
-        preset: 'near-operation-file',
-        presetConfig: {
-          extension: '.generated.ts',
-          baseTypesPath,
-          ...fx.presetConfig,
-        },
-        plugins: ['typescript-operations'],
+      [join(fixtureDir, '__oracle__', 'operations.ts')]: {
+        plugins: [...addPlugins, 'typescript-operations'],
         config: fx.config,
       },
     };
     const config = {
-      schema: fx.schemaPath,
-      documents: fx.documents,
+      schema: schemaSpec,
       generates,
       silent: true,
       cwd: ORACLE_DIR,
       pluginLoader: name => import(require.resolve(name)),
     };
+    if (fx.documents) {
+      config.documents = fx.documents;
+    }
     const files = await generate(config, false);
     const result = {};
     for (const f of files) {
-      const rel = relative(baseDir, f.filename).replaceAll('\\', '/');
-      result[rel] = f.content;
+      const base = f.filename.split(/[\\/]/).pop();
+      result[base] = f.content;
     }
     return result;
+  } finally {
+    if (mockServer) {
+      await mockServer.close();
+    }
   }
-
-  const generates = {
-    [join(fixtureDir, '__oracle__', 'types.ts')]: { plugins: ['typescript'], config: fx.config },
-    [join(fixtureDir, '__oracle__', 'operations.ts')]: {
-      plugins: ['typescript-operations'],
-      config: fx.config,
-    },
-  };
-  const config = {
-    schema: fx.schemaPath,
-    generates,
-    silent: true,
-    cwd: ORACLE_DIR,
-    pluginLoader: name => import(require.resolve(name)),
-  };
-  if (fx.documents) {
-    config.documents = fx.documents;
-  }
-  const files = await generate(config, false);
-  const result = {};
-  for (const f of files) {
-    const base = f.filename.split(/[\\/]/).pop();
-    result[base] = f.content;
-  }
-  return result;
 }
 
 function median(values) {

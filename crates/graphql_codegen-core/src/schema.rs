@@ -289,15 +289,9 @@ impl Schema {
             }
         }
 
-        for name in &order {
-            if let Some(p) = pending.get(name) {
-                if !p.defined {
-                    return Err(CodegenError::Schema(format!(
-                        "Cannot extend type \"{name}\" because it is not defined."
-                    )));
-                }
-            }
-        }
+        // Upstream `@graphql-tools/merge` converts standalone `extend type/input/enum/interface/union`
+        // definitions into concrete types (common in modular multi-file and federated schemas).
+        let _ = order;
 
         let mut types: Vec<NamedType> = Vec::with_capacity(pending.len() + 5);
         for builtin in BUILT_IN_SCALARS {

@@ -1,0 +1,8 @@
+query LatestRelease($channel: ReleaseChannel) {
+  latestRelease(channel: $channel) {
+    id
+    version
+    channel
+    publishedAt
+  }
+}

@@ -142,6 +142,95 @@ pub enum DocumentMode {
     String,
 }
 
+/// Granular `namingConvention` object (`{ typeNames?, enumValues?, transformUnderscore? }`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NamingConventionMap {
+    #[serde(default)]
+    pub type_names: Option<String>,
+    #[serde(default)]
+    pub enum_values: Option<String>,
+    #[serde(default)]
+    pub transform_underscore: Option<bool>,
+}
+
+/// `namingConvention`: either a single converter string (e.g. `"keep"`,
+/// `"change-case-all#pascalCase"`) or a per-category object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum NamingConvention {
+    Single(String),
+    Map(NamingConventionMap),
+}
+
+/// Placement mode for `@graphql-codegen/add` plugin.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(rename_all = "camelCase")]
+pub enum AddPlacement {
+    #[default]
+    Prepend,
+    Content,
+    Append,
+}
+
+/// Configuration for `@graphql-codegen/add` plugin.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddPluginConfig {
+    pub content: Vec<String>,
+    #[serde(default)]
+    pub placement: AddPlacement,
+}
+
+impl AddPluginConfig {
+    pub fn prepend(content: impl Into<String>) -> Self {
+        AddPluginConfig {
+            content: vec![content.into()],
+            placement: AddPlacement::Prepend,
+        }
+    }
+
+    pub fn from_value(val: &serde_json::Value) -> Result<Self, CodegenError> {
+        let obj = val.as_object().ok_or_else(|| {
+            CodegenError::Config("`add` plugin configuration must be an object".into())
+        })?;
+        let placement = match obj.get("placement").and_then(|v| v.as_str()) {
+            None | Some("prepend") => AddPlacement::Prepend,
+            Some("content") => AddPlacement::Content,
+            Some("append") => AddPlacement::Append,
+            Some(other) => {
+                return Err(CodegenError::Config(format!(
+                    "Configuration provided for 'add' plugin is invalid: value of 'placement' field is not valid (got \"{other}\", valid values are: prepend, content, append)"
+                )));
+            }
+        };
+        let content = match obj.get("content") {
+            Some(serde_json::Value::String(s)) if !s.is_empty() => vec![s.clone()],
+            Some(serde_json::Value::Array(arr)) if !arr.is_empty() => {
+                let mut items = Vec::with_capacity(arr.len());
+                for item in arr {
+                    let s = item.as_str().ok_or_else(|| {
+                        CodegenError::Config(
+                            "`add` plugin `content` array elements must be strings".into(),
+                        )
+                    })?;
+                    items.push(s.to_string());
+                }
+                items
+            }
+            _ => {
+                return Err(CodegenError::Config(
+                    "Configuration provided for 'add' plugin is invalid: \"content\" is missing!"
+                        .into(),
+                ));
+            }
+        };
+        Ok(AddPluginConfig { content, placement })
+    }
+}
+
 /// Plugin options shared by the `typescript`, `typescript-operations`, and preset emitters.
 ///
 /// Unknown options are rejected instead of silently ignored so that an unsupported upstream
@@ -185,6 +274,28 @@ pub struct CodegenConfig {
     /// Deduplicate identical fragment definitions across documents and generated document nodes.
     #[serde(default)]
     pub dedupe_fragments: bool,
+    /// `typescript`: only emit Scalars, Enums, and InputObjects (omit Objects, Interfaces, Unions).
+    #[serde(default)]
+    pub only_operation_types: bool,
+    /// `typescript-operations`: accepted for config compatibility with `@graphql-codegen/cli@8`
+    /// (`typescript-operations@7` always emits pre-resolved operation types).
+    #[serde(default)]
+    pub pre_resolve_types: Option<bool>,
+    /// Prefix prepended to generated type names.
+    #[serde(default)]
+    pub types_prefix: String,
+    /// Suffix appended to generated type names.
+    #[serde(default)]
+    pub types_suffix: String,
+    /// Whether `typesPrefix` applies to enum type names (default: `true`).
+    #[serde(default)]
+    pub enum_prefix: Option<bool>,
+    /// Whether `typesSuffix` applies to enum type names (default: `true`).
+    #[serde(default)]
+    pub enum_suffix: Option<bool>,
+    /// Naming convention for generated types and enum values (`"keep"`, `"change-case-all#pascalCase"`, etc.).
+    #[serde(default)]
+    pub naming_convention: Option<NamingConvention>,
     /// Fragment spread typing strategy (`inline`, `combine`, `mask`).
     #[serde(default)]
     pub inline_fragment_types: InlineFragmentTypes,
@@ -200,6 +311,14 @@ pub struct CodegenConfig {
 }
 
 impl CodegenConfig {
+    pub fn enum_prefix_enabled(&self) -> bool {
+        self.enum_prefix.unwrap_or(true)
+    }
+
+    pub fn enum_suffix_enabled(&self) -> bool {
+        self.enum_suffix.unwrap_or(true)
+    }
+
     pub fn validate(&self) -> Result<(), CodegenError> {
         for (name, mapping) in &self.scalars {
             for t in [mapping.input(), mapping.output()] {
@@ -221,6 +340,9 @@ impl CodegenConfig {
                     "defaultScalarType must not be empty".into(),
                 ));
             }
+        }
+        if let Some(nc) = &self.naming_convention {
+            crate::naming::validate_naming_convention(nc)?;
         }
         Ok(())
     }

@@ -1,0 +1,16 @@
+fragment ticket_row on support_ticket {
+  id
+  subject
+  status
+}
+
+query fetch_tickets($filter: ticket_filter) {
+  list_tickets(filter: $filter) {
+    ...ticket_row
+    created_at
+    assigned_agent {
+      id
+      display_name
+    }
+  }
+}

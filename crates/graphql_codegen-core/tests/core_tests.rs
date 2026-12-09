@@ -1,8 +1,9 @@
 #![forbid(unsafe_code)]
 
 use graphql_codegen_core::{
-    build_schema, declared_symbols, generate, parse_documents, parser, CodegenConfig, CodegenError,
-    CodegenRequest, Plugin, ScalarMapping, Source,
+    build_schema, declared_symbols, generate, parse_documents, parse_introspection_json, parser,
+    AddPlacement, AddPluginConfig, CodegenConfig, CodegenError, CodegenRequest, NamingConvention,
+    NamingConventionMap, Plugin, ScalarMapping, Source,
 };
 use proptest::prelude::*;
 
@@ -360,4 +361,117 @@ proptest! {
             prop_assert!(syms.contains(name));
         }
     }
+
+    #[test]
+    fn fuzz_introspection_json_never_panics(input in "\\PC{0,512}") {
+        let _ = parse_introspection_json(&input);
+        let wrapped = format!(r#"{{"data":{{"__schema":{input}}}}}"#);
+        let _ = parse_introspection_json(&wrapped);
+    }
+}
+
+#[test]
+fn naming_convention_add_plugin_and_extend_only_schema() {
+    let schema_sources = vec![
+        Source::new("a.graphql", "extend type Query { get_item(id: ID!): order_item }"),
+        Source::new(
+            "b.graphql",
+            "enum order_state { OPEN_NOW closed_ok }\ntype order_item { id: ID! state: order_state! }",
+        ),
+    ];
+    let ops = vec![Source::new(
+        "op.graphql",
+        "query fetch_item($id: ID!) { get_item(id: $id) { id state } }",
+    )];
+
+    // Test namingConvention: "keep" + typesPrefix + typesSuffix + add plugin (prepend & append)
+    let cfg_keep = CodegenConfig {
+        naming_convention: Some(NamingConvention::Single("keep".to_string())),
+        types_prefix: "Api".to_string(),
+        types_suffix: "Model".to_string(),
+        ..CodegenConfig::default()
+    };
+    let out = generate(&CodegenRequest {
+        schema: schema_sources.clone(),
+        documents: ops.clone(),
+        plugins: vec![
+            Plugin::Add(AddPluginConfig::prepend("/* eslint-disable */")),
+            Plugin::Typescript,
+            Plugin::Add(AddPluginConfig {
+                content: vec!["// EOF".to_string()],
+                placement: AddPlacement::Append,
+            }),
+        ],
+        config: cfg_keep,
+    })
+    .expect("keep + add generates");
+    assert!(out.starts_with("/* eslint-disable */\n"));
+    assert!(out.contains("export type Apiorder_itemModel ="));
+    assert!(out.contains("OPEN_NOWModel = 'OPEN_NOW'"));
+    assert!(out.ends_with("// EOF"));
+
+    // Test upper-case#upperCase on enumValues + camelCase on typeNames
+    let cfg_obj = CodegenConfig {
+        naming_convention: Some(NamingConvention::Map(NamingConventionMap {
+            type_names: Some("change-case-all#camelCase".to_string()),
+            enum_values: Some("upper-case#upperCase".to_string()),
+            transform_underscore: None,
+        })),
+        ..CodegenConfig::default()
+    };
+    let out_obj = generate(&CodegenRequest {
+        schema: schema_sources,
+        documents: ops,
+        plugins: vec![Plugin::Typescript],
+        config: cfg_obj,
+    })
+    .expect("object namingConvention generates");
+    assert!(out_obj.contains("export type orderItem ="));
+    assert!(out_obj.contains("CLOSED_OK = 'closed_ok'"));
+}
+
+#[test]
+fn parallel_multi_file_extraction_is_deterministic() {
+    let schema = build_schema(&[Source::new(
+        "schema.graphql",
+        "type Item { id: ID! title: String! }\ntype Query { item(id: ID!): Item }\n",
+    )])
+    .expect("schema builds");
+
+    let mut sources_fwd = Vec::new();
+    for i in 0..64 {
+        let pad = format!("{i:03}");
+        if i % 2 == 0 {
+            sources_fwd.push(Source::new(
+                format!("src/Item{pad}.vue"),
+                format!(
+                    "<template><div/></template>\n<script setup lang=\"ts\">\nconst Q = graphql(`query Q{pad}($id: ID!) {{ item(id: $id) {{ id title }} }}`);\n</script>\n"
+                ),
+            ));
+        } else {
+            sources_fwd.push(Source::new(
+                format!("src/item{pad}.ts"),
+                format!(
+                    "export const Q = /* GraphQL */ `query Q{pad}($id: ID!) {{ item(id: $id) {{ id title }} }}`;\n"
+                ),
+            ));
+        }
+    }
+    let mut sources_rev = sources_fwd.clone();
+    sources_rev.reverse();
+
+    let docs_fwd = parse_documents(&sources_fwd).expect("parallel fwd parses");
+    let docs_rev = parse_documents(&sources_rev).expect("parallel rev parses");
+    assert_eq!(docs_fwd.len(), 64);
+    assert_eq!(docs_fwd, docs_rev);
+
+    let out = graphql_codegen_core::generate_with(
+        &schema,
+        &docs_fwd,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig::default(),
+    )
+    .expect("generates 64 parallel operations");
+    assert!(out.contains("export type Q000Query ="));
+    assert!(out.contains("export type Q063Query ="));
 }

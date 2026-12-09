@@ -1,0 +1,6 @@
+{
+  "preResolveTypes": false,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

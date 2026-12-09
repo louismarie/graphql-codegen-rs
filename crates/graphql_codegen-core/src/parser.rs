@@ -25,6 +25,16 @@ pub fn parse_document(source: &str) -> Result<Document, CodegenError> {
     parser.document()
 }
 
+/// Parses a single constant GraphQL value literal (e.g. `defaultValue` from introspection JSON).
+pub fn parse_value(source: &str) -> Result<Value, CodegenError> {
+    let mut parser = Parser::new(source)?;
+    let val = parser.value(true)?;
+    if !parser.peek(&TokenKind::Eof) {
+        return Err(parser.unexpected());
+    }
+    Ok(val)
+}
+
 impl<'a> Parser<'a> {
     pub fn new(source: &'a str) -> Result<Self, CodegenError> {
         let mut lexer = Lexer::new(source);
