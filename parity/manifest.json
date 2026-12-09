@@ -626,6 +626,114 @@
       "category": "config",
       "description": "Combined production frontend config: onlyOperationTypes: true, preResolveTypes: false, dedupeFragments: true, nonOptionalTypename: true, skipTypeNameForRoot: true, arrayInputCoercion: false, defaultScalarType: \"unknown\".",
       "fixture": "fixtures/104_only_operation_types_and_pre_resolve_false"
+    },
+    {
+      "id": "105_client_preset_no_fragment_masking",
+      "category": "presets",
+      "description": "client-preset with fragmentMasking: false, gqlTagName: \"gql\", enumsAsTypes: true, useTypeImports: true + strict consumer.ts.",
+      "fixture": "fixtures/105_client_preset_no_fragment_masking"
+    },
+    {
+      "id": "106_client_preset_custom_unmask_function",
+      "category": "presets",
+      "description": "client-preset with custom fragmentMasking: { unmaskFunctionName: \"getFragmentData\" }, gqlTagName: \"gql\", useTypeImports: true + consumer.ts.",
+      "fixture": "fixtures/106_client_preset_custom_unmask_function"
+    },
+    {
+      "id": "107_client_preset_persisted_documents_docnode",
+      "category": "presets",
+      "description": "client-preset with persistedDocuments: true in DocumentNode mode verifying exact sha256 hashes, mutation field order preservation, and persisted-documents.json manifest.",
+      "fixture": "fixtures/107_client_preset_persisted_documents_docnode"
+    },
+    {
+      "id": "108_client_preset_persisted_documents_string_mode",
+      "category": "presets",
+      "description": "client-preset with persistedDocuments: true, documentMode: \"string\", enumsAsTypes: true, and useTypeImports: true.",
+      "fixture": "fixtures/108_client_preset_persisted_documents_string_mode"
+    },
+    {
+      "id": "109_client_preset_persisted_replace_with_hash",
+      "category": "presets",
+      "description": "client-preset with persistedDocuments: { mode: \"replaceDocumentWithHash\", hashPropertyName: \"documentId\" } in string documentMode.",
+      "fixture": "fixtures/109_client_preset_persisted_replace_with_hash"
+    },
+    {
+      "id": "110_client_preset_persisted_sha1_and_defer",
+      "category": "presets",
+      "description": "client-preset with persistedDocuments sha1 hashAlgorithm, custom hashPropertyName, and @defer fragment metadata.",
+      "fixture": "fixtures/110_client_preset_persisted_sha1_and_defer"
+    },
+    {
+      "id": "111_client_preset_vue_tsx_string_mode_enums",
+      "category": "presets",
+      "description": "client-preset across .vue SFC and .tsx files with documentMode: \"string\", gqlTagName: \"gql\", getFragmentData unmasking, enumsAsTypes: true, and useTypeImports: true.",
+      "fixture": "fixtures/111_client_preset_vue_tsx_string_mode_enums"
+    },
+    {
+      "id": "112_near_op_folder_and_custom_extension",
+      "category": "presets",
+      "description": "near-operation-file with folder: \"__generated__\", custom extension: \".types.ts\", importTypesNamespace: \"SchemaTypes\", and useTypeImports: true.",
+      "fixture": "fixtures/112_near_op_folder_and_custom_extension"
+    },
+    {
+      "id": "113_near_op_cross_dir_fragment_imports_combine",
+      "category": "presets",
+      "description": "near-operation-file with cross-directory relative fragment imports (inlineFragmentTypes: \"combine\"), __generated__ subfolder, custom namespace, and polymorphic Node fragment.",
+      "fixture": "fixtures/113_near_op_cross_dir_fragment_imports_combine"
+    },
+    {
+      "id": "114_near_op_cross_dir_fragment_imports_mask",
+      "category": "presets",
+      "description": "near-operation-file with deeply nested cross-directory relative fragment imports (../../shared/user.generated) under inlineFragmentTypes: \"mask\".",
+      "fixture": "fixtures/114_near_op_cross_dir_fragment_imports_mask"
+    },
+    {
+      "id": "115_near_op_vue_ts_tsx_colocated",
+      "category": "presets",
+      "description": "near-operation-file co-located generation across .ts, .tsx, and .vue SFC files with __generated__ subfolder, .gql.ts extension, and cross-directory fragment imports.",
+      "fixture": "fixtures/115_near_op_vue_ts_tsx_colocated"
+    },
+    {
+      "id": "116_near_op_nested_base_types_path",
+      "category": "presets",
+      "description": "near-operation-file with nested baseTypesPath (schema/base-types.ts), custom importTypesNamespace, and value imports (useTypeImports: false).",
+      "fixture": "fixtures/116_near_op_nested_base_types_path"
+    },
+    {
+      "id": "117_federation_v2_subgraph_typescript_and_ops",
+      "category": "federation",
+      "description": "Apollo Federation v2 subgraph (@link, @key, @external, @requires, @provides, @shareable, @inaccessible, @override, @tag, _entities, _service) with federation: true across typescript and typescript-operations.",
+      "fixture": "fixtures/117_federation_v2_subgraph_typescript_and_ops"
+    },
+    {
+      "id": "118_federation_v2_subgraph_resolvers_link",
+      "category": "federation",
+      "description": "Apollo Federation v2 @link subgraph with automatic federationSpec injection, repeatable @key, @requires, @provides, @external, and typescript-resolvers.",
+      "fixture": "fixtures/118_federation_v2_subgraph_resolvers_link"
+    },
+    {
+      "id": "119_federation_v2_entities_service_fullstack",
+      "category": "federation",
+      "description": "Apollo Federation v2 fullstack schema with explicit _entities/_service/_Entity/_Service resolvers, operations, and fragment-matcher.",
+      "fixture": "fixtures/119_federation_v2_entities_service_fullstack"
+    },
+    {
+      "id": "120_federation_v2_interface_key_and_non_resolvable",
+      "category": "federation",
+      "description": "Apollo Federation v2 interface @key, composite nested @key(fields: \"id org { slug }\"), resolvable: false stub entity, and multi-@requires combinations in typescript-resolvers.",
+      "fixture": "fixtures/120_federation_v2_interface_key_and_non_resolvable"
+    },
+    {
+      "id": "121_validator_cyclic_fragment_spread_error",
+      "category": "validation",
+      "description": "GraphQL spec validator rejects cyclic fragment spreads (FragA -> FragB -> FragA) cleanly matching upstream.",
+      "fixture": "fixtures/121_validator_cyclic_fragment_spread_error"
+    },
+    {
+      "id": "122_validator_invalid_variable_and_unknown_field_error",
+      "category": "validation",
+      "description": "GraphQL spec validator rejects non-input variable type (: User!) and unknown field cleanly matching upstream.",
+      "fixture": "fixtures/122_validator_invalid_variable_and_unknown_field_error"
     }
   ]
 }

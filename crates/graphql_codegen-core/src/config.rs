@@ -674,6 +674,15 @@ pub struct CodegenConfig {
     /// Enable Apollo Federation (`__resolveReference`, `FederationTypes`, `FederationReferenceTypes`, `ReferenceResolver`).
     #[serde(default)]
     pub federation: bool,
+    /// Disable automatic injection of legacy Federation v1 directives (`@key`, `@external`, `@requires`, `@provides`) and `scalar _FieldSet`.
+    #[serde(default)]
+    pub disable_federation_directive_and_scalar_injection: bool,
+    /// Optional extension appended to relative imports in presets (e.g. `".js"` for ESM NodeNext).
+    #[serde(default)]
+    pub import_extension: Option<String>,
+    /// Wrap generated output in `declare global { ... }` and omit local module imports.
+    #[serde(default)]
+    pub global_namespace: bool,
     /// Suffix appended to per-type resolver names (default: `"Resolvers"`).
     #[serde(default)]
     pub resolver_type_suffix: Option<String>,

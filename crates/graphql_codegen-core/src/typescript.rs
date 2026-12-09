@@ -297,7 +297,27 @@ impl TsCtx<'_> {
         }
     }
 
+    fn is_removed_federation_type(&self, t: &NamedType) -> bool {
+        if !self.cfg.federation {
+            return false;
+        }
+        match &t.def {
+            TypeDef::Union(_) => t.name == "_Entity" || t.name == "_Any",
+            TypeDef::Object(_) => t.name == "_Service",
+            _ => false,
+        }
+    }
+
+    fn is_removed_federation_field(&self, t: &NamedType, f: &FieldDef) -> bool {
+        self.cfg.federation
+            && self.schema.query_type.as_deref() == Some(t.name.as_str())
+            && (f.name == "_entities" || f.name == "_service")
+    }
+
     fn type_definition(&self, t: &NamedType) -> String {
+        if self.is_removed_federation_type(t) {
+            return String::new();
+        }
         match &t.def {
             TypeDef::Scalar => String::new(),
             TypeDef::Object(o) => {
@@ -503,7 +523,12 @@ impl TsCtx<'_> {
             };
             fields.push(indent(&format!("{ro}{key}: '{}';", t.name), 1));
         }
-        fields.extend(o.fields.iter().map(|f| self.field_line(f)));
+        fields.extend(
+            o.fields
+                .iter()
+                .filter(|f| !self.is_removed_federation_field(t, f))
+                .map(|f| self.field_line(f)),
+        );
         let mut decl = Decl::new()
             .export(!self.cfg.no_export)
             .kind(kind)
@@ -552,7 +577,7 @@ impl TsCtx<'_> {
         };
         o.fields
             .iter()
-            .filter(|f| !f.args.is_empty())
+            .filter(|f| !self.is_removed_federation_field(t, f) && !f.args.is_empty())
             .map(|f| {
                 let raw = format!(
                     "{}{sep}{}Args",

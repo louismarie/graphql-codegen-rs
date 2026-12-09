@@ -1,0 +1,7 @@
+{
+  "mode": "client-preset",
+  "presetConfig": {
+    "fragmentMasking": false,
+    "gqlTagName": "gql"
+  }
+}

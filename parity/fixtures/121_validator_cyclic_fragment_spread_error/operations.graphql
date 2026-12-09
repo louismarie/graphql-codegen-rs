@@ -1,0 +1,15 @@
+fragment FragA on User {
+  id
+  ...FragB
+}
+
+fragment FragB on User {
+  name
+  ...FragA
+}
+
+query CyclicQuery($id: ID!) {
+  user(id: $id) {
+    ...FragA
+  }
+}

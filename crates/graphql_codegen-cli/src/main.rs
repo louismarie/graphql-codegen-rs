@@ -7,13 +7,15 @@ mod yaml;
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, fetch_introspection_json, generate_client_preset, generate_near_operation_files,
-    generate_with_output_path, is_http_url, parse_documents_with_warnings, validate,
-    write_if_changed, AddPluginConfig, AvoidOptionals, ClientPresetConfig, CodegenConfig,
-    DocumentMode, NamingConvention, NearOperationFileConfig, Plugin, ScalarMapping, Source,
+    generate_with_output_path, is_http_url, parse_sourced_documents_with_warnings,
+    validate_project, validate_sourced_documents, write_if_changed, AddPluginConfig,
+    AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph,
+    NamingConvention, NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode,
+    Plugin, ScalarMapping, Source, SourcedDocument, ValidationOptions, ValidationReport,
     WriteOutcome, WriteStats,
 };
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command as ProcessCommand, ExitCode};
@@ -41,7 +43,48 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Generate TypeScript types/operations/presets from GraphQL schema and documents
-    Generate(GenerateArgs),
+    Generate(Box<GenerateArgs>),
+    /// Validate GraphQL schemas and documents against the GraphQL spec with file:line:col diagnostics
+    Validate(ValidateArgs),
+}
+
+#[derive(Debug, Clone, Default, Args)]
+struct ValidateArgs {
+    /// Path to a codegen.yml / codegen.yaml / codegen.json / codegen.ts / codegen.js configuration file
+    #[arg(short, long)]
+    config: Option<PathBuf>,
+
+    /// GraphQL schema file path(s), glob pattern(s), introspection JSON, or HTTP/HTTPS endpoint URL(s)
+    #[arg(short, long = "schema")]
+    schema: Vec<String>,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
+
+    /// GraphQL documents file path(s) or glob pattern(s) (`.graphql`, `.gql`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`)
+    #[arg(short, long = "documents")]
+    documents: Vec<String>,
+
+    /// Do not fail on unused fragments (`NoUnusedFragments`)
+    #[arg(long)]
+    allow_unused_fragments: bool,
+
+    /// Do not fail on unused variables (`NoUnusedVariables`)
+    #[arg(long)]
+    allow_unused_variables: bool,
+
+    /// Output format (`text` or `json`)
+    #[arg(long, default_value = "text")]
+    format: String,
+
+    /// Allow config paths and glob patterns outside the project root directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress all CLI output (exit code still reflects success/failure)
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Default, Args)]
@@ -833,6 +876,44 @@ fn parse_client_preset_config(preset_cfg: Option<&Value>) -> Result<ClientPreset
             _ => {}
         }
     }
+    if let Some(pd) = obj.get("persistedDocuments") {
+        match pd {
+            Value::Bool(true) => {
+                out.persisted_documents = Some(PersistedDocumentsConfig::default());
+            }
+            Value::Bool(false) | Value::Null => {
+                out.persisted_documents = None;
+            }
+            Value::Object(pd_obj) => {
+                let mut cfg = PersistedDocumentsConfig::default();
+                if let Some(prop) = pd_obj.get("hashPropertyName").and_then(|v| v.as_str()) {
+                    if !prop.is_empty() {
+                        cfg.hash_property_name = prop.to_string();
+                    }
+                }
+                if let Some(mode) = pd_obj.get("mode").and_then(|v| v.as_str()) {
+                    cfg.mode = match mode {
+                        "replaceDocumentWithHash" => {
+                            PersistedDocumentsMode::ReplaceDocumentWithHash
+                        }
+                        "embedHashInDocument" | "" => PersistedDocumentsMode::EmbedHashInDocument,
+                        other => {
+                            return Err(format!(
+                                "unsupported persistedDocuments.mode \"{other}\" (expected `embedHashInDocument` or `replaceDocumentWithHash`)"
+                            ));
+                        }
+                    };
+                }
+                if let Some(alg) = pd_obj.get("hashAlgorithm").and_then(|v| v.as_str()) {
+                    if !alg.is_empty() {
+                        cfg.hash_algorithm = alg.to_string();
+                    }
+                }
+                out.persisted_documents = Some(cfg);
+            }
+            _ => {}
+        }
+    }
     Ok(out)
 }
 
@@ -1300,8 +1381,8 @@ fn run_generate_once(
 
         match &target.kind {
             TargetKind::Plugins(plugins) => {
-                let (documents, warnings) =
-                    parse_documents_with_warnings(&doc_sources).map_err(|e| e.to_string())?;
+                let (sourced_docs, warnings) = parse_sourced_documents_with_warnings(&doc_sources)
+                    .map_err(|e| e.to_string())?;
                 timings.scan_documents += t_docs.elapsed();
                 for w in &warnings {
                     log.warn(&format!(
@@ -1311,10 +1392,20 @@ fn run_generate_once(
                 }
 
                 let t_val = Instant::now();
-                if !documents.is_empty() {
-                    validate::validate_documents(&schema, &documents).map_err(|e| e.to_string())?;
+                if !sourced_docs.is_empty() {
+                    let sourced: Vec<SourcedDocument<'_>> = sourced_docs
+                        .iter()
+                        .map(|(name, document)| SourcedDocument {
+                            source_name: name.as_str(),
+                            document,
+                        })
+                        .collect();
+                    validate_sourced_documents(&schema, &sourced, &ValidationOptions::codegen())
+                        .into_codegen_result()
+                        .map_err(|e| e.to_string())?;
                 }
                 timings.validate += t_val.elapsed();
+                let documents: Vec<_> = sourced_docs.into_iter().map(|(_, d)| d).collect();
 
                 let t_gen = Instant::now();
                 let out_path_str = if target.output_path == Path::new("-") {
@@ -1543,6 +1634,544 @@ fn collect_watch_snapshot(
     snap
 }
 
+fn plugins_depend_on_documents(plugins: &[Plugin]) -> bool {
+    plugins.iter().any(|p| {
+        matches!(
+            p,
+            Plugin::TypescriptOperations
+                | Plugin::TypedDocumentNode
+                | Plugin::TypescriptVueApollo
+                | Plugin::TypescriptReactApollo
+        )
+    })
+}
+
+struct WatchTargetState {
+    target: OutputTarget,
+    schema_paths: BTreeSet<PathBuf>,
+    doc_paths: BTreeSet<PathBuf>,
+    graph: IncrementalGraph,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct WatchRebuildStats {
+    targets_rebuilt: usize,
+    targets_skipped: usize,
+    files_written: usize,
+    files_unchanged: usize,
+    affected_doc_files: usize,
+}
+
+struct IncrementalWatchEngine {
+    base_dir: PathBuf,
+    confine_to_root: bool,
+    global_hooks: HooksConfig,
+    states: Vec<WatchTargetState>,
+}
+
+impl IncrementalWatchEngine {
+    fn init(args: &GenerateArgs) -> Result<(Self, WriteStats), String> {
+        let log = LogConfig::from_args(args);
+        let resolved = resolve_targets(args)?;
+        let mut states = Vec::with_capacity(resolved.targets.len());
+        let mut stats = WriteStats::default();
+        let mut drift_files = Vec::new();
+        let mut all_written = Vec::new();
+
+        for target in resolved.targets {
+            let schema_sources = load_schema_sources(
+                &resolved.base_dir,
+                &target.schema_entries,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+            )?;
+            let doc_sources = load_sources(
+                &resolved.base_dir,
+                &target.document_patterns,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )?;
+            let schema_paths: BTreeSet<PathBuf> = target
+                .schema_entries
+                .iter()
+                .filter_map(|e| match e {
+                    SchemaEntry::Pattern(p) => Some(p.clone()),
+                    SchemaEntry::Http { .. } => None,
+                })
+                .collect::<Vec<_>>()
+                .pipe(|pats| {
+                    if pats.is_empty() {
+                        BTreeSet::new()
+                    } else {
+                        glob::expand_patterns(&resolved.base_dir, &pats)
+                            .unwrap_or_default()
+                            .into_iter()
+                            .collect()
+                    }
+                });
+            let doc_paths: BTreeSet<PathBuf> =
+                doc_sources.iter().map(|s| PathBuf::from(&s.name)).collect();
+
+            let graph = IncrementalGraph::build(&schema_sources, &doc_sources)
+                .map_err(|e| e.to_string())?;
+
+            let mut target_written = Vec::new();
+            emit_full_target_from_graph(
+                &resolved.base_dir,
+                resolved.confine_to_root,
+                args,
+                &target,
+                &graph,
+                log,
+                &mut stats,
+                &mut drift_files,
+                &mut target_written,
+            )?;
+            all_written.extend(target_written);
+
+            states.push(WatchTargetState {
+                target,
+                schema_paths,
+                doc_paths,
+                graph,
+            });
+        }
+
+        Ok((
+            IncrementalWatchEngine {
+                base_dir: resolved.base_dir,
+                confine_to_root: resolved.confine_to_root,
+                global_hooks: resolved.global_hooks,
+                states,
+            },
+            stats,
+        ))
+    }
+
+    fn collect_snapshot(&self, args: &GenerateArgs) -> WatchSnapshot {
+        let targets: Vec<&OutputTarget> = self.states.iter().map(|s| &s.target).collect();
+        let mut snap = WatchSnapshot::new();
+        if let Some(cfg) = &args.config {
+            if let Some(stamp) = file_stamp(cfg) {
+                snap.insert(cfg.clone(), stamp);
+            }
+        }
+        for target in targets {
+            let local_schemas: Vec<String> = target
+                .schema_entries
+                .iter()
+                .filter_map(|e| match e {
+                    SchemaEntry::Pattern(p) => Some(p.clone()),
+                    SchemaEntry::Http { .. } => None,
+                })
+                .collect();
+            if let Ok(paths) = glob::expand_patterns(&self.base_dir, &local_schemas) {
+                for p in paths {
+                    if let Some(stamp) = file_stamp(&p) {
+                        snap.insert(p, stamp);
+                    }
+                }
+            }
+            if !target.document_patterns.is_empty() {
+                if let Ok(paths) = glob::expand_patterns(&self.base_dir, &target.document_patterns)
+                {
+                    for p in paths {
+                        if let Some(stamp) = file_stamp(&p) {
+                            snap.insert(p, stamp);
+                        }
+                    }
+                }
+            }
+        }
+        snap
+    }
+
+    fn apply_changes(
+        &mut self,
+        args: &GenerateArgs,
+        changed_paths: &[PathBuf],
+        removed_paths: &[PathBuf],
+    ) -> Result<WatchRebuildStats, String> {
+        let log = LogConfig::from_args(args);
+        if let Some(cfg) = &args.config {
+            if changed_paths.iter().any(|p| p == cfg) || removed_paths.iter().any(|p| p == cfg) {
+                let (fresh, write_stats) = IncrementalWatchEngine::init(args)?;
+                let n = fresh.states.len();
+                *self = fresh;
+                return Ok(WatchRebuildStats {
+                    targets_rebuilt: n,
+                    targets_skipped: 0,
+                    files_written: write_stats.written,
+                    files_unchanged: write_stats.unchanged,
+                    affected_doc_files: 0,
+                });
+            }
+        }
+
+        let changed_set: BTreeSet<PathBuf> = changed_paths.iter().cloned().collect();
+        let removed_set: BTreeSet<PathBuf> = removed_paths.iter().cloned().collect();
+        let mut rebuild = WatchRebuildStats::default();
+        let mut all_written: Vec<PathBuf> = Vec::new();
+
+        for state in &mut self.states {
+            let mut schema_changed = false;
+            let mut affected_docs: BTreeSet<String> = BTreeSet::new();
+
+            // Check schema changes (existing or newly added schema files matching patterns).
+            let local_schema_pats: Vec<String> = state
+                .target
+                .schema_entries
+                .iter()
+                .filter_map(|e| match e {
+                    SchemaEntry::Pattern(p) => Some(p.clone()),
+                    SchemaEntry::Http { .. } => None,
+                })
+                .collect();
+            let current_schema_paths: BTreeSet<PathBuf> = if local_schema_pats.is_empty() {
+                BTreeSet::new()
+            } else {
+                glob::expand_patterns(&self.base_dir, &local_schema_pats)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .collect()
+            };
+            for p in &removed_set {
+                if state.schema_paths.contains(p) {
+                    let name = p.to_string_lossy().to_string();
+                    if state
+                        .graph
+                        .remove_schema_file(&name)
+                        .map_err(|e| e.to_string())?
+                    {
+                        schema_changed = true;
+                    }
+                }
+            }
+            for p in &changed_set {
+                if current_schema_paths.contains(p) {
+                    let body = fs::read_to_string(p)
+                        .map_err(|e| format!("failed to read {}: {e}", p.display()))?;
+                    let src = Source::new(p.to_string_lossy().to_string(), body);
+                    if state
+                        .graph
+                        .update_schema_file(&src)
+                        .map_err(|e| e.to_string())?
+                    {
+                        schema_changed = true;
+                    }
+                }
+            }
+            state.schema_paths = current_schema_paths;
+
+            // Check document changes (only if this target consumes documents).
+            if !state.target.document_patterns.is_empty() {
+                let mut touched_docs: Vec<PathBuf> = Vec::new();
+                for p in &changed_set {
+                    if state.doc_paths.contains(p) {
+                        touched_docs.push(p.clone());
+                    }
+                }
+                // Only re-expand globs if there is a changed path we haven't seen yet.
+                let has_unknown_change = changed_set
+                    .iter()
+                    .any(|p| !state.doc_paths.contains(p) && !state.schema_paths.contains(p));
+                if has_unknown_change {
+                    if let Ok(expanded) =
+                        glob::expand_patterns(&self.base_dir, &state.target.document_patterns)
+                    {
+                        for p in expanded {
+                            if changed_set.contains(&p) && !state.doc_paths.contains(&p) {
+                                state.doc_paths.insert(p.clone());
+                                touched_docs.push(p);
+                            }
+                        }
+                    }
+                }
+
+                for p in &removed_set {
+                    if state.doc_paths.remove(p) {
+                        let inv = state.graph.remove_document_file(&p.to_string_lossy());
+                        affected_docs.extend(inv.affected_doc_files);
+                    }
+                }
+
+                for p in touched_docs {
+                    let body = fs::read_to_string(&p)
+                        .map_err(|e| format!("failed to read {}: {e}", p.display()))?;
+                    let src = Source::new(p.to_string_lossy().to_string(), body);
+                    let inv = state
+                        .graph
+                        .update_document_file(&src)
+                        .map_err(|e| e.to_string())?;
+                    for w in &inv.warnings {
+                        log.warn(&format!(
+                            "warning: {}:{}: {}",
+                            w.source_name, w.line, w.message
+                        ));
+                    }
+                    affected_docs.extend(inv.affected_doc_files);
+                }
+            }
+
+            if !schema_changed && affected_docs.is_empty() {
+                rebuild.targets_skipped += 1;
+                continue;
+            }
+
+            // Skip pure-schema targets (e.g. `types.ts` with `typescript` plugin) when only
+            // document files changed!
+            if !schema_changed {
+                if let TargetKind::Plugins(plugins) = &state.target.kind {
+                    if !plugins_depend_on_documents(plugins) {
+                        rebuild.targets_skipped += 1;
+                        continue;
+                    }
+                }
+            }
+
+            rebuild.targets_rebuilt += 1;
+            rebuild.affected_doc_files += affected_docs.len();
+            let mut target_stats = WriteStats::default();
+            let mut drift_files = Vec::new();
+            let mut target_written = Vec::new();
+
+            if schema_changed {
+                emit_full_target_from_graph(
+                    &self.base_dir,
+                    self.confine_to_root,
+                    args,
+                    &state.target,
+                    &state.graph,
+                    log,
+                    &mut target_stats,
+                    &mut drift_files,
+                    &mut target_written,
+                )?;
+            } else {
+                match &state.target.kind {
+                    TargetKind::NearOperationFile(preset_cfg) => {
+                        let base_out_str = state.target.output_path.to_string_lossy().to_string();
+                        let out_files = state
+                            .graph
+                            .regenerate_near_operation_files(
+                                &affected_docs,
+                                &base_out_str,
+                                &state.target.config,
+                                preset_cfg,
+                            )
+                            .map_err(|e| e.to_string())?;
+                        for (out_path, content) in &out_files {
+                            write_or_check_file(
+                                &self.base_dir,
+                                Path::new(out_path),
+                                content,
+                                false,
+                                true,
+                                state.target.overwrite,
+                                self.confine_to_root,
+                                args.allow_unsafe_paths,
+                                log,
+                                &mut target_stats,
+                                &mut drift_files,
+                                &mut target_written,
+                            )?;
+                        }
+                    }
+                    TargetKind::ClientPreset(preset_cfg) => {
+                        let out = state
+                            .graph
+                            .regenerate_client_preset(&state.target.config, preset_cfg)
+                            .map_err(|e| e.to_string())?;
+                        for (rel_name, content) in &out.files {
+                            let full_path = state.target.output_path.join(rel_name);
+                            write_or_check_file(
+                                &self.base_dir,
+                                &full_path,
+                                content,
+                                false,
+                                true,
+                                state.target.overwrite,
+                                self.confine_to_root,
+                                args.allow_unsafe_paths,
+                                log,
+                                &mut target_stats,
+                                &mut drift_files,
+                                &mut target_written,
+                            )?;
+                        }
+                    }
+                    TargetKind::Plugins(plugins) => {
+                        let out_path_str = if state.target.output_path == Path::new("-") {
+                            None
+                        } else {
+                            state.target.output_path.to_str()
+                        };
+                        let rendered = state
+                            .graph
+                            .regenerate_plugins(plugins, &state.target.config, out_path_str)
+                            .map_err(|e| e.to_string())?;
+                        if state.target.output_path == Path::new("-") {
+                            print!("{rendered}");
+                        } else {
+                            write_or_check_file(
+                                &self.base_dir,
+                                &state.target.output_path,
+                                &rendered,
+                                false,
+                                true,
+                                state.target.overwrite,
+                                self.confine_to_root,
+                                args.allow_unsafe_paths,
+                                log,
+                                &mut target_stats,
+                                &mut drift_files,
+                                &mut target_written,
+                            )?;
+                        }
+                    }
+                }
+            }
+
+            if !args.no_hooks && !target_written.is_empty() {
+                for written_file in &target_written {
+                    for cmd in self
+                        .global_hooks
+                        .after_one_file_write
+                        .iter()
+                        .chain(state.target.hooks.after_one_file_write.iter())
+                    {
+                        execute_hook_command(
+                            &self.base_dir,
+                            cmd,
+                            std::slice::from_ref(written_file),
+                            log,
+                        )?;
+                    }
+                }
+                for cmd in &state.target.hooks.after_all_file_write {
+                    execute_hook_command(&self.base_dir, cmd, &target_written, log)?;
+                }
+            }
+
+            rebuild.files_written += target_stats.written;
+            rebuild.files_unchanged += target_stats.unchanged;
+            all_written.extend(target_written);
+        }
+
+        if !args.no_hooks && !all_written.is_empty() {
+            for cmd in &self.global_hooks.after_all_file_write {
+                execute_hook_command(&self.base_dir, cmd, &all_written, log)?;
+            }
+        }
+
+        Ok(rebuild)
+    }
+}
+
+trait PipeExt: Sized {
+    fn pipe<R>(self, f: impl FnOnce(Self) -> R) -> R {
+        f(self)
+    }
+}
+
+impl<T> PipeExt for T {}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_full_target_from_graph(
+    base_dir: &Path,
+    confine: bool,
+    args: &GenerateArgs,
+    target: &OutputTarget,
+    graph: &IncrementalGraph,
+    log: LogConfig,
+    stats: &mut WriteStats,
+    drift_files: &mut Vec<String>,
+    target_written: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    match &target.kind {
+        TargetKind::Plugins(plugins) => {
+            let out_path_str = if target.output_path == Path::new("-") {
+                None
+            } else {
+                target.output_path.to_str()
+            };
+            let rendered = graph
+                .regenerate_plugins(plugins, &target.config, out_path_str)
+                .map_err(|e| e.to_string())?;
+            if target.output_path == Path::new("-") {
+                print!("{rendered}");
+            } else {
+                write_or_check_file(
+                    base_dir,
+                    &target.output_path,
+                    &rendered,
+                    false,
+                    true,
+                    target.overwrite,
+                    confine,
+                    args.allow_unsafe_paths,
+                    log,
+                    stats,
+                    drift_files,
+                    target_written,
+                )?;
+            }
+        }
+        TargetKind::ClientPreset(preset_cfg) => {
+            let out = graph
+                .regenerate_client_preset(&target.config, preset_cfg)
+                .map_err(|e| e.to_string())?;
+            for (rel_name, content) in &out.files {
+                let full_path = target.output_path.join(rel_name);
+                write_or_check_file(
+                    base_dir,
+                    &full_path,
+                    content,
+                    false,
+                    true,
+                    target.overwrite,
+                    confine,
+                    args.allow_unsafe_paths,
+                    log,
+                    stats,
+                    drift_files,
+                    target_written,
+                )?;
+            }
+        }
+        TargetKind::NearOperationFile(preset_cfg) => {
+            let all_files = graph.doc_file_names();
+            let base_out_str = target.output_path.to_string_lossy().to_string();
+            let out_files = graph
+                .regenerate_near_operation_files(
+                    &all_files,
+                    &base_out_str,
+                    &target.config,
+                    preset_cfg,
+                )
+                .map_err(|e| e.to_string())?;
+            for (out_path, content) in &out_files {
+                write_or_check_file(
+                    base_dir,
+                    Path::new(out_path),
+                    content,
+                    false,
+                    true,
+                    target.overwrite,
+                    confine,
+                    args.allow_unsafe_paths,
+                    log,
+                    stats,
+                    drift_files,
+                    target_written,
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn run_watch(args: &GenerateArgs) -> Result<(), String> {
     if args.check {
         return Err("`--watch` cannot be combined with `--check`".to_string());
@@ -1550,66 +2179,110 @@ fn run_watch(args: &GenerateArgs) -> Result<(), String> {
     let interval = Duration::from_millis(args.watch_interval.max(50));
 
     let t0 = Instant::now();
-    let (mut base_dir, mut targets) = match run_generate_once(args) {
-        Ok((base_dir, targets, _)) => {
+    let mut engine = match IncrementalWatchEngine::init(args) {
+        Ok((eng, stats)) => {
             eprintln!(
-                "[watch] Initial generation complete in {:.2} ms",
-                t0.elapsed().as_secs_f64() * 1000.0
+                "[watch] Initial generation complete in {:.2} ms ({} written, {} unchanged)",
+                t0.elapsed().as_secs_f64() * 1000.0,
+                stats.written,
+                stats.unchanged,
             );
-            (base_dir, targets)
+            Some(eng)
         }
         Err(err) => {
             if !args.silent {
                 eprintln!("[watch] Initial generation error: {err}");
             }
-            let resolved = resolve_targets(args)?;
-            (resolved.base_dir, resolved.targets)
+            None
         }
     };
 
-    let mut prev = collect_watch_snapshot(args, &base_dir, &targets);
+    let mut prev = if let Some(eng) = &engine {
+        eng.collect_snapshot(args)
+    } else {
+        let resolved = resolve_targets(args)?;
+        collect_watch_snapshot(args, &resolved.base_dir, &resolved.targets)
+    };
     eprintln!(
-        "[watch] Watching {} file(s) (poll interval {} ms). Press Ctrl+C to stop.",
+        "[watch] Watching {} file(s) with incremental dependency graph (poll interval {} ms). Press Ctrl+C to stop.",
         prev.len(),
         interval.as_millis()
     );
 
     loop {
         thread::sleep(interval);
-        let current = collect_watch_snapshot(args, &base_dir, &targets);
+        let current = if let Some(eng) = &engine {
+            eng.collect_snapshot(args)
+        } else {
+            let resolved = resolve_targets(args)?;
+            collect_watch_snapshot(args, &resolved.base_dir, &resolved.targets)
+        };
         if current != prev {
-            let changed: Vec<String> = current
+            let changed_paths: Vec<PathBuf> = current
                 .iter()
                 .filter(|(k, v)| prev.get(*k) != Some(*v))
-                .map(|(k, _)| k.display().to_string())
+                .map(|(k, _)| k.clone())
+                .collect();
+            let removed_paths: Vec<PathBuf> = prev
+                .keys()
+                .filter(|k| !current.contains_key(*k))
+                .cloned()
+                .collect();
+            let labels: Vec<String> = changed_paths
+                .iter()
+                .map(|p| p.display().to_string())
                 .chain(
-                    prev.keys()
-                        .filter(|k| !current.contains_key(*k))
-                        .map(|k| format!("{} (removed)", k.display())),
+                    removed_paths
+                        .iter()
+                        .map(|p| format!("{} (removed)", p.display())),
                 )
                 .collect();
             eprintln!(
-                "[watch] Change detected ({}) — regenerating...",
-                changed.join(", ")
+                "[watch] Change detected ({}) — regenerating incrementally...",
+                labels.join(", ")
             );
             let start = Instant::now();
-            match run_generate_once(args) {
-                Ok((new_base, new_targets, _)) => {
-                    base_dir = new_base;
-                    targets = new_targets;
-                    eprintln!(
-                        "[watch] Regenerated in {:.2} ms",
-                        start.elapsed().as_secs_f64() * 1000.0
-                    );
-                }
-                Err(err) => {
-                    eprintln!(
-                        "[watch] Generation failed ({:.2} ms): {err}",
-                        start.elapsed().as_secs_f64() * 1000.0
-                    );
-                }
+            match &mut engine {
+                Some(eng) => match eng.apply_changes(args, &changed_paths, &removed_paths) {
+                    Ok(stats) => {
+                        eprintln!(
+                            "[watch] Incrementally rebuilt {} target(s) ({} skipped, {} written, {} unchanged) in {:.2} ms",
+                            stats.targets_rebuilt,
+                            stats.targets_skipped,
+                            stats.files_written,
+                            stats.files_unchanged,
+                            start.elapsed().as_secs_f64() * 1000.0
+                        );
+                    }
+                    Err(err) => {
+                        eprintln!(
+                            "[watch] Incremental rebuild failed ({:.2} ms): {err}",
+                            start.elapsed().as_secs_f64() * 1000.0
+                        );
+                    }
+                },
+                None => match IncrementalWatchEngine::init(args) {
+                    Ok((eng, stats)) => {
+                        engine = Some(eng);
+                        eprintln!(
+                            "[watch] Recovered and generated in {:.2} ms ({} written)",
+                            start.elapsed().as_secs_f64() * 1000.0,
+                            stats.written,
+                        );
+                    }
+                    Err(err) => {
+                        eprintln!(
+                            "[watch] Generation failed ({:.2} ms): {err}",
+                            start.elapsed().as_secs_f64() * 1000.0
+                        );
+                    }
+                },
             }
-            prev = collect_watch_snapshot(args, &base_dir, &targets);
+            prev = if let Some(eng) = &engine {
+                eng.collect_snapshot(args)
+            } else {
+                current
+            };
         }
     }
 }
@@ -1622,6 +2295,121 @@ fn run_generate(args: &GenerateArgs) -> Result<(), String> {
     }
 }
 
+fn run_validate(args: &ValidateArgs) -> Result<(), String> {
+    let report = run_validate_report(args)?;
+    let is_json = match args.format.as_str() {
+        "text" | "" => false,
+        "json" => true,
+        other => {
+            return Err(format!(
+                "unsupported --format \"{other}\" (expected `text` or `json`)"
+            ));
+        }
+    };
+
+    if !args.silent {
+        if is_json {
+            let rendered = serde_json::to_string_pretty(&report)
+                .map_err(|e| format!("failed to serialize validation report: {e}"))?;
+            println!("{rendered}");
+        } else if report.diagnostics.is_empty() {
+            eprintln!("Validation passed (0 errors, 0 warnings).");
+        } else {
+            for d in &report.diagnostics {
+                eprintln!("{d}");
+            }
+            eprintln!(
+                "Validation finished: {} error(s), {} warning(s).",
+                report.error_count(),
+                report.warning_count()
+            );
+        }
+    }
+
+    if report.has_errors() {
+        return Err(format!(
+            "GraphQL validation failed with {} error(s)",
+            report.error_count()
+        ));
+    }
+    Ok(())
+}
+
+fn run_validate_report(args: &ValidateArgs) -> Result<ValidationReport, String> {
+    let options = ValidationOptions {
+        check_unused_fragments: !args.allow_unused_fragments,
+        check_unused_variables: !args.allow_unused_variables,
+        check_arguments: true,
+        check_possible_fragment_spreads: true,
+        allow_identical_duplicate_fragments: false,
+    };
+
+    if let Some(config_path) = &args.config {
+        let gen_args = GenerateArgs {
+            config: Some(config_path.clone()),
+            schema: args.schema.clone(),
+            headers: args.headers.clone(),
+            documents: args.documents.clone(),
+            allow_unsafe_paths: args.allow_unsafe_paths,
+            silent: args.silent,
+            ..GenerateArgs::default()
+        };
+        let resolved = resolve_targets(&gen_args)?;
+        let mut combined = ValidationReport::default();
+        let mut seen_target_keys: std::collections::BTreeSet<String> =
+            std::collections::BTreeSet::new();
+        for target in &resolved.targets {
+            let key = format!("{:?}|{:?}", target.schema_entries, target.document_patterns);
+            if !seen_target_keys.insert(key) {
+                continue;
+            }
+            let schema_sources = load_schema_sources(
+                &resolved.base_dir,
+                &target.schema_entries,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+            )?;
+            let doc_sources = load_sources(
+                &resolved.base_dir,
+                &target.document_patterns,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )?;
+            let sub = validate_project(&schema_sources, &doc_sources, &options);
+            combined.diagnostics.extend(sub.diagnostics);
+        }
+        return Ok(combined);
+    }
+
+    if args.schema.is_empty() {
+        return Err(
+            "missing `--schema <PATH|URL>` (or `--config <codegen.yml|codegen.ts>`) for `validate`."
+                .to_string(),
+        );
+    }
+    let cli_headers: Vec<(String, String)> = args
+        .headers
+        .iter()
+        .map(|h| parse_header_arg(h))
+        .collect::<Result<Vec<_>, _>>()?;
+    let schema_entries = schema_entries_from_cli(&args.schema, &cli_headers);
+    let schema_sources = load_schema_sources(
+        Path::new("."),
+        &schema_entries,
+        false,
+        args.allow_unsafe_paths,
+    )?;
+    let doc_sources = load_sources(
+        Path::new("."),
+        &args.documents,
+        false,
+        args.allow_unsafe_paths,
+        "documents pattern",
+    )?;
+    Ok(validate_project(&schema_sources, &doc_sources, &options))
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -1631,7 +2419,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -1639,12 +2427,13 @@ fn main() -> ExitCode {
 
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
+        Some(Command::Validate(args)) => (args.silent, run_validate(args)),
         None if has_direct_generate_args(&cli.direct) => {
             (cli.direct.silent, run_generate(&cli.direct))
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs generate --schema schema.graphql --output types.ts` or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs generate --schema schema.graphql --output types.ts`, `graphql-codegen-rs validate --schema schema.graphql --documents ops.graphql`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;
@@ -2352,6 +3141,177 @@ generates:
         let sdl = fs::read_to_string(&sdl_out).expect("read printed.graphql");
         assert!(sdl.contains("type Query {"));
         assert!(sdl.contains("ok: Boolean!"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_validate_subcommand_reports_spans_and_passes_valid_project() {
+        let dir = temp_dir("validate_cmd");
+        let schema_path = dir.join("schema.graphql");
+        let ops_path = dir.join("ops.graphql");
+        fs::write(
+            &schema_path,
+            "type User { id: ID! name: String! }\ntype Query { user(id: ID!): User }\n",
+        )
+        .expect("write schema");
+        fs::write(
+            &ops_path,
+            "fragment Unused on User { id }\nquery Bad($u: User) {\n  user(id: \"1\") {\n    missingField\n  }\n}\n",
+        )
+        .expect("write bad ops");
+
+        let bad_args = ValidateArgs {
+            schema: vec![schema_path.to_string_lossy().to_string()],
+            documents: vec![ops_path.to_string_lossy().to_string()],
+            format: "json".to_string(),
+            silent: true,
+            ..ValidateArgs::default()
+        };
+        let report = run_validate_report(&bad_args).expect("validate report");
+        assert!(report.has_errors());
+        assert!(report
+            .diagnostics
+            .iter()
+            .any(|d| d.rule == "NoUnusedFragments"));
+        assert!(report
+            .diagnostics
+            .iter()
+            .any(|d| d.rule == "FieldsOnCorrectType"));
+        assert!(report
+            .diagnostics
+            .iter()
+            .any(|d| d.rule == "VariablesAreInputTypes"));
+        assert!(run_validate(&bad_args).is_err());
+
+        // Fix operations -> passes cleanly
+        fs::write(
+            &ops_path,
+            "fragment Used on User { id name }\nquery Good($id: ID!) {\n  user(id: $id) {\n    ...Used\n  }\n}\n",
+        )
+        .expect("write good ops");
+        run_validate(&bad_args).expect("valid project passes validate");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_incremental_watch_engine_500_files_skips_unchanged_targets_and_files() {
+        let dir = temp_dir("watch_500");
+        fs::create_dir_all(dir.join("shared")).expect("mkdir shared");
+        fs::write(
+            dir.join("schema.graphql"),
+            "type User { id: ID! name: String! role: String! }\ntype Query { user(id: ID!): User }\n",
+        )
+        .expect("write schema");
+        fs::write(
+            dir.join("shared/user.graphql"),
+            "fragment SharedUser on User { id name }\n",
+        )
+        .expect("write shared frag");
+
+        for i in 0..499 {
+            let mod_dir = dir.join(format!("src/m{:02}", i / 25));
+            fs::create_dir_all(&mod_dir).expect("mkdir mod");
+            if i % 2 == 0 {
+                let path = mod_dir.join(format!("Comp{i:03}.vue"));
+                let q = if i < 4 {
+                    format!("query Q{i}($id: ID!) {{ user(id: $id) {{ ...SharedUser }} }}")
+                } else {
+                    format!("query Q{i}($id: ID!) {{ user(id: $id) {{ id }} }}")
+                };
+                fs::write(
+                    path,
+                    format!("<template><div /></template>\n<script setup lang=\"ts\">\nconst Q = graphql(`{q}`);\n</script>\n"),
+                )
+                .expect("write vue");
+            } else {
+                let path = mod_dir.join(format!("op{i:03}.ts"));
+                fs::write(
+                    path,
+                    format!("export const Q = graphql(`query Q{i}($id: ID!) {{ user(id: $id) {{ id name }} }}`);\n"),
+                )
+                .expect("write ts");
+            }
+        }
+
+        let cfg_path = dir.join("codegen.yml");
+        fs::write(
+            &cfg_path,
+            r#"
+schema: schema.graphql
+documents:
+  - "shared/**/*.graphql"
+  - "src/**/*.vue"
+  - "src/**/*.ts"
+generates:
+  types.ts:
+    plugins:
+      - typescript
+  .:
+    preset: near-operation-file
+    presetConfig:
+      extension: .generated.ts
+      baseTypesPath: types.ts
+      folder: __generated__
+    plugins:
+      - typescript-operations
+    config:
+      inlineFragmentTypes: combine
+      useTypeImports: true
+"#,
+        )
+        .expect("write codegen.yml");
+
+        let args = GenerateArgs {
+            config: Some(cfg_path),
+            silent: true,
+            ..GenerateArgs::default()
+        };
+        let (mut engine, init_stats) =
+            IncrementalWatchEngine::init(&args).expect("init 500-file watch engine");
+        assert_eq!(init_stats.written, 501); // types.ts + 500 sibling generated files
+
+        let untouched_gen = dir.join("src/m01/__generated__/op025.generated.ts");
+        let untouched_mtime = fs::metadata(&untouched_gen)
+            .and_then(|m| m.modified())
+            .expect("untouched mtime");
+        let types_mtime = fs::metadata(dir.join("types.ts"))
+            .and_then(|m| m.modified())
+            .expect("types mtime");
+
+        // Edit 1 .vue file -> ONLY 1 file written, types.ts target skipped, 499 siblings untouched!
+        let edited_vue = dir.join("src/m04/Comp100.vue");
+        fs::write(
+            &edited_vue,
+            "<template><div /></template>\n<script setup lang=\"ts\">\nconst Q = graphql(`query Q100($id: ID!) { user(id: $id) { id name role } }`);\n</script>\n",
+        )
+        .expect("edit 1 vue file");
+
+        let stats = engine
+            .apply_changes(&args, &[edited_vue], &[])
+            .expect("incremental rebuild");
+        assert_eq!(stats.targets_rebuilt, 1);
+        assert_eq!(stats.targets_skipped, 1); // types.ts skipped!
+        assert_eq!(stats.files_written, 1);
+        assert_eq!(stats.affected_doc_files, 1);
+
+        let rebuilt_content =
+            fs::read_to_string(dir.join("src/m04/__generated__/Comp100.generated.ts"))
+                .expect("read rebuilt");
+        assert!(rebuilt_content.contains("role: string"));
+        assert_eq!(
+            fs::metadata(&untouched_gen)
+                .and_then(|m| m.modified())
+                .expect("mtime2"),
+            untouched_mtime
+        );
+        assert_eq!(
+            fs::metadata(dir.join("types.ts"))
+                .and_then(|m| m.modified())
+                .expect("types mtime2"),
+            types_mtime
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }

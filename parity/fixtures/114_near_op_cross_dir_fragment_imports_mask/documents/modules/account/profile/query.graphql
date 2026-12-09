@@ -1,0 +1,7 @@
+query AccountProfile($id: ID!) {
+  user(id: $id) {
+    ...MaskedUser
+    email
+    role
+  }
+}

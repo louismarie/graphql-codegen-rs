@@ -71,16 +71,28 @@ pub struct Lexer<'a> {
     pos: usize,
     line: usize,
     line_start: usize,
+    first_line: usize,
+    first_line_col_offset: usize,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(src: &'a str) -> Self {
+        Self::new_with_offset(src, 1, 1)
+    }
+
+    /// Creates a lexer whose 1-based starting position is `(start_line, start_col)`.
+    /// Useful when parsing GraphQL embedded inside `.ts`/`.tsx`/`.vue` template literals.
+    pub fn new_with_offset(src: &'a str, start_line: usize, start_col: usize) -> Self {
+        let base_line = start_line.max(1);
+        let col_offset = start_col.saturating_sub(1);
         let mut lexer = Lexer {
             src,
             bytes: src.as_bytes(),
             pos: 0,
-            line: 1,
+            line: base_line,
             line_start: 0,
+            first_line: base_line,
+            first_line_col_offset: col_offset,
         };
         // Skip a leading unicode BOM.
         if src.starts_with('\u{feff}') {
@@ -91,11 +103,17 @@ impl<'a> Lexer<'a> {
     }
 
     fn column(&self, pos: usize) -> usize {
-        self.src
+        let base = self
+            .src
             .get(self.line_start..pos)
             .map(|s| s.chars().count())
             .unwrap_or(0)
-            + 1
+            + 1;
+        if self.line == self.first_line {
+            base + self.first_line_col_offset
+        } else {
+            base
+        }
     }
 
     fn error(&self, pos: usize, message: impl Into<String>) -> CodegenError {

@@ -1,0 +1,4 @@
+{
+  "sha256:9eaca1fc85d4c24668370ff48bacec07866e4ca854810dad2e2ed11d5683a817": "fragment UserCore on User { id name } fragment UserWithRole on User { role ...UserCore } query GetUserAndOrder($orderId: ID!, $userId: ID!) { order(id: $orderId) { buyer { ...UserWithRole } status totalCents } user(id: $userId) { email ...UserCore } }",
+  "sha256:b0f9eed8d15b56aee3247d09e10305dc1182894f75ef41f2ffb8e96846cd7725": "mutation UpdateBoth($name: String!, $orderId: ID!, $userId: ID!) { updateUserName(id: $userId, name: $name) { id name } markOrderPaid(id: $orderId) { id status } }"
+}

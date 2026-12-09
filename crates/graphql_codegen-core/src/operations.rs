@@ -769,15 +769,17 @@ impl<'a> Ctx<'a> {
                     self.collect_output(tc, &i.selection_set, used, visited_frags, depth + 1);
                 }
                 Selection::FragmentSpread(s) => {
-                    if let Some(frag) = self.fragment_def(&s.name) {
-                        if visited_frags.insert(frag.name.as_str()) {
-                            self.collect_output(
-                                &frag.type_condition,
-                                &frag.selection_set,
-                                used,
-                                visited_frags,
-                                depth + 1,
-                            );
+                    if self.cfg.inline_fragment_types == InlineFragmentTypes::Inline {
+                        if let Some(frag) = self.fragment_def(&s.name) {
+                            if visited_frags.insert(frag.name.as_str()) {
+                                self.collect_output(
+                                    &frag.type_condition,
+                                    &frag.selection_set,
+                                    used,
+                                    visited_frags,
+                                    depth + 1,
+                                );
+                            }
                         }
                     }
                 }

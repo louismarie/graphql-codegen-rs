@@ -1,0 +1,6 @@
+{
+  "federation": false,
+  "scalars": {
+    "Money": "number"
+  }
+}

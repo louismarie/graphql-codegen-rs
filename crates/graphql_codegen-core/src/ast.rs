@@ -3,6 +3,23 @@
 
 use serde::Serialize;
 
+/// 1-based source location (`line:column`) captured during lexing/parsing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize)]
+pub struct Span {
+    pub line: usize,
+    pub column: usize,
+}
+
+impl Span {
+    pub const fn new(line: usize, column: usize) -> Self {
+        Span { line, column }
+    }
+
+    pub const fn is_known(self) -> bool {
+        self.line > 0
+    }
+}
+
 /// A parsed GraphQL document (SDL, executable definitions, or both).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Document {
@@ -51,6 +68,8 @@ pub struct SchemaDefinition {
     pub description: Option<String>,
     pub directives: Vec<Directive>,
     pub operation_types: Vec<(OperationKind, String)>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -84,6 +103,16 @@ impl TypeDefinition {
             TypeDefinition::InputObject(_) => "input",
         }
     }
+
+    pub fn span(&self) -> Span {
+        match self {
+            TypeDefinition::Scalar(t) => t.span,
+            TypeDefinition::Object(t) | TypeDefinition::Interface(t) => t.span,
+            TypeDefinition::Union(t) => t.span,
+            TypeDefinition::Enum(t) => t.span,
+            TypeDefinition::InputObject(t) => t.span,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -91,6 +120,8 @@ pub struct ScalarTypeDefinition {
     pub description: Option<String>,
     pub name: String,
     pub directives: Vec<Directive>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 /// Shared shape of `type` and `interface` definitions.
@@ -101,6 +132,8 @@ pub struct ObjectTypeDefinition {
     pub interfaces: Vec<String>,
     pub directives: Vec<Directive>,
     pub fields: Vec<FieldDefinition>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -110,6 +143,10 @@ pub struct FieldDefinition {
     pub arguments: Vec<InputValueDefinition>,
     pub ty: Type,
     pub directives: Vec<Directive>,
+    #[serde(skip)]
+    pub span: Span,
+    #[serde(skip)]
+    pub type_span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -119,6 +156,10 @@ pub struct InputValueDefinition {
     pub ty: Type,
     pub default_value: Option<Value>,
     pub directives: Vec<Directive>,
+    #[serde(skip)]
+    pub span: Span,
+    #[serde(skip)]
+    pub type_span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -127,6 +168,8 @@ pub struct UnionTypeDefinition {
     pub name: String,
     pub directives: Vec<Directive>,
     pub members: Vec<String>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -135,6 +178,8 @@ pub struct EnumTypeDefinition {
     pub name: String,
     pub directives: Vec<Directive>,
     pub values: Vec<EnumValueDefinition>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -142,6 +187,8 @@ pub struct EnumValueDefinition {
     pub description: Option<String>,
     pub name: String,
     pub directives: Vec<Directive>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -150,6 +197,8 @@ pub struct InputObjectTypeDefinition {
     pub name: String,
     pub directives: Vec<Directive>,
     pub fields: Vec<InputValueDefinition>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -159,6 +208,8 @@ pub struct DirectiveDefinition {
     pub arguments: Vec<InputValueDefinition>,
     pub repeatable: bool,
     pub locations: Vec<String>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
@@ -202,6 +253,8 @@ pub struct Directive {
 pub struct Argument {
     pub name: String,
     pub value: Value,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -224,6 +277,8 @@ pub struct OperationDefinition {
     pub variable_definitions: Vec<VariableDefinition>,
     pub directives: Vec<Directive>,
     pub selection_set: SelectionSet,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -232,6 +287,10 @@ pub struct VariableDefinition {
     pub ty: Type,
     pub default_value: Option<Value>,
     pub directives: Vec<Directive>,
+    #[serde(skip)]
+    pub span: Span,
+    #[serde(skip)]
+    pub type_span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -253,6 +312,8 @@ pub struct Field {
     pub arguments: Vec<Argument>,
     pub directives: Vec<Directive>,
     pub selection_set: Option<SelectionSet>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 impl Field {
@@ -266,6 +327,8 @@ impl Field {
 pub struct FragmentSpread {
     pub name: String,
     pub directives: Vec<Directive>,
+    #[serde(skip)]
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -273,6 +336,10 @@ pub struct InlineFragment {
     pub type_condition: Option<String>,
     pub directives: Vec<Directive>,
     pub selection_set: SelectionSet,
+    #[serde(skip)]
+    pub span: Span,
+    #[serde(skip)]
+    pub type_condition_span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -281,6 +348,10 @@ pub struct FragmentDefinition {
     pub type_condition: String,
     pub directives: Vec<Directive>,
     pub selection_set: SelectionSet,
+    #[serde(skip)]
+    pub span: Span,
+    #[serde(skip)]
+    pub type_condition_span: Span,
 }
 
 /// Prints a block string the way `graphql-js` `printBlockString()` does.

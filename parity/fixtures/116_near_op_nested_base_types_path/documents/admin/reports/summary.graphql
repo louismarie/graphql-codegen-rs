@@ -1,0 +1,5 @@
+query AdminSummary($id: ID!) {
+  order(id: $id) {
+    ...OrderLine
+  }
+}

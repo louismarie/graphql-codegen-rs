@@ -32,9 +32,13 @@ pub mod typed_document_node;
 pub mod typescript;
 pub mod validate;
 pub mod vue_apollo;
+pub mod watch_graph;
 
-pub use cache::{sha256_bytes, sha256_hex, write_if_changed, WriteOutcome, WriteStats};
-pub use client_preset::{generate_client_preset, ClientPresetConfig, ClientPresetOutput};
+pub use cache::{sha1_hex, sha256_bytes, sha256_hex, write_if_changed, WriteOutcome, WriteStats};
+pub use client_preset::{
+    generate_client_preset, generate_document_hash, normalize_and_print_document_node,
+    ClientPresetConfig, ClientPresetOutput, PersistedDocumentsConfig, PersistedDocumentsMode,
+};
 pub use config::{
     AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
     DeclarationKind, DeclarationKindObject, DocumentMode, EnumValueScalar, EnumValuesConfig,
@@ -53,6 +57,12 @@ pub use near_operation_file::{
     generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
 };
 pub use schema::Schema;
+pub use validate::{
+    validate_documents, validate_project, validate_schema_sources, validate_sourced_documents,
+    DiagnosticLocation, DiagnosticSeverity, SourcedDocument, ValidationDiagnostic,
+    ValidationOptions, ValidationReport,
+};
+pub use watch_graph::{IncrementalGraph, InvalidationResult};
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -212,7 +222,7 @@ fn in_source(name: &str, error: CodegenError) -> CodegenError {
     }
 }
 
-fn is_blank(body: &str) -> bool {
+pub(crate) fn is_blank(body: &str) -> bool {
     let mut lexer = lexer::Lexer::new(body);
     matches!(
         lexer.next_token(),
@@ -253,7 +263,7 @@ pub(crate) struct ParsedSourceItem {
     pub warnings: Vec<ExtractionWarning>,
 }
 
-fn extract_and_parse_one(s: &Source) -> Result<ParsedSourceItem, CodegenError> {
+pub(crate) fn extract_and_parse_one(s: &Source) -> Result<ParsedSourceItem, CodegenError> {
     let mut docs = Vec::new();
     let mut warnings = Vec::new();
     if extract::is_extractable_code_file(&s.name) {
@@ -263,8 +273,8 @@ fn extract_and_parse_one(s: &Source) -> Result<ParsedSourceItem, CodegenError> {
             if is_blank(&item.body) {
                 continue;
             }
-            let loc = format!("{}:{}", item.source_name, item.line);
-            let parsed = parser::parse_document(&item.body).map_err(|e| in_source(&loc, e))?;
+            let parsed = parser::parse_document_with_offset(&item.body, item.line, item.column)
+                .map_err(|e| in_source(&item.source_name, e))?;
             docs.push((item.raw_sdl, parsed));
         }
     } else if !is_blank(&s.body) {
@@ -355,6 +365,28 @@ pub fn parse_documents_with_warnings(
         warnings.extend(item.warnings);
         for (_, doc) in item.docs {
             docs.push(doc);
+        }
+    }
+    Ok((docs, warnings))
+}
+
+/// Owned `(source_name, parsed_document)` pairs plus any non-fatal extraction warnings.
+pub type ParsedSourcedDocuments = (Vec<(String, ast::Document)>, Vec<ExtractionWarning>);
+
+/// Same as [`parse_documents_with_warnings`], retaining each document's source file path
+/// for accurate `file:line:col` validation diagnostics.
+pub fn parse_sourced_documents_with_warnings(
+    sources: &[Source],
+) -> Result<ParsedSourcedDocuments, CodegenError> {
+    let mut sorted: Vec<&Source> = sources.iter().collect();
+    sorted.sort_by(|a, b| a.name.cmp(&b.name));
+    let items = extract_and_parse_sources_parallel(&sorted)?;
+    let mut docs = Vec::with_capacity(items.len());
+    let mut warnings = Vec::new();
+    for item in items {
+        warnings.extend(item.warnings);
+        for (_, doc) in item.docs {
+            docs.push((item.source_name.clone(), doc));
         }
     }
     Ok((docs, warnings))
@@ -451,35 +483,50 @@ pub fn generate_with_output_path(
     output_path: Option<&str>,
 ) -> Result<String, CodegenError> {
     config.validate()?;
+    let injected_schema;
+    let effective_schema = if config.federation
+        && !config.disable_federation_directive_and_scalar_injection
+        && !schema.has_federation_spec()
+    {
+        injected_schema = schema.with_federation_spec()?;
+        &injected_schema
+    } else {
+        schema
+    };
     if !documents.is_empty() {
-        validate::validate_documents(schema, documents)?;
+        validate::validate_documents(effective_schema, documents)?;
     }
     let has_tdn = plugins.contains(&Plugin::TypedDocumentNode);
     let mut outputs = Vec::with_capacity(plugins.len());
     for plugin in plugins {
         outputs.push(match plugin {
             Plugin::Typescript => {
-                typescript::typescript_plugin_with_documents(schema, documents, config)?
+                typescript::typescript_plugin_with_documents(effective_schema, documents, config)?
             }
             Plugin::TypescriptOperations => {
-                operations::operations_plugin(schema, documents, config)?
+                operations::operations_plugin(effective_schema, documents, config)?
             }
-            Plugin::TypedDocumentNode => {
-                typed_document_node::typed_document_node_plugin(schema, documents, config)?
-            }
+            Plugin::TypedDocumentNode => typed_document_node::typed_document_node_plugin(
+                effective_schema,
+                documents,
+                config,
+            )?,
             Plugin::TypescriptVueApollo => {
-                vue_apollo::vue_apollo_plugin(schema, documents, config, !has_tdn)?
+                vue_apollo::vue_apollo_plugin(effective_schema, documents, config, !has_tdn)?
             }
             Plugin::TypescriptReactApollo => {
-                react_apollo::react_apollo_plugin(schema, documents, config, !has_tdn)?
+                react_apollo::react_apollo_plugin(effective_schema, documents, config, !has_tdn)?
             }
-            Plugin::TypescriptResolvers => resolvers::resolvers_plugin(schema, config)?,
+            Plugin::TypescriptResolvers => resolvers::resolvers_plugin(effective_schema, config)?,
             Plugin::FragmentMatcher => {
-                fragment_matcher::fragment_matcher_plugin(schema, config, output_path)?
+                fragment_matcher::fragment_matcher_plugin(effective_schema, config, output_path)?
             }
-            Plugin::SchemaAst => {
-                schema_ast::schema_ast_plugin(schema, config, output_path, plugins.len() == 1)?
-            }
+            Plugin::SchemaAst => schema_ast::schema_ast_plugin(
+                effective_schema,
+                config,
+                output_path,
+                plugins.len() == 1,
+            )?,
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });
     }

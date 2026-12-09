@@ -115,6 +115,83 @@ pub fn sha256_hex(data: &[u8]) -> String {
     out
 }
 
+/// Computes the FIPS 180-4 SHA-1 digest of `data` (used by `client-preset` persisted documents
+/// when `hashAlgorithm: "sha1"` is configured).
+pub fn sha1_bytes(data: &[u8]) -> [u8; 20] {
+    fn compress(state: &mut [u32; 5], block: &[u8; 64]) {
+        let mut w = [0u32; 80];
+        let (words, _) = block.as_chunks::<4>();
+        for (i, word) in words.iter().enumerate() {
+            w[i] = u32::from_be_bytes(*word);
+        }
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e] = *state;
+        for (i, &wi) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9EBA1u32),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDCu32),
+                _ => (b ^ c ^ d, 0xCA62C1D6u32),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(wi);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        state[0] = state[0].wrapping_add(a);
+        state[1] = state[1].wrapping_add(b);
+        state[2] = state[2].wrapping_add(c);
+        state[3] = state[3].wrapping_add(d);
+        state[4] = state[4].wrapping_add(e);
+    }
+
+    let mut state: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+    let (blocks, rem) = data.as_chunks::<64>();
+    for block in blocks {
+        compress(&mut state, block);
+    }
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut pad = [0u8; 128];
+    pad[..rem.len()].copy_from_slice(rem);
+    pad[rem.len()] = 0x80;
+    let total_pad_len = if rem.len() < 56 { 64 } else { 128 };
+    pad[total_pad_len - 8..total_pad_len].copy_from_slice(&bit_len.to_be_bytes());
+    let mut b0 = [0u8; 64];
+    b0.copy_from_slice(&pad[..64]);
+    compress(&mut state, &b0);
+    if total_pad_len == 128 {
+        let mut b1 = [0u8; 64];
+        b1.copy_from_slice(&pad[64..128]);
+        compress(&mut state, &b1);
+    }
+    let mut out = [0u8; 20];
+    for (i, word) in state.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
+    }
+    out
+}
+
+/// Computes the lowercase hexadecimal SHA-1 digest of `data`.
+pub fn sha1_hex(data: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let digest = sha1_bytes(data);
+    let mut out = String::with_capacity(40);
+    for byte in digest {
+        out.push(HEX[(byte >> 4) as usize] as char);
+        out.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    out
+}
+
 /// Outcome of writing a generated output file with optional SHA-256 content-hash caching.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WriteOutcome {

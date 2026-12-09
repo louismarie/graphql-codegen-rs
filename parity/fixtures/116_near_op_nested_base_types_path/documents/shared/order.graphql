@@ -1,0 +1,5 @@
+fragment OrderLine on Order {
+  id
+  status
+  totalCents
+}

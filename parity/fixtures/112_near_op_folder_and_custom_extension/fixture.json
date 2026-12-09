@@ -1,0 +1,9 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "folder": "__generated__",
+    "extension": ".types.ts",
+    "baseTypesPath": "types.ts",
+    "importTypesNamespace": "SchemaTypes"
+  }
+}

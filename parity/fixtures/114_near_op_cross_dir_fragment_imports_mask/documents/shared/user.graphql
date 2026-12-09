@@ -1,0 +1,4 @@
+fragment MaskedUser on User {
+  id
+  name
+}

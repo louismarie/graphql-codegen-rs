@@ -1,0 +1,5 @@
+fragment SharedUser on User {
+  id
+  name
+  role
+}

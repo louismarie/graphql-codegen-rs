@@ -1,0 +1,15 @@
+fragment SharedUser on User {
+  id
+  name
+  role
+}
+
+fragment SharedNode on Node {
+  id
+  ... on User {
+    name
+  }
+  ... on Order {
+    status
+  }
+}

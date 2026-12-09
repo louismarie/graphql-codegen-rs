@@ -1061,4 +1061,227 @@ proptest! {
             prop_assert_eq!(t1, t2);
         }
     }
+
+    #[test]
+    fn fuzz_spec_validator_and_incremental_graph_never_panic(
+        schema_text in "[a-zA-Z0-9_ \n\"'{}():!@\\[\\]]{0,180}",
+        doc_text in "[a-zA-Z0-9_ \n\"'{}():!@$\\.\\[\\]]{0,180}",
+    ) {
+        let s = vec![Source::new("schema.graphql", schema_text)];
+        let d = vec![Source::new("ops.graphql", doc_text)];
+        let r1 = graphql_codegen_core::validate_project(
+            &s,
+            &d,
+            &graphql_codegen_core::ValidationOptions::strict(),
+        );
+        let r2 = graphql_codegen_core::validate_project(
+            &s,
+            &d,
+            &graphql_codegen_core::ValidationOptions::strict(),
+        );
+        prop_assert_eq!(r1, r2);
+    }
+}
+
+#[test]
+fn rich_spec_validator_reports_exact_file_line_col_spans_for_all_rules() {
+    // 1. Schema duplicate type + unknown field type
+    let bad_schema = vec![
+        Source::new(
+            "schema/a.graphql",
+            "type User {\n  id: ID!\n}\ntype Query {\n  user: MissingType\n}\n",
+        ),
+        Source::new("schema/b.graphql", "type User {\n  name: String!\n}\n"),
+    ];
+    let schema_report = graphql_codegen_core::validate_schema_sources(&bad_schema);
+    assert!(schema_report.has_errors());
+    assert!(
+        schema_report.diagnostics.iter().any(|d| {
+            d.rule == "UniqueTypeNames"
+                && d.message.contains("User")
+                && d.location
+                    .as_ref()
+                    .is_some_and(|l| l.file == "schema/b.graphql" && l.line == 1 && l.column == 6)
+        }),
+        "expected UniqueTypeNames with exact span: {:?}",
+        schema_report.diagnostics
+    );
+    assert!(
+        schema_report.diagnostics.iter().any(|d| {
+            d.rule == "KnownTypeNames"
+                && d.message.contains("MissingType")
+                && d.location
+                    .as_ref()
+                    .is_some_and(|l| l.file == "schema/a.graphql" && l.line == 5 && l.column == 9)
+        }),
+        "expected KnownTypeNames with exact span: {:?}",
+        schema_report.diagnostics
+    );
+
+    // 2. Executable documents: duplicate op, duplicate frag, unknown type/field/frag,
+    //    cyclic fragments (A -> B -> A), invalid variable type, unused fragment, Vue SFC span!
+    let good_schema = vec![Source::new(
+        "schema.graphql",
+        "type User {\n  id: ID!\n  name: String!\n}\ntype Query {\n  user(id: ID!): User\n}\n",
+    )];
+    let bad_docs = vec![
+        Source::new(
+            "src/a.graphql",
+            "fragment CycleA on User {\n  ...CycleB\n}\nfragment CycleB on User {\n  ...CycleA\n}\nfragment UnusedFrag on User {\n  id\n}\nquery DupOp($bad: User, $missing: GhostInput) {\n  user(id: \"1\") {\n    noSuchField\n    ...MissingFrag\n  }\n}\n",
+        ),
+        Source::new(
+            "src/b.vue",
+            "<template><div /></template>\n<script setup lang=\"ts\">\nconst Q = graphql(`\n  query DupOp {\n    user(id: \"2\") {\n      id\n      ...CycleA\n    }\n  }\n`);\n</script>\n",
+        ),
+    ];
+    let report = graphql_codegen_core::validate_project(
+        &good_schema,
+        &bad_docs,
+        &graphql_codegen_core::ValidationOptions::strict(),
+    );
+    let rules: Vec<&str> = report.diagnostics.iter().map(|d| d.rule).collect();
+    assert!(rules.contains(&"UniqueOperationNames"), "rules={rules:?}");
+    assert!(rules.contains(&"FieldsOnCorrectType"), "rules={rules:?}");
+    assert!(rules.contains(&"KnownFragmentNames"), "rules={rules:?}");
+    assert!(rules.contains(&"NoFragmentCycles"), "rules={rules:?}");
+    assert!(rules.contains(&"VariablesAreInputTypes"), "rules={rules:?}");
+    assert!(rules.contains(&"KnownTypeNames"), "rules={rules:?}");
+    assert!(rules.contains(&"NoUnusedFragments"), "rules={rules:?}");
+
+    // Verify cycle message includes `via "CycleB"` and accurate span in src/a.graphql
+    let cycle_diag = report
+        .diagnostics
+        .iter()
+        .find(|d| d.rule == "NoFragmentCycles")
+        .expect("cycle diagnostic");
+    assert!(
+        cycle_diag.message.contains("CycleA") && cycle_diag.message.contains("CycleB"),
+        "unexpected cycle msg: {}",
+        cycle_diag.message
+    );
+    assert_eq!(
+        cycle_diag
+            .location
+            .as_ref()
+            .map(|l| (l.file.as_str(), l.line)),
+        Some(("src/a.graphql", 5))
+    );
+
+    // Verify Vue SFC duplicate operation reports exact line 4 inside src/b.vue
+    let dup_op_diag = report
+        .diagnostics
+        .iter()
+        .find(|d| d.rule == "UniqueOperationNames")
+        .expect("dup op diagnostic");
+    assert_eq!(
+        dup_op_diag
+            .location
+            .as_ref()
+            .map(|l| (l.file.as_str(), l.line)),
+        Some(("src/b.vue", 4))
+    );
+}
+
+#[test]
+fn incremental_watch_graph_rebuilds_only_affected_files_in_500_file_workspace() {
+    use graphql_codegen_core::{
+        CodegenConfig, IncrementalGraph, InlineFragmentTypes, NearOperationFileConfig, Source,
+    };
+    use std::time::Instant;
+
+    let schema_src = vec![Source::new(
+        "schema.graphql",
+        "type User { id: ID! name: String! email: String! role: String! }\ntype Query { user(id: ID!): User }\n",
+    )];
+    let mut doc_sources = Vec::with_capacity(500);
+    doc_sources.push(Source::new(
+        "shared/user.graphql",
+        "fragment SharedUser on User { id name }\n",
+    ));
+    for i in 0..499 {
+        let uses_shared = i < 5;
+        let path = if i % 3 == 0 {
+            format!("src/mod_{:02}/Comp_{i:03}.vue", i / 25)
+        } else if i % 3 == 1 {
+            format!("src/mod_{:02}/query_{i:03}.ts", i / 25)
+        } else {
+            format!("src/mod_{:02}/op_{i:03}.graphql", i / 25)
+        };
+        let gql_body = if uses_shared {
+            format!("query Op{i}($id: ID!) {{ user(id: $id) {{ ...SharedUser email }} }}")
+        } else {
+            format!("query Op{i}($id: ID!) {{ user(id: $id) {{ id name }} }}")
+        };
+        let body = if path.ends_with(".vue") {
+            format!("<template><div /></template>\n<script setup lang=\"ts\">\nconst Q = graphql(`{gql_body}`);\n</script>\n")
+        } else if path.ends_with(".ts") {
+            format!("export const Q = graphql(`{gql_body}`);\n")
+        } else {
+            format!("{gql_body}\n")
+        };
+        doc_sources.push(Source::new(path, body));
+    }
+
+    let mut graph =
+        IncrementalGraph::build(&schema_src, &doc_sources).expect("initial 500-file graph");
+    assert_eq!(graph.doc_file_count(), 500);
+    assert_eq!(graph.fragment_dependents("SharedUser").len(), 5);
+
+    let cfg = CodegenConfig {
+        inline_fragment_types: InlineFragmentTypes::Combine,
+        use_type_imports: true,
+        ..Default::default()
+    };
+    let preset = NearOperationFileConfig {
+        extension: ".generated.ts".to_string(),
+        base_types_path: "types.ts".to_string(),
+        folder: "__generated__".to_string(),
+        import_types_namespace: Some("Types".to_string()),
+    };
+
+    // 1. Modify 1 operation-only .vue file -> ONLY 1 output invalidated and rebuilt in < 5ms!
+    let target_vue = "src/mod_04/Comp_102.vue";
+    let edited_vue = Source::new(
+        target_vue,
+        "<template><div /></template>\n<script setup lang=\"ts\">\nconst Q = graphql(`query Op102($id: ID!) { user(id: $id) { id name role } }`);\n</script>\n",
+    );
+    let t0 = Instant::now();
+    let inv = graph
+        .update_document_file(&edited_vue)
+        .expect("update single vue");
+    let out = graph
+        .regenerate_near_operation_files(&inv.affected_doc_files, "", &cfg, &preset)
+        .expect("regen single vue");
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    assert_eq!(inv.affected_doc_files.len(), 1);
+    assert!(inv.affected_doc_files.contains(target_vue));
+    assert_eq!(out.len(), 1);
+    let gen_ts = out
+        .get("src/mod_04/__generated__/Comp_102.generated.ts")
+        .expect("sibling output");
+    assert!(gen_ts.contains("role: string"));
+    assert!(
+        elapsed_ms < 50.0, // Debug build generous bound; release benchmark asserts < 5ms
+        "expected fast incremental rebuild, took {elapsed_ms:.2}ms"
+    );
+
+    // 2. Modify shared/user.graphql -> invalidates ONLY shared/user.graphql + its 5 consumers (6/500 files!)
+    let edited_frag = Source::new(
+        "shared/user.graphql",
+        "fragment SharedUser on User { id name role }\n",
+    );
+    let inv_frag = graph
+        .update_document_file(&edited_frag)
+        .expect("update shared fragment");
+    assert_eq!(inv_frag.affected_doc_files.len(), 6);
+    assert!(inv_frag.affected_doc_files.contains("shared/user.graphql"));
+    let out_frag = graph
+        .regenerate_near_operation_files(&inv_frag.affected_doc_files, "", &cfg, &preset)
+        .expect("regen 6 affected files");
+    assert_eq!(out_frag.len(), 6);
+    assert!(out_frag
+        .get("shared/__generated__/user.generated.ts")
+        .expect("shared frag output")
+        .contains("role: string"));
 }

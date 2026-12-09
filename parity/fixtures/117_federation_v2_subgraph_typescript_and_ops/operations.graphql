@@ -1,0 +1,31 @@
+query ResolveSubgraphEntities($representations: [_Any!]!) {
+  _service {
+    sdl
+  }
+  _entities(representations: $representations) {
+    __typename
+    ... on Product {
+      id
+      sku
+      name
+      price
+      shippingEstimate
+    }
+    ... on Review {
+      id
+      rating
+      authorHandle
+    }
+    ... on Account {
+      id
+    }
+  }
+  product(id: "p-1") {
+    id
+    name
+    reviews {
+      id
+      rating
+    }
+  }
+}

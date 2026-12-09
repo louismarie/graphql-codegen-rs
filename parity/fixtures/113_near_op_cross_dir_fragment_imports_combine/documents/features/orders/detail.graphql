@@ -1,0 +1,9 @@
+query OrderWithBuyer($id: ID!) {
+  order(id: $id) {
+    ...SharedNode
+    totalCents
+    buyer {
+      ...SharedUser
+    }
+  }
+}

@@ -413,11 +413,14 @@ fn add_typename_to_selection_set(set: &SelectionSet) -> SelectionSet {
                 arguments: f.arguments.clone(),
                 directives: f.directives.clone(),
                 selection_set: f.selection_set.as_ref().map(add_typename_to_selection_set),
+                span: f.span,
             }),
             Selection::InlineFragment(i) => Selection::InlineFragment(InlineFragment {
                 type_condition: i.type_condition.clone(),
                 directives: i.directives.clone(),
                 selection_set: add_typename_to_selection_set(&i.selection_set),
+                span: i.span,
+                type_condition_span: i.type_condition_span,
             }),
             Selection::FragmentSpread(s) => Selection::FragmentSpread(s.clone()),
         })
@@ -435,6 +438,7 @@ fn add_typename_to_selection_set(set: &SelectionSet) -> SelectionSet {
             arguments: Vec::new(),
             directives: Vec::new(),
             selection_set: None,
+            span: crate::ast::Span::default(),
         }));
     }
     SelectionSet { selections }
@@ -454,11 +458,14 @@ fn add_typename_to_operation(op: &OperationDefinition) -> OperationDefinition {
                 arguments: f.arguments.clone(),
                 directives: f.directives.clone(),
                 selection_set: f.selection_set.as_ref().map(add_typename_to_selection_set),
+                span: f.span,
             }),
             Selection::InlineFragment(i) => Selection::InlineFragment(InlineFragment {
                 type_condition: i.type_condition.clone(),
                 directives: i.directives.clone(),
                 selection_set: add_typename_to_selection_set(&i.selection_set),
+                span: i.span,
+                type_condition_span: i.type_condition_span,
             }),
             Selection::FragmentSpread(s) => Selection::FragmentSpread(s.clone()),
         })
@@ -469,6 +476,7 @@ fn add_typename_to_operation(op: &OperationDefinition) -> OperationDefinition {
         variable_definitions: op.variable_definitions.clone(),
         directives: op.directives.clone(),
         selection_set: SelectionSet { selections },
+        span: op.span,
     }
 }
 
@@ -570,6 +578,78 @@ pub(crate) fn emit_fragment_doc(
     }
 }
 
+/// Optional persisted-document hook options passed by `client-preset` when `persistedDocuments`
+/// is enabled.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct OperationMetaOptions<'a> {
+    pub include_deferred_meta: bool,
+    pub persisted_hash: Option<(&'a str, &'a str)>,
+    pub omit_definitions: bool,
+}
+
+fn build_meta_json_str(
+    persisted_hash: Option<(&str, &str)>,
+    deferred: &BTreeMap<String, Vec<String>>,
+) -> Option<String> {
+    if persisted_hash.is_none() && deferred.is_empty() {
+        return None;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if let Some((prop, val)) = persisted_hash {
+        parts.push(format!("{}:{}", jstr(prop), jstr(val)));
+    }
+    if !deferred.is_empty() {
+        parts.push(format!("\"deferredFields\":{}", json!(deferred)));
+    }
+    Some(format!("{{{}}}", parts.join(",")))
+}
+
+/// Returns the operation's `Document` (the operation definition plus all transitively used
+/// fragment definitions), used for persisted document normalization and hashing.
+pub(crate) fn build_operation_document_ast(
+    op: &OperationDefinition,
+    graph: &FragmentDepGraph,
+    fragments_by_name: &HashMap<String, &FragmentDefinition>,
+    fragment_order: &[String],
+    cfg: &CodegenConfig,
+) -> Document {
+    let effective_op = if cfg.add_typename_to_selection_sets {
+        add_typename_to_operation(op)
+    } else {
+        op.clone()
+    };
+    let mut fragment_names = Vec::new();
+    let mut seen = HashSet::new();
+    extract_fragments_recursive(
+        &effective_op.selection_set,
+        fragments_by_name,
+        &mut fragment_names,
+        &mut seen,
+    );
+    let mut definitions = vec![Definition::Operation(effective_op)];
+    match cfg.document_mode {
+        DocumentMode::DocumentNodeImportFragments => {
+            let dep_names = dependency_names_for(&fragment_names, graph);
+            for dep in &dep_names {
+                if let Some(dep_frag) = fragments_by_name.get(dep) {
+                    definitions.push(Definition::Fragment((*dep_frag).clone()));
+                }
+            }
+        }
+        DocumentMode::String | DocumentMode::DocumentNode => {
+            let ref_set: HashSet<&str> = fragment_names.iter().map(String::as_str).collect();
+            for name in fragment_order {
+                if ref_set.contains(name.as_str()) {
+                    if let Some(dep_frag) = fragments_by_name.get(name) {
+                        definitions.push(Definition::Fragment((*dep_frag).clone()));
+                    }
+                }
+            }
+        }
+    }
+    Document { definitions }
+}
+
 pub(crate) fn emit_operation_doc(
     op: &OperationDefinition,
     graph: &FragmentDepGraph,
@@ -577,6 +657,28 @@ pub(crate) fn emit_operation_doc(
     fragment_order: &[String],
     cfg: &CodegenConfig,
     include_deferred_meta_in_doc_node: bool,
+) -> String {
+    emit_operation_doc_with_meta(
+        op,
+        graph,
+        fragments_by_name,
+        fragment_order,
+        cfg,
+        &OperationMetaOptions {
+            include_deferred_meta: include_deferred_meta_in_doc_node,
+            persisted_hash: None,
+            omit_definitions: false,
+        },
+    )
+}
+
+pub(crate) fn emit_operation_doc_with_meta(
+    op: &OperationDefinition,
+    graph: &FragmentDepGraph,
+    fragments_by_name: &HashMap<String, &FragmentDefinition>,
+    fragment_order: &[String],
+    cfg: &CodegenConfig,
+    meta_opts: &OperationMetaOptions<'_>,
 ) -> String {
     let Some(op_name) = op.name.as_deref() else {
         return String::new();
@@ -613,6 +715,12 @@ pub(crate) fn emit_operation_doc(
         &mut seen,
     );
     let ref_set: HashSet<&str> = fragment_names.iter().map(String::as_str).collect();
+    let deferred = if meta_opts.include_deferred_meta {
+        find_deferred_fields(&effective_op.selection_set, fragments_by_name)
+    } else {
+        BTreeMap::new()
+    };
+    let meta_str = build_meta_json_str(meta_opts.persisted_hash, &deferred);
 
     match cfg.document_mode {
         DocumentMode::String => {
@@ -628,12 +736,12 @@ pub(crate) fn emit_operation_doc(
             } else {
                 format!("\n    {printed_op}\n    {}", included_frags.join("\n"))
             };
-            let deferred = find_deferred_fields(&effective_op.selection_set, fragments_by_name);
-            let expr = if include_deferred_meta_in_doc_node && !deferred.is_empty() {
-                let meta_str = json!({ "deferredFields": deferred }).to_string();
-                format!("new TypedDocumentString(`{doc}`, {meta_str})")
-            } else {
-                format!("new TypedDocumentString(`{doc}`)")
+            let expr = match &meta_str {
+                Some(meta) if meta_opts.omit_definitions => {
+                    format!("{{\"__meta__\":{meta}}}")
+                }
+                Some(meta) => format!("new TypedDocumentString(`{doc}`, {meta})"),
+                None => format!("new TypedDocumentString(`{doc}`)"),
             };
             format!("{export_kw} const {var_name} ={pure} {expr}{sig};")
         }
@@ -661,14 +769,16 @@ pub(crate) fn emit_operation_doc(
                 }
             }
             let defs_str = format!("[{}]", defs.join(","));
-            let deferred = find_deferred_fields(&effective_op.selection_set, fragments_by_name);
-            let doc_str = if include_deferred_meta_in_doc_node && !deferred.is_empty() {
-                let meta_str = json!({ "deferredFields": deferred }).to_string();
-                format!(
-                    "{{\"__meta__\":{meta_str},\"kind\":\"Document\",\"definitions\":{defs_str}}}"
-                )
-            } else {
-                format!("{{\"kind\":\"Document\",\"definitions\":{defs_str}}}")
+            let doc_str = match &meta_str {
+                Some(meta) if meta_opts.omit_definitions => {
+                    format!("{{\"__meta__\":{meta}}}")
+                }
+                Some(meta) => {
+                    format!(
+                        "{{\"__meta__\":{meta},\"kind\":\"Document\",\"definitions\":{defs_str}}}"
+                    )
+                }
+                None => format!("{{\"kind\":\"Document\",\"definitions\":{defs_str}}}"),
             };
             format!("{export_kw} const {var_name} ={pure} {doc_str}{sig};")
         }

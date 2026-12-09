@@ -1,0 +1,3 @@
+{
+  "sha256:1d29731acf997c91fc3e26cf358aeb0a8dfcdb3d9ac8c1b8dc979135e38352c0": "query GlobalSearch($q: String!) { search(q: $q) { __typename ... on Order { id totalCents } ... on User { id name } } }"
+}

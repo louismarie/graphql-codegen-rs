@@ -1,0 +1,9 @@
+{
+  "mode": "client-preset",
+  "presetConfig": {
+    "persistedDocuments": {
+      "hashAlgorithm": "sha1",
+      "hashPropertyName": "sha1Hash"
+    }
+  }
+}

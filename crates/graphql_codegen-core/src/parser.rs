@@ -25,6 +25,17 @@ pub fn parse_document(source: &str) -> Result<Document, CodegenError> {
     parser.document()
 }
 
+/// Parses a GraphQL document whose 1-based starting position in its host file is
+/// `(start_line, start_col)` (e.g. an embedded template literal in a `.ts`/`.tsx`/`.vue` file).
+pub fn parse_document_with_offset(
+    source: &str,
+    start_line: usize,
+    start_col: usize,
+) -> Result<Document, CodegenError> {
+    let mut parser = Parser::new_with_offset(source, start_line, start_col)?;
+    parser.document()
+}
+
 /// Parses a single constant GraphQL value literal (e.g. `defaultValue` from introspection JSON).
 pub fn parse_value(source: &str) -> Result<Value, CodegenError> {
     let mut parser = Parser::new(source)?;
@@ -37,13 +48,25 @@ pub fn parse_value(source: &str) -> Result<Value, CodegenError> {
 
 impl<'a> Parser<'a> {
     pub fn new(source: &'a str) -> Result<Self, CodegenError> {
-        let mut lexer = Lexer::new(source);
+        Self::new_with_offset(source, 1, 1)
+    }
+
+    pub fn new_with_offset(
+        source: &'a str,
+        start_line: usize,
+        start_col: usize,
+    ) -> Result<Self, CodegenError> {
+        let mut lexer = Lexer::new_with_offset(source, start_line, start_col);
         let token = lexer.next_token()?;
         Ok(Parser {
             lexer,
             token,
             depth: 0,
         })
+    }
+
+    fn current_span(&self) -> Span {
+        Span::new(self.token.line, self.token.column)
     }
 
     fn advance(&mut self) -> Result<Token, CodegenError> {
@@ -154,12 +177,14 @@ impl<'a> Parser<'a> {
 
     fn definition(&mut self) -> Result<Definition, CodegenError> {
         if self.peek(&TokenKind::BraceL) {
+            let span = self.current_span();
             return Ok(Definition::Operation(OperationDefinition {
                 kind: OperationKind::Query,
                 name: None,
                 variable_definitions: Vec::new(),
                 directives: Vec::new(),
                 selection_set: self.selection_set()?,
+                span,
             }));
         }
         let description = self.description()?;
@@ -215,11 +240,13 @@ impl<'a> Parser<'a> {
     }
 
     fn operation_definition(&mut self) -> Result<OperationDefinition, CodegenError> {
+        let kw_span = self.current_span();
         let kind = self.operation_kind()?;
-        let name = if let TokenKind::Name(_) = self.token.kind {
-            Some(self.name()?)
+        let (name, span) = if let TokenKind::Name(_) = self.token.kind {
+            let name_span = self.current_span();
+            (Some(self.name()?), name_span)
         } else {
-            None
+            (None, kw_span)
         };
         let variable_definitions = self.variable_definitions()?;
         let directives = self.directives(false)?;
@@ -230,6 +257,7 @@ impl<'a> Parser<'a> {
             variable_definitions,
             directives,
             selection_set,
+            span,
         })
     }
 
@@ -240,9 +268,11 @@ impl<'a> Parser<'a> {
                 return Err(self.unexpected());
             }
             while !self.skip(&TokenKind::ParenR)? {
+                let var_span = self.current_span();
                 self.expect(&TokenKind::Dollar)?;
                 let name = self.name()?;
                 self.expect(&TokenKind::Colon)?;
+                let type_span = self.current_span();
                 let ty = self.type_ref()?;
                 let default_value = if self.skip(&TokenKind::Equals)? {
                     Some(self.value(true)?)
@@ -255,6 +285,8 @@ impl<'a> Parser<'a> {
                     ty,
                     default_value,
                     directives,
+                    span: var_span,
+                    type_span,
                 });
             }
         }
@@ -263,11 +295,13 @@ impl<'a> Parser<'a> {
 
     fn fragment_definition(&mut self) -> Result<FragmentDefinition, CodegenError> {
         self.expect_keyword("fragment")?;
+        let name_span = self.current_span();
         let name = self.name()?;
         if name == "on" {
             return Err(self.error_here("Unexpected Name \"on\".".into()));
         }
         self.expect_keyword("on")?;
+        let type_condition_span = self.current_span();
         let type_condition = self.name()?;
         let directives = self.directives(false)?;
         let selection_set = self.selection_set()?;
@@ -276,6 +310,8 @@ impl<'a> Parser<'a> {
             type_condition,
             directives,
             selection_set,
+            span: name_span,
+            type_condition_span,
         })
     }
 
@@ -294,9 +330,11 @@ impl<'a> Parser<'a> {
     }
 
     fn selection(&mut self) -> Result<Selection, CodegenError> {
+        let start_span = self.current_span();
         if self.skip(&TokenKind::Spread)? {
             if self.peek_keyword("on") {
                 self.advance()?;
+                let tc_span = self.current_span();
                 let type_condition = Some(self.name()?);
                 let directives = self.directives(false)?;
                 let selection_set = self.selection_set()?;
@@ -304,6 +342,8 @@ impl<'a> Parser<'a> {
                     type_condition,
                     directives,
                     selection_set,
+                    span: start_span,
+                    type_condition_span: tc_span,
                 }));
             }
             if let TokenKind::Name(_) = self.token.kind {
@@ -312,6 +352,7 @@ impl<'a> Parser<'a> {
                 return Ok(Selection::FragmentSpread(FragmentSpread {
                     name,
                     directives,
+                    span: start_span,
                 }));
             }
             let directives = self.directives(false)?;
@@ -320,13 +361,17 @@ impl<'a> Parser<'a> {
                 type_condition: None,
                 directives,
                 selection_set,
+                span: start_span,
+                type_condition_span: Span::default(),
             }));
         }
+        let first_span = self.current_span();
         let first = self.name()?;
-        let (alias, name) = if self.skip(&TokenKind::Colon)? {
-            (Some(first), self.name()?)
+        let (alias, name, field_span) = if self.skip(&TokenKind::Colon)? {
+            let ns = self.current_span();
+            (Some(first), self.name()?, ns)
         } else {
-            (None, first)
+            (None, first, first_span)
         };
         let arguments = self.arguments(false)?;
         let directives = self.directives(false)?;
@@ -341,6 +386,7 @@ impl<'a> Parser<'a> {
             arguments,
             directives,
             selection_set,
+            span: field_span,
         }))
     }
 
@@ -351,10 +397,15 @@ impl<'a> Parser<'a> {
                 return Err(self.unexpected());
             }
             while !self.skip(&TokenKind::ParenR)? {
+                let arg_span = self.current_span();
                 let name = self.name()?;
                 self.expect(&TokenKind::Colon)?;
                 let value = self.value(is_const)?;
-                args.push(Argument { name, value });
+                args.push(Argument {
+                    name,
+                    value,
+                    span: arg_span,
+                });
             }
         }
         Ok(args)
@@ -455,6 +506,7 @@ impl<'a> Parser<'a> {
         description: Option<String>,
         is_extension: bool,
     ) -> Result<SchemaDefinition, CodegenError> {
+        let span = self.current_span();
         let directives = self.directives(true)?;
         let mut operation_types = Vec::new();
         if self.peek(&TokenKind::BraceL) || !is_extension {
@@ -472,6 +524,7 @@ impl<'a> Parser<'a> {
             description,
             directives,
             operation_types,
+            span,
         })
     }
 
@@ -496,9 +549,11 @@ impl<'a> Parser<'a> {
             }
             while !self.skip(&TokenKind::BraceR)? {
                 let description = self.description()?;
+                let field_span = self.current_span();
                 let name = self.name()?;
                 let arguments = self.arguments_definition()?;
                 self.expect(&TokenKind::Colon)?;
+                let type_span = self.current_span();
                 let ty = self.type_ref()?;
                 let directives = self.directives(true)?;
                 fields.push(FieldDefinition {
@@ -507,6 +562,8 @@ impl<'a> Parser<'a> {
                     arguments,
                     ty,
                     directives,
+                    span: field_span,
+                    type_span,
                 });
             }
         }
@@ -515,8 +572,10 @@ impl<'a> Parser<'a> {
 
     fn input_value_definition(&mut self) -> Result<InputValueDefinition, CodegenError> {
         let description = self.description()?;
+        let val_span = self.current_span();
         let name = self.name()?;
         self.expect(&TokenKind::Colon)?;
+        let type_span = self.current_span();
         let ty = self.type_ref()?;
         let default_value = if self.skip(&TokenKind::Equals)? {
             Some(self.value(true)?)
@@ -530,6 +589,8 @@ impl<'a> Parser<'a> {
             ty,
             default_value,
             directives,
+            span: val_span,
+            type_span,
         })
     }
 
@@ -556,6 +617,7 @@ impl<'a> Parser<'a> {
             _ => return Err(self.unexpected()),
         };
         self.advance()?;
+        let name_span = self.current_span();
         let name = self.name()?;
         let def = match keyword.as_str() {
             "scalar" => {
@@ -567,6 +629,7 @@ impl<'a> Parser<'a> {
                     description,
                     name,
                     directives,
+                    span: name_span,
                 })
             }
             "type" | "interface" => {
@@ -586,6 +649,7 @@ impl<'a> Parser<'a> {
                     interfaces,
                     directives,
                     fields,
+                    span: name_span,
                 };
                 if keyword == "type" {
                     TypeDefinition::Object(def)
@@ -611,6 +675,7 @@ impl<'a> Parser<'a> {
                     name,
                     directives,
                     members,
+                    span: name_span,
                 })
             }
             "enum" => {
@@ -622,6 +687,7 @@ impl<'a> Parser<'a> {
                     }
                     while !self.skip(&TokenKind::BraceR)? {
                         let description = self.description()?;
+                        let val_span = self.current_span();
                         let value_name = self.name()?;
                         if matches!(value_name.as_str(), "true" | "false" | "null") {
                             return Err(self.error_here(format!(
@@ -633,6 +699,7 @@ impl<'a> Parser<'a> {
                             description,
                             name: value_name,
                             directives,
+                            span: val_span,
                         });
                     }
                 }
@@ -644,6 +711,7 @@ impl<'a> Parser<'a> {
                     name,
                     directives,
                     values,
+                    span: name_span,
                 })
             }
             "input" => {
@@ -665,6 +733,7 @@ impl<'a> Parser<'a> {
                     name,
                     directives,
                     fields,
+                    span: name_span,
                 })
             }
             _ => return Err(self.unexpected()),
@@ -678,6 +747,7 @@ impl<'a> Parser<'a> {
     ) -> Result<DirectiveDefinition, CodegenError> {
         self.expect_keyword("directive")?;
         self.expect(&TokenKind::At)?;
+        let name_span = self.current_span();
         let name = self.name()?;
         let arguments = self.arguments_definition()?;
         let repeatable = if self.peek_keyword("repeatable") {
@@ -698,6 +768,7 @@ impl<'a> Parser<'a> {
             arguments,
             repeatable,
             locations,
+            span: name_span,
         })
     }
 

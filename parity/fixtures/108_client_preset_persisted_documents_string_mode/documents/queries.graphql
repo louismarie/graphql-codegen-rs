@@ -1,0 +1,16 @@
+fragment OrderSummary on Order {
+  id
+  status
+  totalCents
+}
+
+query FetchOrder($id: ID!) {
+  order(id: $id) {
+    ...OrderSummary
+    buyer {
+      id
+      name
+      role
+    }
+  }
+}

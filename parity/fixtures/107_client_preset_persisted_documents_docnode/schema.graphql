@@ -1,0 +1,45 @@
+enum Role {
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+}
+
+scalar DateTime
+
+interface Node {
+  id: ID!
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  email: String
+  role: Role!
+  createdAt: DateTime!
+}
+
+type Order implements Node {
+  id: ID!
+  status: OrderStatus!
+  totalCents: Int!
+  buyer: User!
+}
+
+union SearchResult = User | Order
+
+type Query {
+  user(id: ID!): User
+  order(id: ID!): Order
+  search(q: String!): [SearchResult!]!
+}
+
+type Mutation {
+  updateUserName(id: ID!, name: String!): User!
+  markOrderPaid(id: ID!): Order!
+}

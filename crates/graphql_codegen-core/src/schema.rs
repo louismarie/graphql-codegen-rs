@@ -773,6 +773,106 @@ impl Schema {
         self.types.iter().filter(|t| !t.built_in)
     }
 
+    /// Returns `true` if this schema already declares any of the Federation v1/v2 core
+    /// directives (`@key`, `@requires`, `@provides`, `@external`), matching upstream
+    /// `@graphql-codegen/core` `hasFederationSpec`.
+    pub fn has_federation_spec(&self) -> bool {
+        const FED_SPEC_DIRS: [&str; 4] = ["key", "requires", "provides", "external"];
+        self.directive_defs
+            .iter()
+            .any(|d| FED_SPEC_DIRS.contains(&d.name.as_str()))
+    }
+
+    /// Returns a cloned schema with upstream `federationSpec` (`scalar _FieldSet` and
+    /// `@external`/`@requires`/`@provides`/`@key` directive definitions) injected, matching
+    /// `@graphql-codegen/core` when `federation: true`.
+    pub fn with_federation_spec(&self) -> Result<Schema, CodegenError> {
+        let mut cloned = self.clone();
+        if !cloned.index.contains_key("_FieldSet") {
+            cloned.types.push(NamedType {
+                name: "_FieldSet".to_string(),
+                description: None,
+                built_in: false,
+                directives: Vec::new(),
+                def: TypeDef::Scalar,
+            });
+            // Keep user + built-in scalar types sorted before introspection meta-types.
+            let mut normal = Vec::with_capacity(cloned.types.len());
+            let mut introspection = Vec::new();
+            for t in cloned.types {
+                if t.built_in && t.name.starts_with("__") {
+                    introspection.push(t);
+                } else {
+                    normal.push(t);
+                }
+            }
+            normal.sort_by(|a, b| natural_compare(&a.name, &b.name));
+            normal.extend(introspection);
+            cloned.index = normal
+                .iter()
+                .enumerate()
+                .map(|(i, t)| (t.name.clone(), i))
+                .collect();
+            cloned.types = normal;
+        }
+        let mut existing_dirs: BTreeMap<String, DirectiveDef> = cloned
+            .directive_defs
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let fields_arg = |location: &str| {
+            let _ = location;
+            InputValue {
+                name: "fields".to_string(),
+                description: None,
+                ty: Type::NonNull(Box::new(Type::Named("_FieldSet".to_string()))),
+                default_value: None,
+                deprecation: None,
+                directives: Vec::new(),
+            }
+        };
+        existing_dirs
+            .entry("external".to_string())
+            .or_insert_with(|| DirectiveDef {
+                name: "external".to_string(),
+                description: None,
+                args: Vec::new(),
+                repeatable: false,
+                locations: vec!["FIELD_DEFINITION".to_string()],
+            });
+        existing_dirs
+            .entry("requires".to_string())
+            .or_insert_with(|| DirectiveDef {
+                name: "requires".to_string(),
+                description: None,
+                args: vec![fields_arg("requires")],
+                repeatable: false,
+                locations: vec!["FIELD_DEFINITION".to_string()],
+            });
+        existing_dirs
+            .entry("provides".to_string())
+            .or_insert_with(|| DirectiveDef {
+                name: "provides".to_string(),
+                description: None,
+                args: vec![fields_arg("provides")],
+                repeatable: false,
+                locations: vec!["FIELD_DEFINITION".to_string()],
+            });
+        existing_dirs
+            .entry("key".to_string())
+            .or_insert_with(|| DirectiveDef {
+                name: "key".to_string(),
+                description: None,
+                args: vec![fields_arg("key")],
+                repeatable: false,
+                locations: vec!["INTERFACE".to_string(), "OBJECT".to_string()],
+            });
+        let mut directive_defs: Vec<DirectiveDef> = existing_dirs.into_values().collect();
+        directive_defs.sort_by(|a, b| natural_compare(&a.name, &b.name));
+        cloned.directive_defs = directive_defs;
+        Ok(cloned)
+    }
+
     /// Returns `true` if this schema declares Apollo Federation v2 directives (`@link` referencing
     /// Federation or any `@key`/`@shareable`/`@external`/`@requires`/`@provides`/`@inaccessible`/`@override`/`@tag`).
     pub fn is_federation_v2(&self) -> bool {

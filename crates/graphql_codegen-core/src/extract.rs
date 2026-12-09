@@ -12,11 +12,12 @@
 //! are erased cleanly to match upstream `@graphql-tools/graphql-tag-pluck`, and template scanning
 //! is strictly iterative so arbitrarily nested interpolations never overflow the stack.
 
-/// One extracted GraphQL document with its source file name and 1-based line number.
+/// One extracted GraphQL document with its source file name and 1-based line/column start.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExtractedDocument {
     pub source_name: String,
     pub line: usize,
+    pub column: usize,
     /// Unescaped GraphQL document text ready to feed to the GraphQL parser.
     pub body: String,
     /// Raw template literal content with `\r\n` normalized to `\n` (matches `gql()` literal keys).
@@ -492,6 +493,16 @@ fn extract_from_js_ts_with_offset(
         // Template literal: `...`
         if b == b'`' {
             let start_line = line;
+            let line_start_idx = bytes[..i]
+                .iter()
+                .rposition(|&ch| ch == b'\n')
+                .map(|p| p + 1)
+                .unwrap_or(0);
+            let start_col = content
+                .get(line_start_idx..i)
+                .map(|s| s.chars().count())
+                .unwrap_or(0)
+                + 2; // 1-based column immediately after the opening backtick
             let (next_i, plucked, has_hash_graphql, lines_crossed) =
                 scan_template_literal(content, i);
             let is_graphql = pending_graphql_comment
@@ -509,6 +520,7 @@ fn extract_from_js_ts_with_offset(
                     out.documents.push(ExtractedDocument {
                         source_name: source_name.to_string(),
                         line: start_line,
+                        column: start_col,
                         body: normalized.clone(),
                         raw_sdl: normalized,
                     });

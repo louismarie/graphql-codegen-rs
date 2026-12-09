@@ -1,0 +1,7 @@
+{
+  "inlineFragmentTypes": "combine",
+  "useTypeImports": false,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

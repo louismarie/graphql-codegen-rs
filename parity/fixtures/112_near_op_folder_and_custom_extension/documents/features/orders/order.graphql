@@ -1,0 +1,10 @@
+query GetOrderDetails($id: ID!) {
+  order(id: $id) {
+    id
+    status
+    totalCents
+    buyer {
+      ...SharedUser
+    }
+  }
+}

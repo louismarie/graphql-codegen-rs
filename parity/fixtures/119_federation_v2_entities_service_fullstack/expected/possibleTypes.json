@@ -1,0 +1,9 @@
+{
+  "possibleTypes": {
+    "_Entity": [
+      "Account",
+      "Product",
+      "Review"
+    ]
+  }
+}

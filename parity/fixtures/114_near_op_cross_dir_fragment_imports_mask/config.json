@@ -1,0 +1,7 @@
+{
+  "inlineFragmentTypes": "mask",
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

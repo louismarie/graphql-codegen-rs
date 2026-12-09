@@ -1,0 +1,40 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.6"
+    import: ["@key", "@external", "@requires", "@provides", "@shareable", "@inaccessible", "@override", "@tag"]
+  )
+
+scalar Money
+
+type Product @key(fields: "upc") @key(fields: "sku package") @shareable {
+  upc: ID!
+  sku: String! @tag(name: "catalog")
+  package: String!
+  name: String! @override(from: "legacy-catalog")
+  price: Money!
+  weightGrams: Int! @external
+  shippingEstimate: Money! @requires(fields: "weightGrams")
+  internalCost: Int @inaccessible
+  reviews: [Review!]! @provides(fields: "authorHandle")
+}
+
+type Review @key(fields: "id") {
+  id: ID!
+  rating: Int!
+  authorHandle: String! @external
+  author: Account!
+}
+
+extend type Account @key(fields: "id") {
+  id: ID! @external
+  reviews: [Review!]!
+}
+
+extend type Query {
+  product(upc: ID!): Product
+  topProducts(first: Int = 5): [Product!]!
+}
+
+extend type Mutation {
+  flagReview(id: ID!): Review!
+}

@@ -360,6 +360,7 @@ fn deprecation_directives(is_deprecated: bool, reason: &Option<String>) -> Vec<D
                 value: r.clone(),
                 block: false,
             },
+            span: crate::ast::Span::default(),
         }],
         None => vec![Argument {
             name: "reason".to_string(),
@@ -367,6 +368,7 @@ fn deprecation_directives(is_deprecated: bool, reason: &Option<String>) -> Vec<D
                 value: "No longer supported".to_string(),
                 block: false,
             },
+            span: crate::ast::Span::default(),
         }],
     };
     vec![Directive {
@@ -395,6 +397,8 @@ fn convert_input_value(
         ty,
         default_value,
         directives: deprecation_directives(iv.is_deprecated, &iv.deprecation_reason),
+        span: crate::ast::Span::default(),
+        type_span: crate::ast::Span::default(),
     })
 }
 
@@ -411,6 +415,8 @@ fn convert_field(owner: &str, f: &IntrospectionField) -> Result<FieldDefinition,
         arguments,
         ty,
         directives: deprecation_directives(f.is_deprecated, &f.deprecation_reason),
+        span: crate::ast::Span::default(),
+        type_span: crate::ast::Span::default(),
     })
 }
 
@@ -457,6 +463,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
             description: schema.description,
             directives: Vec::new(),
             operation_types,
+            span: crate::ast::Span::default(),
         }));
     }
 
@@ -472,6 +479,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                 description: None,
                 name: t.name.clone(),
                 directives: Vec::new(),
+                span: crate::ast::Span::default(),
             }),
             "OBJECT" => {
                 let interfaces = t
@@ -492,6 +500,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                     interfaces,
                     directives: Vec::new(),
                     fields,
+                    span: crate::ast::Span::default(),
                 })
             }
             "INTERFACE" => {
@@ -513,6 +522,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                     interfaces,
                     directives: Vec::new(),
                     fields,
+                    span: crate::ast::Span::default(),
                 })
             }
             "UNION" => {
@@ -528,6 +538,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                     name: t.name.clone(),
                     directives: Vec::new(),
                     members,
+                    span: crate::ast::Span::default(),
                 })
             }
             "ENUM" => {
@@ -541,6 +552,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                             ev.is_deprecated,
                             &ev.deprecation_reason,
                         ),
+                        span: crate::ast::Span::default(),
                     });
                 }
                 TypeDefinition::Enum(EnumTypeDefinition {
@@ -548,6 +560,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                     name: t.name.clone(),
                     directives: Vec::new(),
                     values,
+                    span: crate::ast::Span::default(),
                 })
             }
             "INPUT_OBJECT" => {
@@ -568,6 +581,7 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
                     name: t.name.clone(),
                     directives,
                     fields,
+                    span: crate::ast::Span::default(),
                 })
             }
             other => {

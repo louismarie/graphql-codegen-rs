@@ -1,0 +1,40 @@
+scalar _FieldSet
+
+directive @key(fields: _FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
+directive @external on FIELD_DEFINITION | OBJECT
+directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
+directive @provides(fields: _FieldSet!) on FIELD_DEFINITION
+directive @shareable repeatable on FIELD_DEFINITION | OBJECT
+directive @inaccessible on FIELD_DEFINITION | OBJECT
+directive @override(from: String!) on FIELD_DEFINITION
+directive @tag(name: String!) repeatable on FIELD_DEFINITION | OBJECT
+
+interface InventoryItem @key(fields: "sku") {
+  sku: ID!
+  inStock: Boolean!
+}
+
+type Org {
+  slug: String!
+}
+
+type Package implements InventoryItem @key(fields: "sku") @key(fields: "id org { slug }") @shareable {
+  id: ID!
+  sku: ID!
+  org: Org!
+  inStock: Boolean!
+  weight: Int! @external
+  dimensions: String! @external
+  shippingQuote: Int! @requires(fields: "weight")
+  insuranceQuote: Int! @requires(fields: "dimensions")
+  internalAudit: String @inaccessible
+}
+
+type StubCustomer @key(fields: "id", resolvable: false) {
+  id: ID!
+}
+
+extend type Query {
+  package(id: ID!): Package
+  customer(id: ID!): StubCustomer
+}

@@ -1,0 +1,53 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.6"
+    import: ["@key", "@external", "@requires", "@provides", "@shareable", "@inaccessible", "@override", "@tag"]
+  )
+
+scalar _Any
+scalar _FieldSet
+scalar Money
+
+directive @key(fields: _FieldSet!, resolvable: Boolean = true) repeatable on OBJECT | INTERFACE
+directive @external on FIELD_DEFINITION | OBJECT
+directive @requires(fields: _FieldSet!) on FIELD_DEFINITION
+directive @provides(fields: _FieldSet!) on FIELD_DEFINITION
+directive @shareable repeatable on FIELD_DEFINITION | OBJECT
+directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION
+directive @override(from: String!) on FIELD_DEFINITION
+directive @tag(name: String!) repeatable on FIELD_DEFINITION | INTERFACE | OBJECT | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION
+
+union _Entity = Product | Review | Account
+
+type _Service {
+  sdl: String
+}
+
+type Product @key(fields: "id") @key(fields: "sku") @shareable {
+  id: ID!
+  sku: String! @tag(name: "catalog")
+  name: String! @override(from: "legacy-catalog")
+  price: Money!
+  weightGrams: Int! @external
+  shippingEstimate: Money! @requires(fields: "weightGrams")
+  internalMargin: Int @inaccessible
+  reviews: [Review!]! @provides(fields: "authorHandle")
+}
+
+type Review @key(fields: "id") {
+  id: ID!
+  rating: Int!
+  authorHandle: String! @external
+  author: Account!
+}
+
+extend type Account @key(fields: "id") {
+  id: ID! @external
+  reviews: [Review!]!
+}
+
+extend type Query {
+  product(id: ID!): Product
+  _entities(representations: [_Any!]!): [_Entity]!
+  _service: _Service!
+}

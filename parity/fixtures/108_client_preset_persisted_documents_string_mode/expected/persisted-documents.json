@@ -1,0 +1,3 @@
+{
+  "sha256:fff9d8e0754e3f5c4fac30b99183996af37c761b4074813e5929f4de512b1086": "fragment OrderSummary on Order { id status totalCents } query FetchOrder($id: ID!) { order(id: $id) { buyer { id name role } ...OrderSummary } }"
+}

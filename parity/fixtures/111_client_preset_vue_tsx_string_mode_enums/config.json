@@ -1,0 +1,8 @@
+{
+  "documentMode": "string",
+  "enumsAsTypes": true,
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

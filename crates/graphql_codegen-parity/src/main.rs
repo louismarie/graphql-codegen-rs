@@ -4,8 +4,9 @@ use clap::{Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, declared_symbols, fetch_introspection_schema, generate_client_preset,
     generate_near_operation_files, generate_with, generate_with_output_path, parse_documents,
-    write_if_changed, AddPluginConfig, ClientPresetConfig, CodegenConfig, NearOperationFileConfig,
-    Plugin, Source, WriteOutcome,
+    write_if_changed, AddPluginConfig, ClientPresetConfig, CodegenConfig, IncrementalGraph,
+    NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode, Plugin, Source,
+    WriteOutcome,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -143,8 +144,19 @@ struct BenchEntry {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+struct IncrementalWatchBench {
+    workspace_files: usize,
+    affected_files: usize,
+    iters: usize,
+    median_ms: f64,
+    min_ms: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 struct BenchSuiteReport {
     benchmarks: Vec<BenchEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    incremental_watch: Option<IncrementalWatchBench>,
 }
 
 #[derive(Debug, Serialize)]
@@ -370,6 +382,36 @@ fn parse_client_preset_cfg(val: &serde_json::Value) -> ClientPresetConfig {
                     if let Some(fn_name) = m.get("unmaskFunctionName").and_then(|v| v.as_str()) {
                         out.unmask_function_name = fn_name.to_string();
                     }
+                }
+                _ => {}
+            }
+        }
+        if let Some(pd) = obj.get("persistedDocuments") {
+            match pd {
+                serde_json::Value::Bool(true) => {
+                    out.persisted_documents = Some(PersistedDocumentsConfig::default());
+                }
+                serde_json::Value::Bool(false) | serde_json::Value::Null => {
+                    out.persisted_documents = None;
+                }
+                serde_json::Value::Object(pd_obj) => {
+                    let mut cfg = PersistedDocumentsConfig::default();
+                    if let Some(prop) = pd_obj.get("hashPropertyName").and_then(|v| v.as_str()) {
+                        if !prop.is_empty() {
+                            cfg.hash_property_name = prop.to_string();
+                        }
+                    }
+                    if let Some(mode) = pd_obj.get("mode").and_then(|v| v.as_str()) {
+                        if mode == "replaceDocumentWithHash" {
+                            cfg.mode = PersistedDocumentsMode::ReplaceDocumentWithHash;
+                        }
+                    }
+                    if let Some(alg) = pd_obj.get("hashAlgorithm").and_then(|v| v.as_str()) {
+                        if !alg.is_empty() {
+                            cfg.hash_algorithm = alg.to_string();
+                        }
+                    }
+                    out.persisted_documents = Some(cfg);
                 }
                 _ => {}
             }
@@ -1433,14 +1475,29 @@ fn render_parity_md(report: &ParityReport) -> String {
     }
 
     if let Ok(text) = fs::read_to_string("parity/bench-report.json") {
-        let entries: Vec<BenchEntry> =
-            if let Ok(suite) = serde_json::from_str::<BenchSuiteReport>(&text) {
-                suite.benchmarks
-            } else if let Ok(single) = serde_json::from_str::<BenchEntry>(&text) {
-                vec![single]
-            } else {
-                Vec::new()
-            };
+        let suite_opt = serde_json::from_str::<BenchSuiteReport>(&text).ok();
+        let entries: Vec<BenchEntry> = if let Some(ref suite) = suite_opt {
+            suite
+                .benchmarks
+                .iter()
+                .map(|b| BenchEntry {
+                    fixture: b.fixture.clone(),
+                    types_bytes: b.types_bytes,
+                    operations_bytes: b.operations_bytes,
+                    resolvers_bytes: b.resolvers_bytes,
+                    rust_iters: b.rust_iters,
+                    rust_median_ms: b.rust_median_ms,
+                    rust_min_ms: b.rust_min_ms,
+                    oracle_iters: b.oracle_iters,
+                    upstream_median_ms: b.upstream_median_ms,
+                    speedup: b.speedup,
+                })
+                .collect()
+        } else if let Ok(single) = serde_json::from_str::<BenchEntry>(&text) {
+            vec![single]
+        } else {
+            Vec::new()
+        };
         if !entries.is_empty() {
             md.push_str("\n## Benchmarks (In-Process Steady-State)\n\n");
             md.push_str(
@@ -1470,6 +1527,12 @@ fn render_parity_md(report: &ParityReport) -> String {
                     b.fixture, b.rust_median_ms,
                 ));
             }
+        }
+        if let Some(iw) = suite_opt.and_then(|s| s.incremental_watch) {
+            md.push_str(&format!(
+                "\n**Incremental `--watch` Dependency Graph ({} `.vue`/`.ts`/`.graphql` files, 1-file edit):** `{:.3} ms` median (`{:.3} ms` min, `{}` / `{}` output regenerated)\n",
+                iw.workspace_files, iw.median_ms, iw.min_ms, iw.affected_files, iw.workspace_files
+            ));
         }
     }
 
@@ -1597,13 +1660,73 @@ fn run_bench(
         benchmarks.push(run_bench_one(id, rust_iters, oracle_iters)?);
     }
 
-    let suite = BenchSuiteReport { benchmarks };
+    let incremental_watch = bench_incremental_watch_500(rust_iters)?;
+
+    let suite = BenchSuiteReport {
+        benchmarks,
+        incremental_watch,
+    };
     fs::write(
         "parity/bench-report.json",
         format!("{}\n", serde_json::to_string_pretty(&suite)?),
     )?;
 
     Ok(())
+}
+
+fn bench_incremental_watch_500(
+    iters: usize,
+) -> Result<Option<IncrementalWatchBench>, Box<dyn std::error::Error>> {
+    let fixture_dir = PathBuf::from("parity/fixtures/92_stress_500_vue_ts_files");
+    if !fixture_dir.exists() {
+        return Ok(None);
+    }
+    let inputs = load_fixture_inputs(&fixture_dir)?;
+    let mut graph = IncrementalGraph::build(&inputs.schema, &inputs.documents)?;
+    let total_files = graph.doc_file_count();
+    let Some(sample_src) = inputs.documents.iter().find(|s| s.name.ends_with(".vue")) else {
+        return Ok(None);
+    };
+    let preset = NearOperationFileConfig {
+        extension: ".generated.ts".to_string(),
+        base_types_path: "types.ts".to_string(),
+        folder: "__generated__".to_string(),
+        import_types_namespace: Some("Types".to_string()),
+    };
+
+    let mut runs_ms = Vec::with_capacity(iters);
+    let mut last_affected = 0usize;
+    for i in 0..iters {
+        let modified = Source::new(
+            sample_src.name.clone(),
+            format!("{}<!-- watch-edit-{i} -->\n", sample_src.body),
+        );
+        let t0 = Instant::now();
+        let inv = graph.update_document_file(&modified)?;
+        let out = graph.regenerate_near_operation_files(
+            &inv.affected_doc_files,
+            "",
+            &inputs.config,
+            &preset,
+        )?;
+        runs_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+        last_affected = out.len();
+    }
+    let median_ms = median_f64(&mut runs_ms);
+    let min_ms = runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
+    println!(
+        "Incremental --watch ({total_files} .vue/.ts files, 1-file edit -> {last_affected} output rebuilt):"
+    );
+    println!(
+        "  graphql-codegen-rs (Rust, median of {iters} runs): {median_ms:.3} ms (min {min_ms:.3} ms)"
+    );
+    Ok(Some(IncrementalWatchBench {
+        workspace_files: total_files,
+        affected_files: last_affected,
+        iters,
+        median_ms,
+        min_ms,
+    }))
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
