@@ -1,0 +1,31 @@
+{
+  "repo": "graphql-codegen-rs",
+  "upstream": "@graphql-codegen/cli (TypeScript/Node.js)",
+  "passed": 3,
+  "total": 3,
+  "pass_rate_pct": 100.0,
+  "live_oracle": false,
+  "cases": [
+    {
+      "id": "01_scalars_and_enums",
+      "description": "Scalars, custom scalars, enums, nullable/non-null lists",
+      "passed": true,
+      "elapsed_us": 116,
+      "detail": "5 symbols emitted"
+    },
+    {
+      "id": "02_inputs_and_mutations",
+      "description": "Input objects, default values, nested mutations",
+      "passed": true,
+      "elapsed_us": 99,
+      "detail": "7 symbols emitted"
+    },
+    {
+      "id": "03_unions_interfaces_fragments",
+      "description": "Interfaces, union types, named and inline fragments",
+      "passed": true,
+      "elapsed_us": 88,
+      "detail": "9 symbols emitted"
+    }
+  ]
+}

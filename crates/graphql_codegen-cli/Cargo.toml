@@ -1,0 +1,13 @@
+[package]
+name = "graphql_codegen-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "graphql-codegen-rs"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true

@@ -1,0 +1,12 @@
+{
+  "schema": "interface Node { id: ID! }\ntype User implements Node { id: ID! email: String! }\ntype Bot implements Node { id: ID! handle: String! }\nunion Actor = User | Bot\ntype Query { actor(id: ID!): Actor }\n",
+  "operations": "fragment UserFields on User { id email }\nquery GetActor($id: ID!) { actor(id: $id) { __typename ...UserFields ... on Bot { id handle } } }\n",
+  "expected_types": [
+    "Node",
+    "User",
+    "Bot",
+    "Actor",
+    "UserFieldsFragment",
+    "GetActorQuery"
+  ]
+}

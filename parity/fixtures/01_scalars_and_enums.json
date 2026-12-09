@@ -1,0 +1,11 @@
+{
+  "schema": "scalar DateTime\nscalar JSON\nenum OrderStatus { DRAFT CONFIRMED SHIPPED }\ntype Query { status: OrderStatus! updatedAt: DateTime tags: [String!]! }\n",
+  "operations": "query GetStatus { status updatedAt tags }\n",
+  "expected_types": [
+    "Scalars",
+    "OrderStatus",
+    "Query",
+    "GetStatusQuery",
+    "GetStatusQueryVariables"
+  ]
+}

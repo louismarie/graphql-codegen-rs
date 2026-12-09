@@ -1,0 +1,11 @@
+{
+  "schema": "input CreateItemInput { sku: String! qty: Int! = 1 note: String }\ntype Item { id: ID! sku: String! qty: Int! }\ntype Mutation { createItem(input: CreateItemInput!): Item! }\ntype Query { item(id: ID!): Item }\n",
+  "operations": "mutation CreateItem($input: CreateItemInput!) { createItem(input: $input) { id sku qty } }\n",
+  "expected_types": [
+    "CreateItemInput",
+    "Item",
+    "Mutation",
+    "CreateItemMutation",
+    "CreateItemMutationVariables"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "repo": "graphql-codegen-rs",
+  "upstream": "@graphql-codegen/cli (TypeScript/Node.js)",
+  "oracle_cmd": "npx graphql-codegen --config codegen.yml",
+  "cases": [
+    {
+      "id": "01_scalars_and_enums",
+      "description": "Scalars, custom scalars, enums, nullable/non-null lists",
+      "fixture": "fixtures/01_scalars_and_enums.json"
+    },
+    {
+      "id": "02_inputs_and_mutations",
+      "description": "Input objects, default values, nested mutations",
+      "fixture": "fixtures/02_inputs_and_mutations.json"
+    },
+    {
+      "id": "03_unions_interfaces_fragments",
+      "description": "Interfaces, union types, named and inline fragments",
+      "fixture": "fixtures/03_unions_interfaces_fragments.json"
+    }
+  ]
+}
