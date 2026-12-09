@@ -1,0 +1,14 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "resolversNonOptionalTypename": true,
+  "addInterfaceFieldResolverTypes": true,
+  "optionalResolveType": true,
+  "mappers": {
+    "Node": "./models#NodeRecord",
+    "SearchResult": "./models#SearchRecord",
+    "User": "./models#UserRecord",
+    "Role": "./models#RoleCode"
+  }
+}

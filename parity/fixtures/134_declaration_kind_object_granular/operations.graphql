@@ -1,0 +1,14 @@
+query GetWorkspace($id: ID!) {
+  workspace(id: $id) {
+    id
+    slug
+    settings
+  }
+}
+
+mutation CreateWorkspace($input: CreateWorkspaceInput!) {
+  createWorkspace(input: $input) {
+    id
+    slug
+  }
+}

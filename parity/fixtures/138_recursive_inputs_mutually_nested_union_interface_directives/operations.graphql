@@ -1,0 +1,57 @@
+fragment NodeId on Node {
+  id
+}
+
+fragment AuditMeta on Auditable {
+  ...NodeId
+  auditCreator: createdBy
+}
+
+fragment ActorDetails on Actor {
+  ... on Node {
+    nodeId: id
+  }
+  ... on User {
+    ...AuditMeta
+    displayName: name
+  }
+  ... on Bot {
+    botHandle: handle
+    botOwner: owner {
+      ...AuditMeta
+    }
+  }
+}
+
+fragment FeedItemDetails on FeedItem {
+  ...NodeId
+  ...ActorDetails
+  ... on Article {
+    ...AuditMeta
+    headline: title
+    creator: author {
+      ...ActorDetails
+    }
+  }
+}
+
+query ComplexFeed($where: GroupInput, $withMeta: Boolean!, $skipActor: Boolean!) {
+  items: feed(where: $where) {
+    __typename
+    ...FeedItemDetails @include(if: $withMeta)
+    ... on User @skip(if: $skipActor) {
+      directName: name
+      contactEmail: email @include(if: $withMeta)
+    }
+    ... on Bot {
+      ...NodeId @skip(if: $skipActor)
+      botTag: handle @include(if: $withMeta)
+    }
+  }
+}
+
+query ComplexActor($id: ID!, $skipDetails: Boolean!) {
+  primaryActor: actor(id: $id) {
+    ...ActorDetails @skip(if: $skipDetails)
+  }
+}

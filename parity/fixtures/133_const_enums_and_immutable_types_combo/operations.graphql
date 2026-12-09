@@ -1,0 +1,15 @@
+query GetTimeline($lookup: LookupBy, $channels: [Channel!]) {
+  timeline(lookup: $lookup, channels: $channels) {
+    ... on AlertEvent {
+      id
+      at
+      channel
+      tags
+    }
+    ... on AuditEvent {
+      id
+      at
+      actor
+    }
+  }
+}

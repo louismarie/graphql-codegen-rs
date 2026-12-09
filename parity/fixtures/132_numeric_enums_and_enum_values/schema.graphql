@@ -1,0 +1,25 @@
+"""Priority scale"""
+enum Priority {
+  """Highest urgency"""
+  CRITICAL
+  HIGH
+  NORMAL
+  LOW @deprecated(reason: "Use NORMAL")
+}
+
+enum Status {
+  OPEN
+  IN_PROGRESS
+  DONE
+}
+
+type Ticket {
+  id: ID!
+  title: String!
+  priority: Priority!
+  status: Status!
+}
+
+type Query {
+  tickets(status: Status = OPEN, priority: Priority): [Ticket!]!
+}

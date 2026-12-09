@@ -1,0 +1,9 @@
+{
+  "numericEnums": true,
+  "enumValues": {
+    "Priority": {
+      "CRITICAL": 100,
+      "HIGH": 50
+    }
+  }
+}

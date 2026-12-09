@@ -1,0 +1,13 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "useTypeImports": true,
+  "mapperTypeSuffix": "Model",
+  "mappers": {
+    "User": "./models#default as UserEntity",
+    "Post": "./models#DbRow<string>",
+    "Node": "./models#BaseNode",
+    "SearchResult": "./models#SearchHit<number>"
+  }
+}

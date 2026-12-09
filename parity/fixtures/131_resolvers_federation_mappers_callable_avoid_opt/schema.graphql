@@ -1,0 +1,31 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.0", import: ["@key", "@requires", "@provides", "@external", "@shareable"])
+
+type Product @key(fields: "sku") @key(fields: "id") {
+  id: ID!
+  sku: String!
+  weight: Int @external
+  shippingCost: Int @requires(fields: "weight")
+  seller: Seller @provides(fields: "name")
+}
+
+type Seller @key(fields: "id") {
+  id: ID!
+  name: String! @external
+  rating: Float!
+}
+
+interface CatalogNode @key(fields: "id") {
+  id: ID!
+}
+
+type Review implements CatalogNode @key(fields: "id") {
+  id: ID!
+  body: String!
+  product: Product!
+}
+
+type Query {
+  product(id: ID!): Product
+  review(id: ID!): Review
+}

@@ -734,6 +734,126 @@
       "category": "validation",
       "description": "GraphQL spec validator rejects non-input variable type (: User!) and unknown field cleanly matching upstream.",
       "fixture": "fixtures/122_validator_invalid_variable_and_unknown_field_error"
+    },
+    {
+      "id": "123_resolvers_mappers_default_alias_generics",
+      "category": "resolvers",
+      "description": "typescript-resolvers mappers with default as Alias, generic model types, mapperTypeSuffix, and config insertion-order imports.",
+      "fixture": "fixtures/123_resolvers_mappers_default_alias_generics"
+    },
+    {
+      "id": "124_resolvers_mappers_interface_union_enum",
+      "category": "resolvers",
+      "description": "typescript-resolvers interface, union, object, and enum mappers with addInterfaceFieldResolverTypes, optionalResolveType, and resolversNonOptionalTypename.",
+      "fixture": "fixtures/124_resolvers_mappers_interface_union_enum"
+    },
+    {
+      "id": "125_resolvers_default_mapper_placeholder",
+      "category": "resolvers",
+      "description": "typescript-resolvers defaultMapper Partial<{T}>, per-type placeholder mapper Wrapped<{T}>, and default contextType alias.",
+      "fixture": "fixtures/125_resolvers_default_mapper_placeholder"
+    },
+    {
+      "id": "126_resolvers_default_mapper_external_module",
+      "category": "resolvers",
+      "description": "typescript-resolvers external module defaultMapper DeepPartial<{T}> with useIndexSignature and optionalResolveType.",
+      "fixture": "fixtures/126_resolvers_default_mapper_external_module"
+    },
+    {
+      "id": "127_resolvers_root_value_and_default_context",
+      "category": "resolvers",
+      "description": "typescript-resolvers default contextType, rootValueType default as Alias, fieldContextTypes, and directiveContextTypes.",
+      "fixture": "fixtures/127_resolvers_root_value_and_default_context"
+    },
+    {
+      "id": "128_resolvers_custom_resolver_fn_and_callable",
+      "category": "resolvers",
+      "description": "typescript-resolvers external customResolverFn, makeResolverTypeCallable, optionalResolveType, useIndexSignature, and custom resolverTypeWrapperSignature.",
+      "fixture": "fixtures/128_resolvers_custom_resolver_fn_and_callable"
+    },
+    {
+      "id": "129_resolvers_custom_resolver_fn_inline_and_wrapper",
+      "category": "resolvers",
+      "description": "typescript-resolvers inline customResolverFn, makeResolverTypeCallable, resolverTypeWrapperSignature: T, and directiveResolverMappings.",
+      "fixture": "fixtures/129_resolvers_custom_resolver_fn_inline_and_wrapper"
+    },
+    {
+      "id": "130_resolvers_avoid_optionals_bool_and_granular",
+      "category": "resolvers",
+      "description": "typescript-resolvers granular avoidOptionals across resolvers, query, mutation, subscription, fields, input values, and default values.",
+      "fixture": "fixtures/130_resolvers_avoid_optionals_bool_and_granular"
+    },
+    {
+      "id": "131_resolvers_federation_mappers_callable_avoid_opt",
+      "category": "federation",
+      "description": "Apollo Federation v2 subgraph resolvers combining mappers, defaultMapper, contextType, rootValueType, makeResolverTypeCallable, optionalResolveType, useIndexSignature, custom wrapper, and avoidOptionals.",
+      "fixture": "fixtures/131_resolvers_federation_mappers_callable_avoid_opt"
+    },
+    {
+      "id": "132_numeric_enums_and_enum_values",
+      "category": "config",
+      "description": "typescript numericEnums: true with custom enumValues integer overrides, JSDoc descriptions, and operations.",
+      "fixture": "fixtures/132_numeric_enums_and_enum_values"
+    },
+    {
+      "id": "133_const_enums_and_immutable_types_combo",
+      "category": "config",
+      "description": "constEnums: true combined with immutableTypes: true, @oneOf input, interfaces, unions, and operations.",
+      "fixture": "fixtures/133_const_enums_and_immutable_types_combo"
+    },
+    {
+      "id": "134_declaration_kind_object_granular",
+      "category": "config",
+      "description": "Granular object-form declarationKind ({ type, interface, input, arguments, scalar, result }) with immutableTypes.",
+      "fixture": "fixtures/134_declaration_kind_object_granular"
+    },
+    {
+      "id": "135_declaration_kind_interface_with_operations",
+      "category": "config",
+      "description": "declarationKind: interface combined with immutableTypes, avoidOptionals, interface inheritance, and recursive inputs.",
+      "fixture": "fixtures/135_declaration_kind_interface_with_operations"
+    },
+    {
+      "id": "136_export_subtypes_omit_result_dedupe_combo",
+      "category": "config",
+      "description": "exportFragmentSpreadSubTypes, omitOperationSuffix, operationResultSuffix, and dedupeOperationSuffix combined across queries, mutations, and multi-type fragments.",
+      "fixture": "fixtures/136_export_subtypes_omit_result_dedupe_combo"
+    },
+    {
+      "id": "137_jsdoc_escaping_multiline_and_deprecated",
+      "category": "schema",
+      "description": "JSDoc */ comment escaping, multiline block-string descriptions, and @deprecated tags with and without reasons across scalars, enums, types, fields, and inputs.",
+      "fixture": "fixtures/137_jsdoc_escaping_multiline_and_deprecated"
+    },
+    {
+      "id": "138_recursive_inputs_mutually_nested_union_interface_directives",
+      "category": "operations",
+      "description": "Mutually recursive inputs with nested lists plus mutually nested fragments on Union and Interface hierarchies with aliases and @include/@skip combinations.",
+      "fixture": "fixtures/138_recursive_inputs_mutually_nested_union_interface_directives"
+    },
+    {
+      "id": "139_extract_vue3_script_setup_generics",
+      "category": "extraction",
+      "description": "Vue 3 <script setup lang=\"ts\" generic=\"...\"> document extraction with generic graphql<T>/gql<T> calls, parenthesized as const casts, and nested non-GraphQL templates.",
+      "fixture": "fixtures/139_extract_vue3_script_setup_generics"
+    },
+    {
+      "id": "140_extract_ts_tsx_generics_casts_nested_templates",
+      "category": "extraction",
+      "description": "TypeScript and TSX extraction for generic gql<T>/graphql<T> calls, /* GraphQL */ with as const casts, and nested JS template expressions without false positives.",
+      "fixture": "fixtures/140_extract_ts_tsx_generics_casts_nested_templates"
+    },
+    {
+      "id": "141_client_preset_vue3_generics_and_tsx_casts",
+      "category": "presets",
+      "description": "client-preset end-to-end with Vue 3 generic <script setup> and TSX generic graphql<T>(... as const) documents.",
+      "fixture": "fixtures/141_client_preset_vue3_generics_and_tsx_casts"
+    },
+    {
+      "id": "142_fullstack_mappers_numeric_enums_vue_generics",
+      "category": "fullstack",
+      "description": "Fullstack schema + resolvers (mappers/defaultMapper/callable/index-sig) + operations + typed-document-node + fragment-matcher with numericEnums, JSDoc escaping, and Vue 3 generic + TSX extraction.",
+      "fixture": "fixtures/142_fullstack_mappers_numeric_enums_vue_generics"
     }
   ]
 }

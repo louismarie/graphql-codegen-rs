@@ -1,0 +1,61 @@
+"""
+Custom JSON scalar supporting /* nested */ comment markers
+and multiple lines.
+
+Second paragraph after blank line.
+"""
+scalar JSON
+
+"""
+Lifecycle state with */ escape.
+Line two of enum doc.
+"""
+enum Lifecycle {
+  """Active state */ currently live"""
+  ACTIVE
+  "Pending approval"
+  PENDING
+  """Old draft state"""
+  LEGACY_DRAFT @deprecated(reason: "Use PENDING instead */ see migration guide")
+  RETIRED @deprecated
+}
+
+"""Entity interface with */ in doc"""
+interface Resource {
+  """Stable identifier"""
+  id: ID!
+}
+
+"""
+Document record with */ escape and multiline docs.
+
+- Bullet one
+- Bullet two */ end
+"""
+type Document implements Resource {
+  id: ID!
+  """Document title"""
+  title: String!
+  """Deprecated body field */ migrate soon"""
+  oldBody: String @deprecated(reason: "Use content instead */ v2")
+  legacyFlag: Boolean @deprecated
+  state: Lifecycle!
+  meta: JSON
+}
+
+"""
+Filter input with */ in description.
+Second line.
+"""
+input DocumentFilter {
+  """Search query with */ marker"""
+  q: String
+  """Deprecated tag filter"""
+  oldTag: String @deprecated(reason: "Use tags")
+  obsolete: Boolean @deprecated
+}
+
+type Query {
+  """Fetch documents with */ doc"""
+  documents(filter: DocumentFilter): [Document!]!
+}

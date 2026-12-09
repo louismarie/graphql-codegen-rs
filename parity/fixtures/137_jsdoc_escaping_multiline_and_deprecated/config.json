@@ -1,0 +1,5 @@
+{
+  "scalars": {
+    "JSON": "Record<string, unknown>"
+  }
+}

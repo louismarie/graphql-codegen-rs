@@ -6,11 +6,11 @@
       "operations_bytes": 36122,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 13.023387000000001,
-      "rust_min_ms": 12.586063,
+      "rust_median_ms": 13.569372,
+      "rust_min_ms": 12.147503,
       "oracle_iters": 3,
-      "upstream_median_ms": 269.8891779999999,
-      "speedup": 20.723424559217957
+      "upstream_median_ms": 219.274715,
+      "speedup": 16.159533027762816
     },
     {
       "fixture": "91_stress_1000_types",
@@ -18,11 +18,11 @@
       "operations_bytes": 156097,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 56.780397,
-      "rust_min_ms": 44.063384,
+      "rust_median_ms": 62.292182000000004,
+      "rust_min_ms": 54.225493,
       "oracle_iters": 3,
-      "upstream_median_ms": 871.409647,
-      "speedup": 15.347015749114963
+      "upstream_median_ms": 689.471399,
+      "speedup": 11.068345607158214
     },
     {
       "fixture": "92_stress_500_vue_ts_files",
@@ -30,11 +30,11 @@
       "operations_bytes": 152869,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 35.693386000000004,
-      "rust_min_ms": 23.349,
+      "rust_median_ms": 35.144074999999994,
+      "rust_min_ms": 29.545685,
       "oracle_iters": 3,
-      "upstream_median_ms": 2665.6232330000003,
-      "speedup": 74.68115333748386
+      "upstream_median_ms": 2447.3587750000006,
+      "speedup": 69.63787708169872
     },
     {
       "fixture": "60_stress_2000_types_enterprise",
@@ -42,11 +42,11 @@
       "operations_bytes": 272935,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 102.898239,
-      "rust_min_ms": 82.77314299999999,
+      "rust_median_ms": 112.781327,
+      "rust_min_ms": 68.351049,
       "oracle_iters": 3,
-      "upstream_median_ms": 1209.318737,
-      "speedup": 11.75256980831324
+      "upstream_median_ms": 1229.9163079999998,
+      "speedup": 10.905318643750306
     },
     {
       "fixture": "75_stress_resolvers_500_types",
@@ -54,18 +54,18 @@
       "operations_bytes": 0,
       "resolvers_bytes": 362669,
       "rust_iters": 15,
-      "rust_median_ms": 28.236293,
-      "rust_min_ms": 16.899682,
+      "rust_median_ms": 25.204719,
+      "rust_min_ms": 22.52462,
       "oracle_iters": 3,
-      "upstream_median_ms": 324.860594,
-      "speedup": 11.505072354929876
+      "upstream_median_ms": 261.4979639999999,
+      "speedup": 10.374960498468557
     }
   ],
   "incremental_watch": {
     "workspace_files": 500,
     "affected_files": 1,
     "iters": 15,
-    "median_ms": 0.11236399999999999,
-    "min_ms": 0.097403
+    "median_ms": 0.098116,
+    "min_ms": 0.079958
   }
 }

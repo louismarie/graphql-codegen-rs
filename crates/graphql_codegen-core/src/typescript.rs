@@ -379,6 +379,8 @@ impl TsCtx<'_> {
                     .and_then(|p| p.mapped_values.as_ref());
                 if self.cfg.enums_as_types {
                     string_literal_enum_with_map(t, values, self.cfg, mapped)
+                } else if self.cfg.numeric_enums {
+                    numeric_enum(t, values, self.cfg, mapped)
                 } else if self.cfg.enums_as_const {
                     const_object_enum(t, values, self.cfg, mapped)
                 } else {
@@ -689,6 +691,41 @@ pub fn string_literal_enum_with_map(
         .comment(t.description.as_deref())
         .name(convert_enum_type_name(cfg, &t.name))
         .content(format!("\n{body}"))
+        .string()
+}
+
+/// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'native-numeric'`.
+fn numeric_enum(
+    t: &NamedType,
+    values: &[crate::schema::EnumValue],
+    cfg: &CodegenConfig,
+    mapped: Option<&BTreeMap<String, crate::config::EnumValueScalar>>,
+) -> String {
+    let mut lines: Vec<String> = values
+        .iter()
+        .enumerate()
+        .map(|(idx, v)| {
+            let option_name = convert_enum_member_name(cfg, &v.name, true);
+            let enum_val = mapped
+                .and_then(|m| m.get(&v.name))
+                .map(|s| s.as_str_and_is_number().0)
+                .unwrap_or_else(|| idx.to_string());
+            format!(
+                "{}{} = {enum_val}",
+                transform_comment(v.description.as_deref(), 1),
+                indent(&option_name, 1)
+            )
+        })
+        .collect();
+    if cfg.future_proof_enums {
+        lines.push(indent("| '%future added value'", 1));
+    }
+    Decl::new()
+        .export(!cfg.no_export)
+        .kind("enum")
+        .name(convert_enum_type_name(cfg, &t.name))
+        .comment(t.description.as_deref())
+        .block(lines.join(",\n"))
         .string()
 }
 

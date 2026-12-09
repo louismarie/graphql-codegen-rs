@@ -1,0 +1,30 @@
+"""Release tier with */ escape"""
+enum Tier {
+  """Free tier */ starter"""
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+interface Entity {
+  id: ID!
+}
+
+type Org implements Entity {
+  id: ID!
+  name: String!
+  tier: Tier!
+}
+
+type Member implements Entity {
+  id: ID!
+  handle: String!
+  org: Org!
+}
+
+union DirectoryHit = Org | Member
+
+type Query {
+  org(id: ID!): Org
+  directory(q: String!): [DirectoryHit!]!
+}

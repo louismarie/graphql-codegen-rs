@@ -3,8 +3,118 @@
 use crate::mappers::{parse_mapper, ParsedMapper};
 use crate::schema::{Schema, TypeDef, BUILT_IN_SCALARS};
 use crate::CodegenError;
-use serde::{Deserialize, Serialize};
+use serde::de::{MapAccess, Visitor};
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
+use std::fmt;
+
+/// Deterministic insertion-order string map (mirrors JS `Object.entries` key order).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OrderedStringMap {
+    entries: Vec<(String, String)>,
+}
+
+impl OrderedStringMap {
+    pub fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+        }
+    }
+
+    pub fn insert(&mut self, key: String, value: String) -> Option<String> {
+        if let Some((_, existing)) = self.entries.iter_mut().find(|(k, _)| k == &key) {
+            return Some(std::mem::replace(existing, value));
+        }
+        self.entries.push((key, value));
+        None
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.entries
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    pub fn contains_key(&self, key: &str) -> bool {
+        self.entries.iter().any(|(k, _)| k == key)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.entries.iter().map(|(k, v)| (k, v))
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.entries.iter().map(|(k, _)| k)
+    }
+
+    pub fn values(&self) -> impl Iterator<Item = &String> {
+        self.entries.iter().map(|(_, v)| v)
+    }
+}
+
+impl FromIterator<(String, String)> for OrderedStringMap {
+    fn from_iter<T: IntoIterator<Item = (String, String)>>(iter: T) -> Self {
+        let mut map = Self::new();
+        for (k, v) in iter {
+            map.insert(k, v);
+        }
+        map
+    }
+}
+
+impl<'a> IntoIterator for &'a OrderedStringMap {
+    type Item = (&'a String, &'a String);
+    type IntoIter = std::iter::Map<
+        std::slice::Iter<'a, (String, String)>,
+        fn(&'a (String, String)) -> (&'a String, &'a String),
+    >;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.entries.iter().map(|(k, v)| (k, v))
+    }
+}
+
+impl Serialize for OrderedStringMap {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(self.entries.len()))?;
+        for (k, v) in &self.entries {
+            map.serialize_entry(k, v)?;
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for OrderedStringMap {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct MapVisitor;
+        impl<'de> Visitor<'de> for MapVisitor {
+            type Value = OrderedStringMap;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("a string-to-string map")
+            }
+
+            fn visit_map<M: MapAccess<'de>>(self, mut access: M) -> Result<Self::Value, M::Error> {
+                let mut map = OrderedStringMap::new();
+                while let Some((k, v)) = access.next_entry::<String, String>()? {
+                    map.insert(k, v);
+                }
+                Ok(map)
+            }
+        }
+        deserializer.deserialize_map(MapVisitor)
+    }
+}
 
 /// Scalar mapping: a single TypeScript type, or distinct input/output types.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -498,6 +608,9 @@ pub struct CodegenConfig {
     /// `typescript`: emit enums as `export const enum Foo { ... };`.
     #[serde(default)]
     pub const_enums: bool,
+    /// `typescript`: emit enums as numeric TypeScript enums (`A = 0, B = 1`).
+    #[serde(default)]
+    pub numeric_enums: bool,
     /// `typescript`: emit enums as `export const Foo = { ... } as const; export type Foo = ...`.
     #[serde(default)]
     pub enums_as_const: bool,
@@ -661,7 +774,7 @@ pub struct CodegenConfig {
     pub root_value_type: Option<String>,
     /// Custom parent model mappers (`{ User: "./models#UserModel" }`).
     #[serde(default)]
-    pub mappers: BTreeMap<String, String>,
+    pub mappers: OrderedStringMap,
     /// Suffix appended to imported mapper types (e.g. `"Model"`).
     #[serde(default)]
     pub mapper_type_suffix: Option<String>,
@@ -736,7 +849,7 @@ pub struct CodegenConfig {
     pub directive_context_types: Vec<String>,
     /// Per-directive custom resolver function mappings.
     #[serde(default)]
-    pub directive_resolver_mappings: BTreeMap<String, String>,
+    pub directive_resolver_mappings: OrderedStringMap,
     /// Warn about unused mappers (accepted for upstream compatibility; default: `true`).
     #[serde(default)]
     pub show_unused_mappers: Option<bool>,

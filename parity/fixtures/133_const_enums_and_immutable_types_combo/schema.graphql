@@ -1,0 +1,36 @@
+scalar DateTime
+
+enum Channel {
+  EMAIL
+  SMS
+  PUSH
+}
+
+interface Event {
+  id: ID!
+  at: DateTime!
+}
+
+type AlertEvent implements Event {
+  id: ID!
+  at: DateTime!
+  channel: Channel!
+  tags: [String!]!
+}
+
+type AuditEvent implements Event {
+  id: ID!
+  at: DateTime!
+  actor: String!
+}
+
+union TimelineEntry = AlertEvent | AuditEvent
+
+input LookupBy @oneOf {
+  id: ID
+  actor: String
+}
+
+type Query {
+  timeline(lookup: LookupBy, channels: [Channel!]): [TimelineEntry!]!
+}

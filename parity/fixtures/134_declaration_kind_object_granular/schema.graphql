@@ -1,0 +1,24 @@
+scalar JSON
+
+interface Identifiable {
+  id: ID!
+}
+
+type Workspace implements Identifiable {
+  id: ID!
+  slug: String!
+  settings: JSON
+}
+
+input CreateWorkspaceInput {
+  slug: String!
+  settings: JSON
+}
+
+type Query {
+  workspace(id: ID!): Workspace
+}
+
+type Mutation {
+  createWorkspace(input: CreateWorkspaceInput!): Workspace!
+}

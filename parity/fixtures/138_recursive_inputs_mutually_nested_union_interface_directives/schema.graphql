@@ -1,0 +1,50 @@
+interface Node {
+  id: ID!
+}
+
+interface Auditable implements Node {
+  id: ID!
+  createdBy: String!
+}
+
+type User implements Node & Auditable {
+  id: ID!
+  createdBy: String!
+  name: String!
+  email: String
+}
+
+type Bot implements Node {
+  id: ID!
+  handle: String!
+  owner: User
+}
+
+type Article implements Node & Auditable {
+  id: ID!
+  createdBy: String!
+  title: String!
+  author: Actor!
+}
+
+union Actor = User | Bot
+union FeedItem = User | Bot | Article
+
+input ExprInput {
+  field: String!
+  equals: String
+  subGroup: GroupInput
+}
+
+input GroupInput {
+  exprs: [ExprInput!]
+  and: [GroupInput!]
+  or: [GroupInput!]
+  not: GroupInput
+  matrix: [[GroupInput]]
+}
+
+type Query {
+  feed(where: GroupInput, limit: Int = 25): [FeedItem!]!
+  actor(id: ID!): Actor
+}

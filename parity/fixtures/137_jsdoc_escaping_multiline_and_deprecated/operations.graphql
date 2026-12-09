@@ -1,0 +1,10 @@
+query ListDocuments($filter: DocumentFilter) {
+  documents(filter: $filter) {
+    id
+    title
+    oldBody
+    legacyFlag
+    state
+    meta
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "numericEnums": true,
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "makeResolverTypeCallable": true,
+  "optionalResolveType": true,
+  "contextType": "./context#default as ApiCtx",
+  "rootValueType": "./context#ApiRoot",
+  "defaultMapper": "Partial<{T}>",
+  "mappers": {
+    "Org": "./models#OrgRecord",
+    "Member": "./models#default as MemberRow"
+  }
+}

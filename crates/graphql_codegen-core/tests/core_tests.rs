@@ -1285,3 +1285,103 @@ fn incremental_watch_graph_rebuilds_only_affected_files_in_500_file_workspace() 
         .expect("shared frag output")
         .contains("role: string"));
 }
+
+#[test]
+fn numeric_enums_and_ordered_mappers_and_jsdoc_escaping() {
+    let sdl = r#"
+        """Role enum with */ closing sequence"""
+        enum Role {
+            """Admin */ superuser"""
+            ADMIN
+            MEMBER
+            GUEST @deprecated(reason: "Old */ role")
+        }
+        type User { id: ID! role: Role! }
+        type Post { id: ID! author: User! }
+        type Query { user: User post: Post }
+    "#;
+    let numeric_cfg = CodegenConfig::from_json(r#"{"numericEnums": true}"#).expect("cfg");
+    let ts = generate(&CodegenRequest {
+        schema: vec![Source::new("s.graphql", sdl)],
+        documents: Vec::new(),
+        plugins: vec![Plugin::Typescript],
+        config: numeric_cfg,
+    })
+    .expect("numeric enum ts");
+    assert!(ts.contains("/** Role enum with *\\/ closing sequence */"));
+    assert!(ts.contains("/** Admin *\\/ superuser */"));
+    assert!(ts.contains("Admin = 0,"));
+    assert!(ts.contains("Guest = 1,"));
+    assert!(ts.contains("Member = 2"));
+
+    let res_cfg = CodegenConfig::from_json(
+        r#"{
+            "useTypeImports": true,
+            "mappers": {
+                "User": "./models#default as UserRow",
+                "Post": "./models#PostRow<string>"
+            },
+            "defaultMapper": "Partial<{T}>",
+            "contextType": "./ctx#default as AppCtx",
+            "rootValueType": "./ctx#AppRoot",
+            "makeResolverTypeCallable": true,
+            "optionalResolveType": true,
+            "useIndexSignature": true,
+            "resolverTypeWrapperSignature": "Promise<T> | T | (() => T)"
+        }"#,
+    )
+    .expect("res cfg");
+    let res = generate(&CodegenRequest {
+        schema: vec![Source::new("s.graphql", sdl)],
+        documents: Vec::new(),
+        plugins: vec![Plugin::Typescript, Plugin::TypescriptResolvers],
+        config: res_cfg,
+    })
+    .expect("resolvers");
+    assert!(res.contains("import type { default as UserRow, PostRow } from './models';"));
+    assert!(res.contains("import type { default as AppCtx, AppRoot } from './ctx';"));
+    assert!(res.contains("export type ResolverTypeWrapper<T> = Promise<T> | T | (() => T);"));
+    assert!(!res.contains("ResolverWithResolve"));
+}
+
+proptest! {
+    #[test]
+    fn fuzz_numeric_enums_and_jsdoc_and_ordered_mappers_never_panic(
+        desc in "[^\"]{0,40}",
+        mapper_a in "[a-zA-Z0-9_./#<> {}:-]{0,32}",
+        mapper_b in "[a-zA-Z0-9_./#<> {}:-]{0,32}",
+    ) {
+        let escaped = desc.replace('\\', "\\\\").replace(['\n', '\r'], " ");
+        let sdl = format!(
+            "\"{escaped}\" enum E {{ \"{escaped}\" A B @deprecated(reason: \"{escaped}\") }}\n\
+             type User {{ id: ID! e: E }}\n\
+             type Post {{ id: ID! u: User }}\n\
+             type Query {{ u: User p: Post }}\n"
+        );
+        let mut mappers = graphql_codegen_core::OrderedStringMap::new();
+        if !mapper_a.is_empty() {
+            mappers.insert("User".to_string(), mapper_a);
+        }
+        if !mapper_b.is_empty() {
+            mappers.insert("Post".to_string(), mapper_b);
+        }
+        let cfg = CodegenConfig {
+            numeric_enums: true,
+            use_type_imports: true,
+            make_resolver_type_callable: true,
+            optional_resolve_type: true,
+            use_index_signature: true,
+            mappers,
+            ..Default::default()
+        };
+        let req = CodegenRequest {
+            schema: vec![Source::new("s.graphql", sdl)],
+            documents: Vec::new(),
+            plugins: vec![Plugin::Typescript, Plugin::TypescriptResolvers],
+            config: cfg,
+        };
+        let r1 = generate(&req);
+        let r2 = generate(&req);
+        prop_assert_eq!(r1, r2);
+    }
+}

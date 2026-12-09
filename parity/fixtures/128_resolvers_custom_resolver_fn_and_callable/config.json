@@ -1,0 +1,13 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "useTypeImports": true,
+  "contextType": "./context#default as AppContext",
+  "rootValueType": "./context#AppRoot",
+  "customResolverFn": "./resolver-fn#CustomResolverFn",
+  "makeResolverTypeCallable": true,
+  "optionalResolveType": true,
+  "useIndexSignature": true,
+  "resolverTypeWrapperSignature": "Promise<T> | T | (() => Promise<T> | T)"
+}

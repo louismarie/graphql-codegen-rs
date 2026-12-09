@@ -1,0 +1,49 @@
+scalar DateTime
+
+enum Role {
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+interface Node {
+  id: ID!
+}
+
+interface Named implements Node {
+  id: ID!
+  name: String!
+}
+
+type User implements Node & Named {
+  id: ID!
+  name: String!
+  email: String
+  role: Role!
+  posts(limit: Int = 10, cursor: String): [Post!]!
+  favorite: SearchResult
+}
+
+type Post implements Node {
+  id: ID!
+  title: String!
+  body: String
+  author: User!
+  createdAt: DateTime!
+}
+
+union SearchResult = User | Post
+
+type Query {
+  node(id: ID!): Node
+  user(id: ID!): User
+  search(q: String!): [SearchResult!]!
+}
+
+type Mutation {
+  createPost(title: String!, body: String): Post!
+}
+
+type Subscription {
+  postAdded(authorId: ID): Post!
+}

@@ -1,0 +1,13 @@
+directive @auth(role: Role = MEMBER) on FIELD_DEFINITION
+
+enum Role { ADMIN MEMBER }
+
+type Account {
+  id: ID!
+  email: String! @auth(role: ADMIN)
+}
+
+type Query {
+  account(id: ID!): Account
+  health: Boolean!
+}

@@ -1,0 +1,19 @@
+{
+  "federation": true,
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "makeResolverTypeCallable": true,
+  "optionalResolveType": true,
+  "resolverTypeWrapperSignature": "Promise<T> | T | (() => Promise<T> | T)",
+  "contextType": "./context#SubgraphCtx",
+  "rootValueType": "./context#SubgraphRoot",
+  "defaultMapper": "Partial<{T}>",
+  "mappers": {
+    "Product": "./models#ProductRow",
+    "Review": "./models#default as ReviewEntity"
+  },
+  "avoidOptionals": {
+    "resolvers": true,
+    "query": true
+  }
+}

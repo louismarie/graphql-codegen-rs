@@ -392,6 +392,224 @@ fn is_regex_preceding_keyword(ident: &str) -> bool {
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PostTemplateCast {
+    None,
+    AsConst,
+    AsOther,
+    Satisfies,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct ScanFrame {
+    pos: usize,
+    end: usize,
+    line: usize,
+    prev: PrevToken,
+    pending_graphql_comment: bool,
+}
+
+/// Skips ASCII whitespace and JS/TS comments starting at `pos` within `..end`.
+/// Returns `(next_pos, lines_crossed)`.
+fn skip_ws_and_comments(bytes: &[u8], mut i: usize, end: usize) -> (usize, usize) {
+    let mut lines = 0usize;
+    while i < end {
+        let b = bytes[i];
+        if b.is_ascii_whitespace() {
+            if b == b'\n' {
+                lines += 1;
+            }
+            i += 1;
+            continue;
+        }
+        if b == b'/' && i + 1 < end && bytes[i + 1] == b'/' {
+            i += 2;
+            while i < end && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if b == b'/' && i + 1 < end && bytes[i + 1] == b'*' {
+            i += 2;
+            while i + 1 < end && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                if bytes[i] == b'\n' {
+                    lines += 1;
+                }
+                i += 1;
+            }
+            i = (i + 2).min(end);
+            continue;
+        }
+        break;
+    }
+    (i, lines)
+}
+
+/// Peeks after a closing template literal backtick for TypeScript `as <Type>` or `satisfies <Type>`
+/// assertions so extraction matches Babel / `@graphql-tools/graphql-tag-pluck` AST attachment.
+fn peek_post_template_cast(content: &str, pos: usize, end: usize) -> PostTemplateCast {
+    let bytes = content.as_bytes();
+    let (i, _) = skip_ws_and_comments(bytes, pos, end);
+    if i >= end || !is_ident_start(bytes[i]) {
+        return PostTemplateCast::None;
+    }
+    let ident_start = i;
+    let mut j = i + 1;
+    while j < end && is_ident_continue(bytes[j]) {
+        j += 1;
+    }
+    let Some(ident) = content.get(ident_start..j) else {
+        return PostTemplateCast::None;
+    };
+    if ident == "satisfies" {
+        return PostTemplateCast::Satisfies;
+    }
+    if ident != "as" {
+        return PostTemplateCast::None;
+    }
+    let (k, _) = skip_ws_and_comments(bytes, j, end);
+    if k < end && is_ident_start(bytes[k]) {
+        let kw_start = k;
+        let mut m = k + 1;
+        while m < end && is_ident_continue(bytes[m]) {
+            m += 1;
+        }
+        if content.get(kw_start..m) == Some("const") {
+            return PostTemplateCast::AsConst;
+        }
+    }
+    PostTemplateCast::AsOther
+}
+
+/// Attempts to skip balanced TypeScript generic type arguments `<...>` immediately following
+/// `gql` or `graphql` when followed (after optional whitespace/comments) by `(` or `` ` ``.
+/// Strictly iterative and bounded to `start..end`.
+fn try_skip_ts_generic_args(content: &str, start: usize, end: usize) -> Option<(usize, usize)> {
+    let bytes = content.as_bytes();
+    if start >= end || bytes[start] != b'<' {
+        return None;
+    }
+    let mut i = start + 1;
+    let mut angle_depth = 1usize;
+    let mut brace_depth = 0usize;
+    let mut paren_depth = 0usize;
+    let mut bracket_depth = 0usize;
+    let mut lines = 0usize;
+
+    while i < end && angle_depth > 0 {
+        let b = bytes[i];
+        match b {
+            b'\n' => {
+                lines += 1;
+                i += 1;
+            }
+            b'/' if i + 1 < end && bytes[i + 1] == b'/' => {
+                i += 2;
+                while i < end && bytes[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < end && bytes[i + 1] == b'*' => {
+                i += 2;
+                while i + 1 < end && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                    if bytes[i] == b'\n' {
+                        lines += 1;
+                    }
+                    i += 1;
+                }
+                i = (i + 2).min(end);
+            }
+            b'\'' | b'"' => {
+                let q = b;
+                i += 1;
+                while i < end {
+                    if bytes[i] == b'\\' {
+                        if i + 1 < end && bytes[i + 1] == b'\n' {
+                            lines += 1;
+                        }
+                        i = (i + 2).min(end);
+                    } else if bytes[i] == b'\n' {
+                        lines += 1;
+                        i += 1;
+                        break;
+                    } else if bytes[i] == q {
+                        i += 1;
+                        break;
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+            b'`' => {
+                let tpl = scan_template_literal(content, i, end, 0);
+                i = tpl.next_i;
+                lines += tpl.lines_crossed;
+            }
+            b'=' if i + 1 < end && bytes[i + 1] == b'>' => {
+                // Arrow function type `(x: T) => U`: do not treat `>` as closing `<`.
+                i += 2;
+            }
+            b'{' => {
+                brace_depth += 1;
+                i += 1;
+            }
+            b'}' => {
+                if brace_depth == 0 {
+                    return None;
+                }
+                brace_depth -= 1;
+                i += 1;
+            }
+            b'(' => {
+                paren_depth += 1;
+                i += 1;
+            }
+            b')' => {
+                if paren_depth == 0 {
+                    return None;
+                }
+                paren_depth -= 1;
+                i += 1;
+            }
+            b'[' => {
+                bracket_depth += 1;
+                i += 1;
+            }
+            b']' => {
+                if bracket_depth == 0 {
+                    return None;
+                }
+                bracket_depth -= 1;
+                i += 1;
+            }
+            b';' if brace_depth == 0 => {
+                // Statement separator outside an object type means `<` was a comparison, not generics.
+                return None;
+            }
+            b'<' => {
+                angle_depth += 1;
+                i += 1;
+            }
+            b'>' => {
+                angle_depth -= 1;
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+
+    if angle_depth != 0 || brace_depth != 0 || paren_depth != 0 || bracket_depth != 0 {
+        return None;
+    }
+
+    let (peek, _) = skip_ws_and_comments(bytes, i, end);
+    if peek < end && (bytes[peek] == b'(' || bytes[peek] == b'`') {
+        Some((i, lines))
+    } else {
+        None
+    }
+}
+
 fn extract_from_js_ts_with_offset(
     source_name: &str,
     content: &str,
@@ -399,180 +617,233 @@ fn extract_from_js_ts_with_offset(
 ) -> ExtractionResult {
     let mut out = ExtractionResult::default();
     let bytes = content.as_bytes();
-    let len = bytes.len();
-    let mut i = 0usize;
-    let mut line = 1usize + line_offset;
-    let mut prev = PrevToken::None;
-    let mut pending_graphql_comment = false;
+    let mut frames = vec![ScanFrame {
+        pos: 0,
+        end: bytes.len(),
+        line: 1 + line_offset,
+        prev: PrevToken::None,
+        pending_graphql_comment: false,
+    }];
 
-    while i < len {
-        let b = bytes[i];
+    while let Some(frame) = frames.pop() {
+        let mut i = frame.pos;
+        let end = frame.end.min(bytes.len());
+        let mut line = frame.line;
+        let mut prev = frame.prev;
+        let mut pending_graphql_comment = frame.pending_graphql_comment;
 
-        // Whitespace (preserves prev & pending_graphql_comment)
-        if b.is_ascii_whitespace() {
-            if b == b'\n' {
-                line += 1;
-            }
-            i += 1;
-            continue;
-        }
+        while i < end {
+            let b = bytes[i];
 
-        // Line comment: // ...
-        if b == b'/' && i + 1 < len && bytes[i + 1] == b'/' {
-            i += 2;
-            while i < len && bytes[i] != b'\n' {
-                i += 1;
-            }
-            continue;
-        }
-
-        // Block comment: /* ... */
-        if b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
-            let comment_start = i + 2;
-            i += 2;
-            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                if bytes[i] == b'\n' {
+            // Whitespace (preserves prev & pending_graphql_comment)
+            if b.is_ascii_whitespace() {
+                if b == b'\n' {
                     line += 1;
                 }
                 i += 1;
+                continue;
             }
-            let comment_end = i.min(len);
-            if let Some(comment_text) = content.get(comment_start..comment_end) {
-                if comment_text.trim().eq_ignore_ascii_case("graphql") {
-                    pending_graphql_comment = true;
+
+            // Line comment: // ...
+            if b == b'/' && i + 1 < end && bytes[i + 1] == b'/' {
+                i += 2;
+                while i < end && bytes[i] != b'\n' {
+                    i += 1;
+                }
+                continue;
+            }
+
+            // Block comment: /* ... */
+            if b == b'/' && i + 1 < end && bytes[i + 1] == b'*' {
+                let comment_start = i + 2;
+                i += 2;
+                while i + 1 < end && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                    if bytes[i] == b'\n' {
+                        line += 1;
+                    }
+                    i += 1;
+                }
+                let comment_end = i.min(end);
+                if let Some(comment_text) = content.get(comment_start..comment_end) {
+                    if comment_text.trim().eq_ignore_ascii_case("graphql") {
+                        pending_graphql_comment = true;
+                    }
+                }
+                i = (i + 2).min(end);
+                continue;
+            }
+
+            // Regex literal heuristic (only when `/` can start a regex, avoiding false quotes inside `/.../`)
+            if b == b'/'
+                && matches!(
+                    prev,
+                    PrevToken::None | PrevToken::AllowsRegex | PrevToken::GraphqlCallOpen
+                )
+            {
+                if let Some(regex_end) = try_scan_regex(&bytes[..end], i) {
+                    i = regex_end;
+                    prev = PrevToken::Other;
+                    pending_graphql_comment = false;
+                    continue;
                 }
             }
-            i = (i + 2).min(len);
-            continue;
-        }
 
-        // Regex literal heuristic (only when `/` can start a regex, avoiding false quotes inside `/.../`)
-        if b == b'/'
-            && matches!(
-                prev,
-                PrevToken::None | PrevToken::AllowsRegex | PrevToken::GraphqlCallOpen
-            )
-        {
-            if let Some(regex_end) = try_scan_regex(bytes, i) {
-                i = regex_end;
+            // Single or double quoted string
+            if b == b'\'' || b == b'"' {
+                let quote = b;
+                i += 1;
+                while i < end {
+                    match bytes[i] {
+                        b'\\' => {
+                            if i + 1 < end && bytes[i + 1] == b'\n' {
+                                line += 1;
+                            }
+                            i = (i + 2).min(end);
+                        }
+                        b'\n' => {
+                            line += 1;
+                            i += 1;
+                            break;
+                        }
+                        c if c == quote => {
+                            i += 1;
+                            break;
+                        }
+                        _ => i += 1,
+                    }
+                }
                 prev = PrevToken::Other;
                 pending_graphql_comment = false;
                 continue;
             }
-        }
 
-        // Single or double quoted string
-        if b == b'\'' || b == b'"' {
-            let quote = b;
-            i += 1;
-            while i < len {
-                match bytes[i] {
-                    b'\\' => {
-                        if i + 1 < len && bytes[i + 1] == b'\n' {
-                            line += 1;
-                        }
-                        i = (i + 2).min(len);
-                    }
-                    b'\n' => {
-                        line += 1;
-                        i += 1;
-                        break;
-                    }
-                    c if c == quote => {
-                        i += 1;
-                        break;
-                    }
-                    _ => i += 1,
-                }
-            }
-            prev = PrevToken::Other;
-            pending_graphql_comment = false;
-            continue;
-        }
+            // Template literal: `...`
+            if b == b'`' {
+                let start_line = line;
+                let line_start_idx = bytes[..i]
+                    .iter()
+                    .rposition(|&ch| ch == b'\n')
+                    .map(|p| p + 1)
+                    .unwrap_or(0);
+                let start_col = content
+                    .get(line_start_idx..i)
+                    .map(|s| s.chars().count())
+                    .unwrap_or(0)
+                    + 2; // 1-based column immediately after the opening backtick
+                let scan = scan_template_literal(content, i, end, start_line);
+                let post_cast = peek_post_template_cast(content, scan.next_i, end);
+                let from_tag = prev == PrevToken::GraphqlIdent;
+                let from_call = prev == PrevToken::GraphqlCallOpen;
+                let from_comment = pending_graphql_comment;
+                let from_hash = scan.has_hash_graphql;
+                let is_graphql = from_tag
+                    || from_hash
+                    || (from_call
+                        && matches!(
+                            post_cast,
+                            PostTemplateCast::None | PostTemplateCast::AsConst
+                        ))
+                    || (from_comment && matches!(post_cast, PostTemplateCast::None));
+                i = scan.next_i;
+                line += scan.lines_crossed;
 
-        // Template literal: `...`
-        if b == b'`' {
-            let start_line = line;
-            let line_start_idx = bytes[..i]
-                .iter()
-                .rposition(|&ch| ch == b'\n')
-                .map(|p| p + 1)
-                .unwrap_or(0);
-            let start_col = content
-                .get(line_start_idx..i)
-                .map(|s| s.chars().count())
-                .unwrap_or(0)
-                + 2; // 1-based column immediately after the opening backtick
-            let (next_i, plucked, has_hash_graphql, lines_crossed) =
-                scan_template_literal(content, i);
-            let is_graphql = pending_graphql_comment
-                || matches!(prev, PrevToken::GraphqlIdent | PrevToken::GraphqlCallOpen)
-                || has_hash_graphql;
-            i = next_i;
-            line += lines_crossed;
-
-            if is_graphql {
-                // Match upstream `@graphql-tools/graphql-tag-pluck`: interpolations (`${...}`)
-                // have already been erased; templates that become empty/whitespace-only are
-                // silently ignored.
-                if !plucked.trim().is_empty() {
-                    let normalized = plucked.replace("\r\n", "\n");
-                    out.documents.push(ExtractedDocument {
-                        source_name: source_name.to_string(),
-                        line: start_line,
-                        column: start_col,
-                        body: normalized.clone(),
-                        raw_sdl: normalized,
+                if is_graphql {
+                    // Match upstream `@graphql-tools/graphql-tag-pluck`: interpolations (`${...}`)
+                    // have already been erased; templates that become empty/whitespace-only are
+                    // silently ignored.
+                    if !scan.plucked.trim().is_empty() {
+                        let normalized = scan.plucked.replace("\r\n", "\n");
+                        out.documents.push(ExtractedDocument {
+                            source_name: source_name.to_string(),
+                            line: start_line,
+                            column: start_col,
+                            body: normalized.clone(),
+                            raw_sdl: normalized,
+                        });
+                    }
+                } else if !scan.top_interps.is_empty() {
+                    // Non-GraphQL template literal with `${...}` expressions: scan each JS/TS
+                    // interpolation expression iteratively in exact source order so nested
+                    // `gql` / `graphql` / `#graphql` expressions are found without false positives.
+                    frames.push(ScanFrame {
+                        pos: i,
+                        end,
+                        line,
+                        prev: PrevToken::Other,
+                        pending_graphql_comment: false,
                     });
+                    for (interp_start, interp_end, interp_line) in
+                        scan.top_interps.into_iter().rev()
+                    {
+                        frames.push(ScanFrame {
+                            pos: interp_start,
+                            end: interp_end,
+                            line: interp_line,
+                            prev: PrevToken::None,
+                            pending_graphql_comment: false,
+                        });
+                    }
+                    break;
+                }
+
+                prev = PrevToken::Other;
+                pending_graphql_comment = false;
+                continue;
+            }
+
+            // TypeScript generic type arguments on `gql<T>(...)` / `graphql<T>(...)` / `gql<T>`...``
+            if b == b'<' && prev == PrevToken::GraphqlIdent {
+                if let Some((after_gt, lines_crossed)) = try_skip_ts_generic_args(content, i, end) {
+                    i = after_gt;
+                    line += lines_crossed;
+                    prev = PrevToken::GraphqlIdent;
+                    pending_graphql_comment = false;
+                    continue;
                 }
             }
 
-            prev = PrevToken::Other;
-            pending_graphql_comment = false;
-            continue;
-        }
-
-        // Opening parenthesis: check if it immediately follows `graphql` or `gql`
-        if b == b'(' {
-            prev = if prev == PrevToken::GraphqlIdent {
-                PrevToken::GraphqlCallOpen
-            } else {
-                PrevToken::AllowsRegex
-            };
-            // Keep pending_graphql_comment false once we cross a token; `graphql(/* GraphQL */ `...`)`
-            // sets pending_graphql_comment AFTER `(`.
-            pending_graphql_comment = false;
-            i += 1;
-            continue;
-        }
-
-        // Identifiers
-        if is_ident_start(b) {
-            let start = i;
-            i += 1;
-            while i < len && is_ident_continue(bytes[i]) {
+            // Opening parenthesis: check if it immediately follows `graphql` or `gql`
+            if b == b'(' {
+                prev = if prev == PrevToken::GraphqlIdent {
+                    PrevToken::GraphqlCallOpen
+                } else {
+                    PrevToken::AllowsRegex
+                };
+                // Keep pending_graphql_comment false once we cross a token; `graphql(/* GraphQL */ `...`)`
+                // sets pending_graphql_comment AFTER `(`.
+                pending_graphql_comment = false;
                 i += 1;
+                continue;
             }
-            let ident = content.get(start..i).unwrap_or("");
-            if is_graphql_tag_name(ident) {
-                prev = PrevToken::GraphqlIdent;
-            } else if is_regex_preceding_keyword(ident) {
-                prev = PrevToken::AllowsRegex;
-            } else {
-                prev = PrevToken::Other;
-            }
-            pending_graphql_comment = false;
-            continue;
-        }
 
-        // Punctuation
-        prev = match b {
-            b'=' | b',' | b'[' | b'{' | b';' | b':' | b'?' | b'!' | b'&' | b'|' | b'+' | b'-'
-            | b'*' | b'%' | b'^' | b'~' | b'<' | b'>' => PrevToken::AllowsRegex,
-            _ => PrevToken::Other,
-        };
-        pending_graphql_comment = false;
-        i += 1;
+            // Identifiers
+            if is_ident_start(b) {
+                let start = i;
+                i += 1;
+                while i < end && is_ident_continue(bytes[i]) {
+                    i += 1;
+                }
+                let ident = content.get(start..i).unwrap_or("");
+                if is_graphql_tag_name(ident) {
+                    prev = PrevToken::GraphqlIdent;
+                } else if is_regex_preceding_keyword(ident) {
+                    prev = PrevToken::AllowsRegex;
+                } else {
+                    prev = PrevToken::Other;
+                }
+                pending_graphql_comment = false;
+                continue;
+            }
+
+            // Punctuation
+            prev = match b {
+                b'=' | b',' | b'[' | b'{' | b';' | b':' | b'?' | b'!' | b'&' | b'|' | b'+'
+                | b'-' | b'*' | b'%' | b'^' | b'~' | b'<' | b'>' => PrevToken::AllowsRegex,
+                _ => PrevToken::Other,
+            };
+            pending_graphql_comment = false;
+            i += 1;
+        }
     }
 
     out
@@ -635,22 +906,37 @@ fn starts_with_hash_graphql(first_quasi: &str) -> bool {
     false
 }
 
-/// Iteratively scans a JS template literal starting at the opening `` ` `` at byte index `start`.
+struct TemplateScan {
+    next_i: usize,
+    plucked: String,
+    has_hash_graphql: bool,
+    lines_crossed: usize,
+    /// Top-level `${ ... }` expression byte spans `(start, end, 1-based start_line)`.
+    top_interps: Vec<(usize, usize, usize)>,
+}
+
+/// Iteratively scans a JS template literal starting at the opening `` ` `` at byte index `start`
+/// within `..end`.
 ///
 /// Erases `${...}` interpolations and unescapes `\`` to `` ` `` matching upstream
 /// `@graphql-tools/graphql-tag-pluck` (`defaultPluckStringFromFile` with `skipIndent: true`).
 /// Uses an explicit heap stack for nested template literals inside `${...}` so arbitrarily deep
 /// nesting never overflows the call stack.
-///
-/// Returns `(next_index, plucked_text, has_hash_graphql_marker, lines_crossed)`.
-fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, usize) {
+fn scan_template_literal(
+    content: &str,
+    start: usize,
+    end: usize,
+    start_line: usize,
+) -> TemplateScan {
     let bytes = content.as_bytes();
-    let len = bytes.len();
+    let len = end.min(bytes.len());
     let mut i = start + 1;
     let first_quasi_start = i;
     let mut first_quasi_end: Option<usize> = None;
     let mut plucked = String::new();
     let mut lines = 0usize;
+    let mut top_interps: Vec<(usize, usize, usize)> = Vec::new();
+    let mut cur_top_interp: Option<(usize, usize)> = None;
     // Stack of brace depths for enclosing `${ ... }` interpolations; `in_template` distinguishes
     // whether we are currently scanning template text (outermost when `interp_stack.is_empty()`,
     // or a nested template inside an interpolation when `!interp_stack.is_empty()`) versus JS
@@ -668,7 +954,13 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, u
                     let has_hash = content
                         .get(first_quasi_start..fq_end)
                         .is_some_and(starts_with_hash_graphql);
-                    return (i + 1, plucked, has_hash, lines);
+                    return TemplateScan {
+                        next_i: i + 1,
+                        plucked,
+                        has_hash_graphql: has_hash,
+                        lines_crossed: lines,
+                        top_interps,
+                    };
                 }
                 // Close nested template literal and resume the enclosing `${ ... }` expression.
                 in_template = false;
@@ -716,7 +1008,7 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, u
                             if is_outermost {
                                 plucked.push('\\');
                                 if let Some(ch) =
-                                    content.get(i + 1..).and_then(|s| s.chars().next())
+                                    content.get(i + 1..len).and_then(|s| s.chars().next())
                                 {
                                     plucked.push(ch);
                                     i += 1 + ch.len_utf8();
@@ -737,8 +1029,11 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, u
                 continue;
             }
             if b == b'$' && i + 1 < len && bytes[i + 1] == b'{' {
-                if is_outermost && first_quasi_end.is_none() {
-                    first_quasi_end = Some(i);
+                if is_outermost {
+                    if first_quasi_end.is_none() {
+                        first_quasi_end = Some(i);
+                    }
+                    cur_top_interp = Some((i + 2, start_line + lines));
                 }
                 interp_stack.push(1);
                 in_template = false;
@@ -748,7 +1043,7 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, u
             if b == b'\n' {
                 lines += 1;
             }
-            if let Some(ch) = content.get(i..).and_then(|s| s.chars().next()) {
+            if let Some(ch) = content.get(i..len).and_then(|s| s.chars().next()) {
                 if is_outermost {
                     plucked.push(ch);
                 }
@@ -774,6 +1069,11 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, u
                         *depth -= 1;
                         if *depth == 0 {
                             interp_stack.pop();
+                            if interp_stack.is_empty() {
+                                if let Some((interp_start, interp_line)) = cur_top_interp.take() {
+                                    top_interps.push((interp_start, i, interp_line));
+                                }
+                            }
                             in_template = true;
                         }
                     }
@@ -829,7 +1129,13 @@ fn scan_template_literal(content: &str, start: usize) -> (usize, String, bool, u
     let has_hash = content
         .get(first_quasi_start..fq_end)
         .is_some_and(starts_with_hash_graphql);
-    (len, plucked, has_hash, lines)
+    TemplateScan {
+        next_i: len,
+        plucked,
+        has_hash_graphql: has_hash,
+        lines_crossed: lines,
+        top_interps,
+    }
 }
 
 #[cfg(test)]
@@ -1003,6 +1309,58 @@ const Q = gql`query AfterRegex { id }`;
         assert!(res.documents[0].body.contains("AfterRegex"));
     }
 
+    #[test]
+    fn vue_generic_script_setup_ts_generics_casts_and_nested_templates() {
+        let vue = r#"<template>
+  <div>{{ item }}</div>
+</template>
+<script setup lang="ts" generic="T extends Record<string, unknown>, U = number">
+const Q1 = graphql<Record<string, (x: number) => boolean>>(`query VueGen { id }`);
+const Q2 = gql<T>`query VueTaggedGen { name }`;
+const Q3 = (/* GraphQL */ `query VueParenCast { count }`) as const;
+const IGNORED = /* GraphQL */ `query BareCast { id }` as const;
+const NON_GQL = `prefix ${`nested ${"gql`query Fake { id }`"}`} suffix`;
+</script>
+"#;
+        let res = extract_documents("src/Generic.vue", vue);
+        assert_eq!(res.documents.len(), 3);
+        assert!(res.documents[0].body.contains("VueGen"));
+        assert!(res.documents[1].body.contains("VueTaggedGen"));
+        assert!(res.documents[2].body.contains("VueParenCast"));
+
+        let ts = r#"
+const a = gql<string>(`query A { id }` as const);
+const b = gql(`query IgnoredAsString { id }` as string);
+const c = `outer ${gql`query InnerReal { id }`} middle ${`#graphql
+  query InnerHash { name }
+`} end`;
+const d = `no false positive ${`inner gql\`query Fake { id }\``}`;
+const cmp = gql < 10; const y = x > (`not graphql`);
+"#;
+        let ts_res = extract_documents("src/generics.ts", ts);
+        assert_eq!(ts_res.documents.len(), 3);
+        assert!(ts_res.documents[0].body.contains("query A"));
+        assert!(ts_res.documents[1].body.contains("InnerReal"));
+        assert!(ts_res.documents[2].body.contains("InnerHash"));
+    }
+
+    #[test]
+    fn deeply_nested_non_graphql_template_literals_never_overflow_stack() {
+        let depth = 2_000usize;
+        let mut src = String::from("const x = `");
+        for _ in 0..depth {
+            src.push_str("${`");
+        }
+        src.push_str("${gql`query DeepLeaf { id }`}");
+        for _ in 0..depth {
+            src.push_str("`}");
+        }
+        src.push_str("`;\n");
+        let res = extract_documents("src/deep_non_gql.ts", &src);
+        assert_eq!(res.documents.len(), 1);
+        assert_eq!(res.documents[0].body.trim(), "query DeepLeaf { id }");
+    }
+
     proptest! {
         #[test]
         fn extractor_never_panics_on_arbitrary_ts(input in ".*") {
@@ -1019,13 +1377,18 @@ const Q = gql`query AfterRegex { id }`;
             chunks in prop::collection::vec(
                 prop_oneof![
                     Just("<script setup lang=\"ts\">".to_string()),
+                    Just("<script setup lang=\"ts\" generic=\"T extends Record<string, unknown>\">".to_string()),
                     Just("</script>".to_string()),
                     Just("<template>".to_string()),
                     Just("</template>".to_string()),
                     Just("<!-- comment -->".to_string()),
                     Just("graphql(`".to_string()),
+                    Just("graphql<Record<string, (x: number) => boolean>>(`".to_string()),
+                    Just("gql<T>`".to_string()),
                     Just("gql`".to_string()),
                     Just("/* GraphQL */ `".to_string()),
+                    Just("` as const".to_string()),
+                    Just("` satisfies string".to_string()),
                     Just("`".to_string()),
                     Just("${".to_string()),
                     Just("}".to_string()),

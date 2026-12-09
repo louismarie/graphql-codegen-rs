@@ -1,0 +1,24 @@
+interface Node {
+  id: ID!
+}
+
+interface Timestamped implements Node {
+  id: ID!
+  createdAt: String!
+}
+
+type Project implements Node & Timestamped {
+  id: ID!
+  createdAt: String!
+  name: String!
+  description: String
+}
+
+input ProjectFilter {
+  search: String
+  parent: ProjectFilter
+}
+
+type Query {
+  projects(filter: ProjectFilter): [Project!]!
+}

@@ -1,0 +1,10 @@
+type Item {
+  id: ID!
+  label: String!
+  score: Int!
+}
+
+type Query {
+  item(id: ID!): Item
+  items: [Item!]!
+}

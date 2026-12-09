@@ -1,0 +1,10 @@
+directive @cached(ttl: Int = 60) on FIELD_DEFINITION
+
+type Item {
+  id: ID!
+  label: String! @cached(ttl: 30)
+}
+
+type Query {
+  item(id: ID!): Item @cached
+}

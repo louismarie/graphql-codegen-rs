@@ -1,0 +1,9 @@
+{
+  "useTypeImports": true,
+  "makeResolverTypeCallable": true,
+  "resolverTypeWrapperSignature": "T",
+  "customResolverFn": "(parent: TParent, args: TArgs, context: TContext) => Promise<TResult> | TResult;",
+  "directiveResolverMappings": {
+    "cached": "./directives#CachedResolverFn"
+  }
+}

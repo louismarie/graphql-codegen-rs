@@ -1,0 +1,5 @@
+{
+  "declarationKind": "interface",
+  "immutableTypes": true,
+  "avoidOptionals": true
+}

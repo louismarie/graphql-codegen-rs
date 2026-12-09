@@ -1,0 +1,9 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "optionalResolveType": true,
+  "defaultMapper": "./models#DeepPartial<{T}>"
+}

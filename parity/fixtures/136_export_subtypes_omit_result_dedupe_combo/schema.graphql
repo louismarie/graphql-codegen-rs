@@ -1,0 +1,28 @@
+interface Media {
+  id: ID!
+  url: String!
+}
+
+type Photo implements Media {
+  id: ID!
+  url: String!
+  width: Int!
+  height: Int!
+}
+
+type Video implements Media {
+  id: ID!
+  url: String!
+  durationSec: Int!
+}
+
+union Attachment = Photo | Video
+
+type Query {
+  attachments: [Attachment!]!
+  media(id: ID!): Media
+}
+
+type Mutation {
+  deleteMedia(id: ID!): Boolean!
+}

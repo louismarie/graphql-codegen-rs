@@ -1,0 +1,15 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "avoidOptionals": {
+    "resolvers": true,
+    "query": true,
+    "mutation": false,
+    "subscription": true,
+    "field": true,
+    "inputValue": true,
+    "object": true,
+    "defaultValue": true
+  }
+}

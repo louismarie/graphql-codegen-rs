@@ -42,7 +42,7 @@ pub use client_preset::{
 pub use config::{
     AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
     DeclarationKind, DeclarationKindObject, DocumentMode, EnumValueScalar, EnumValuesConfig,
-    EnumValuesEntry, InlineFragmentTypes, NamingConvention, NamingConventionMap,
+    EnumValuesEntry, InlineFragmentTypes, NamingConvention, NamingConventionMap, OrderedStringMap,
     ResolversNonOptionalTypename, ResolversNonOptionalTypenameObject, ScalarMapping,
 };
 pub use extract::{

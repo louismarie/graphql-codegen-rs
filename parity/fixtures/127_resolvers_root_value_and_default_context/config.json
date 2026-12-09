@@ -1,0 +1,13 @@
+{
+  "contextType": "./context#default as BaseContext",
+  "rootValueType": "./root#default",
+  "mappers": {
+    "Account": "./root#AccountRow"
+  },
+  "fieldContextTypes": [
+    "Query.account#./context#AccountFieldCtx"
+  ],
+  "directiveContextTypes": [
+    "auth#./context#WithAuthCtx"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "DirectoryHit": [
+      "Member",
+      "Org"
+    ],
+    "Entity": [
+      "Member",
+      "Org"
+    ]
+  }
+}

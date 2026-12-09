@@ -1,0 +1,11 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "useTypeImports": true,
+  "contextType": "./models#default as AppCtx",
+  "defaultMapper": "Partial<{T}>",
+  "mappers": {
+    "User": "./models#Wrapped<{T}>"
+  }
+}

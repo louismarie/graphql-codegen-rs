@@ -1,0 +1,14 @@
+{
+  "immutableTypes": true,
+  "scalars": {
+    "JSON": "Record<string, unknown>"
+  },
+  "declarationKind": {
+    "type": "interface",
+    "interface": "interface",
+    "input": "interface",
+    "arguments": "interface",
+    "scalar": "interface",
+    "result": "type"
+  }
+}

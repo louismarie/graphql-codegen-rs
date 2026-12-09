@@ -1,0 +1,6 @@
+{
+  "exportFragmentSpreadSubTypes": true,
+  "omitOperationSuffix": true,
+  "operationResultSuffix": "Data",
+  "dedupeOperationSuffix": true
+}

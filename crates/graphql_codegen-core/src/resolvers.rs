@@ -74,6 +74,14 @@ impl<V> OrderedMap<V> {
         self.values.get(key)
     }
 
+    fn contains_key(&self, key: &str) -> bool {
+        self.values.contains_key(key)
+    }
+
+    fn values(&self) -> impl Iterator<Item = &V> {
+        self.keys.iter().filter_map(move |k| self.values.get(k))
+    }
+
     fn is_empty(&self) -> bool {
         self.keys.is_empty()
     }
@@ -518,13 +526,13 @@ struct ResolverCtx<'a> {
     federation: FederationState,
     scalars: HashMap<String, ParsedScalarRow>,
     enum_values: BTreeMap<String, ParsedEnumValue>,
-    mappers: BTreeMap<String, ParsedMapper>,
+    mappers: OrderedMap<ParsedMapper>,
     context_type: ParsedMapper,
     root_value_type: ParsedMapper,
     default_mapper: Option<ParsedMapper>,
     field_context_types: HashMap<String, ParsedMapper>,
     directive_context_types: HashMap<String, ParsedMapper>,
-    directive_resolver_mappings: BTreeMap<String, String>,
+    directive_resolver_mappings: OrderedMap<String>,
     active_type_names: Vec<String>,
     root_type_names: HashSet<String>,
     types_with_is_type_of: HashSet<String>,
@@ -1792,7 +1800,7 @@ pub fn resolvers_plugin(
 
     let mut prepend: Vec<String> = Vec::new();
     let mut defs_to_include: Vec<String> = Vec::new();
-    let mut dir_resolver_map: BTreeMap<String, String> = BTreeMap::new();
+    let mut dir_resolver_map: OrderedMap<String> = OrderedMap::new();
 
     for (dir_name, raw_mapper) in &cfg.directive_resolver_mappings {
         let parsed = parse_mapper(raw_mapper, None, None);
@@ -1850,16 +1858,13 @@ pub fn resolvers_plugin(
         .map(|r| (r.name.clone(), r))
         .collect();
     let enum_values = parse_enum_values(schema, cfg)?;
-    let mappers: BTreeMap<String, ParsedMapper> = cfg
-        .mappers
-        .iter()
-        .map(|(k, v)| {
-            (
-                k.clone(),
-                parse_mapper(v, Some(k), cfg.mapper_type_suffix.as_deref()),
-            )
-        })
-        .collect();
+    let mut mappers: OrderedMap<ParsedMapper> = OrderedMap::new();
+    for (k, v) in cfg.mappers.iter() {
+        mappers.insert(
+            k.clone(),
+            parse_mapper(v, Some(k), cfg.mapper_type_suffix.as_deref()),
+        );
+    }
     let context_type = parse_mapper(
         cfg.context_type.as_deref().unwrap_or("any"),
         Some("ContextType"),

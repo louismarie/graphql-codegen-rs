@@ -1,0 +1,12 @@
+fragment ProjectCore on Project {
+  id
+  name
+  description
+}
+
+query ListProjects($filter: ProjectFilter) {
+  projects(filter: $filter) {
+    ...ProjectCore
+    createdAt
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "constEnums": true,
+  "immutableTypes": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

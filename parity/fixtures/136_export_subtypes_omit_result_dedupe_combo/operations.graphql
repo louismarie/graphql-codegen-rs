@@ -1,0 +1,34 @@
+fragment MediaBase on Media {
+  id
+  url
+}
+
+fragment AttachmentCard on Attachment {
+  ...MediaBase
+  ... on Photo {
+    width
+    height
+  }
+  ... on Video {
+    durationSec
+  }
+}
+
+query AttachmentsQuery {
+  attachments {
+    ...AttachmentCard
+  }
+}
+
+query GetMedia($id: ID!) {
+  media(id: $id) {
+    ...MediaBase
+    ... on Photo {
+      width
+    }
+  }
+}
+
+mutation DeleteMediaMutation($id: ID!) {
+  deleteMedia(id: $id)
+}
