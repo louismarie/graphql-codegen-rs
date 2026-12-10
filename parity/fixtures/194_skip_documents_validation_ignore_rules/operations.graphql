@@ -1,0 +1,13 @@
+query PendingTasks {
+  tasks(done: $injectedDone) {
+    id
+    title
+    done
+  }
+}
+
+{
+  tasks {
+    id
+  }
+}

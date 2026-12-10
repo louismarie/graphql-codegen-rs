@@ -1,0 +1,21 @@
+enum OrderState {
+  DRAFT
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+input OrderSearch {
+  state: OrderState
+  states: [OrderState!]!
+}
+
+type Order {
+  id: ID!
+  state: OrderState!
+  history: [OrderState!]!
+}
+
+type Query {
+  orders(search: OrderSearch): [Order!]!
+}

@@ -1,0 +1,13 @@
+query RecentLogs {
+  logs(level: $undeclaredLevel, limit: $undeclaredLimit) {
+    id
+    message
+    level
+  }
+}
+
+{
+  logs {
+    id
+  }
+}

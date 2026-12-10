@@ -1,0 +1,14 @@
+type Book {
+  id: ID!
+  title: String!
+  chapters(limit: Int = 20, offset: Int): [String!]!
+}
+
+type Query {
+  book(id: ID!): Book
+  books(author: String, limit: Int = 10): [Book!]!
+}
+
+type Mutation {
+  renameBook(id: ID!, title: String!): Book!
+}

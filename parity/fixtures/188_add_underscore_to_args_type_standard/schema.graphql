@@ -1,0 +1,19 @@
+interface Searchable {
+  highlights(limit: Int = 5, query: String!): [String!]!
+}
+
+type Article implements Searchable {
+  id: ID!
+  title: String!
+  highlights(limit: Int = 5, query: String!): [String!]!
+  comments(first: Int = 10, after: String): [String!]!
+}
+
+type Query {
+  article(id: ID!, includeDrafts: Boolean = false): Article
+  search(term: String!, page: Int): [Article!]!
+}
+
+type Mutation {
+  publishArticle(id: ID!, notify: Boolean = true): Article!
+}

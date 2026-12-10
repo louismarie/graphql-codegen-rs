@@ -1,0 +1,8 @@
+{
+  "skipDocumentsValidation": {
+    "ignoreRules": [
+      "NoUndefinedVariables",
+      "LoneAnonymousOperation"
+    ]
+  }
+}

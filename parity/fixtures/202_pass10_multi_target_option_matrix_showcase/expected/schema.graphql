@@ -1,0 +1,26 @@
+directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+
+directive @stream(if: Boolean = true, initialCount: Int = 0, label: String) on FIELD
+
+type Account {
+  billingEmail: String
+  id: ID!
+  invoices(limit: Int = 10): [Invoice!]!
+  plan: Plan!
+  slug: String!
+}
+
+type Invoice {
+  amountCents: Int!
+  id: ID!
+}
+
+enum Plan {
+  GROWTH
+  SCALE
+  STARTER
+}
+
+type Query {
+  account(slug: String!): Account
+}

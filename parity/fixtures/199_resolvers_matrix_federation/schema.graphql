@@ -1,0 +1,24 @@
+enum WarehouseZone {
+  NORTH
+  SOUTH
+  EAST
+  WEST
+}
+
+type Product @key(fields: "sku") {
+  sku: ID!
+  name: String!
+  weightGrams: Int! @external
+  shippingEstimate: Int! @requires(fields: "weightGrams")
+  zone: WarehouseZone!
+}
+
+type Shipment @key(fields: "id") {
+  id: ID!
+  product: Product! @provides(fields: "name")
+  zone: WarehouseZone!
+}
+
+type Query {
+  shipment(id: ID!): Shipment
+}

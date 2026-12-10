@@ -1,0 +1,10 @@
+{
+  "enumsAsConst": true,
+  "enumValues": {
+    "Priority": {
+      "LOW": "low",
+      "HIGH": "high",
+      "CRITICAL": "critical"
+    }
+  }
+}

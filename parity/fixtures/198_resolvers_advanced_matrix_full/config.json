@@ -1,0 +1,13 @@
+{
+  "defaultMapper": "Partial<{T}>",
+  "mappers": {
+    "User": "./models#UserRecord",
+    "Ticket": "./models#TicketRecord"
+  },
+  "contextType": "./context#AppContext",
+  "enumsAsConst": true,
+  "immutableTypes": true,
+  "useIndexSignature": true,
+  "addUnderscoreToArgsType": true,
+  "useTypeImports": true
+}

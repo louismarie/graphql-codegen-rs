@@ -1,0 +1,7 @@
+query GetTheme($primary: Color!, $palette: PaletteInput) {
+  theme(primary: $primary, palette: $palette) {
+    id
+    primary
+    accents
+  }
+}

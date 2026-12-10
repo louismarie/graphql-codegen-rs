@@ -1552,4 +1552,261 @@ mutation Touch($by: LookupOneOf!) { touch(by: $by) { id name } }
         let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema");
         prop_assert!(graphql_codegen_core::diff_schemas(&schema, &schema).is_empty());
     }
+
+    #[test]
+    fn fuzz_pass10_option_matrix_and_apq_manifest_deterministic(
+        enums_as_const in any::<bool>(),
+        allow_enum_string_types in any::<bool>(),
+        only_enums in any::<bool>(),
+        add_underscore in any::<bool>(),
+        wrap_fields in any::<bool>(),
+        wrap_entire in any::<bool>(),
+        future_proof_enums in any::<bool>(),
+        immutable in any::<bool>(),
+        raw_hash in any::<bool>(),
+        use_sha1 in any::<bool>(),
+    ) {
+        let sdl = r#"
+directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+directive @stream(if: Boolean = true, label: String, initialCount: Int = 0) on FIELD
+enum Status { ACTIVE INACTIVE PENDING }
+input Filter { status: Status }
+type Item { id: ID! title: String! status: Status! }
+type Query {
+  items(filter: Filter, status: Status = ACTIVE): [Item!]!
+}
+"#;
+        let ops = r#"
+fragment ItemStatus on Item { status }
+query ListItems($filter: Filter, $deferStatus: Boolean!) {
+  items(filter: $filter) @stream(initialCount: 1) {
+    id
+    title
+    ...ItemStatus @defer(if: $deferStatus, label: "status")
+  }
+}
+"#;
+        let cfg = CodegenConfig {
+            enums_as_const,
+            allow_enum_string_types,
+            only_enums,
+            add_underscore_to_args_type: add_underscore,
+            wrap_field_definitions: wrap_fields,
+            field_wrapper_value: Some("T | Promise<T>".to_string()),
+            wrap_entire_field_definitions: wrap_entire,
+            entire_field_wrapper_value: Some("T | (() => T)".to_string()),
+            future_proof_enums,
+            immutable_types: immutable,
+            ..Default::default()
+        };
+        let req = CodegenRequest {
+            schema: vec![Source::new("s.graphql", sdl)],
+            documents: vec![Source::new("o.graphql", ops)],
+            plugins: vec![
+                Plugin::Typescript,
+                Plugin::TypescriptOperations,
+                Plugin::TypedDocumentNode,
+            ],
+            config: cfg.clone(),
+        };
+        let r1 = generate(&req).expect("pass 10 generation succeeds");
+        let r2 = generate(&req).expect("pass 10 generation is deterministic");
+        prop_assert_eq!(r1, r2);
+
+        let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema");
+        let alg = if use_sha1 { "sha1" } else { "sha256" };
+        let m1 = graphql_codegen_core::generate_persisted_query_manifest(
+            Some(&schema),
+            &[Source::new("o.graphql", ops)],
+            &cfg,
+            alg,
+            raw_hash,
+        )
+        .expect("manifest generation succeeds");
+        let m2 = graphql_codegen_core::generate_persisted_query_manifest(
+            Some(&schema),
+            &[Source::new("o.graphql", ops)],
+            &cfg,
+            alg,
+            raw_hash,
+        )
+        .expect("manifest generation deterministic");
+        prop_assert_eq!(&m1, &m2);
+        prop_assert_eq!(m1.len(), 1);
+    }
+
+    #[test]
+    fn fuzz_pass10_skip_validation_and_manifest_never_panic(raw in ".*") {
+        let sdl = "type Query { ok: String }";
+        let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema");
+        let cfg = CodegenConfig {
+            skip_documents_validation: Some(graphql_codegen_core::SkipDocumentsValidation::Bool(true)),
+            ..Default::default()
+        };
+        let _ = graphql_codegen_core::generate_persisted_query_manifest(
+            Some(&schema),
+            &[Source::new("fuzz.graphql", &raw)],
+            &cfg,
+            "sha256",
+            false,
+        );
+    }
+}
+
+#[test]
+fn pass10_option_matrix_unit_checks() {
+    let sdl = r#"
+enum Status { ACTIVE INACTIVE }
+input Filter { status: Status }
+type User { id: ID! status: Status! bio: String }
+type Query { user(id: ID!, filter: Filter): User }
+"#;
+    let schema = build_schema(&[Source::new("schema.graphql", sdl)]).expect("schema");
+
+    // 1. onlyEnums omits Maybe/InputMaybe/Scalars/Objects/Inputs
+    let only_enums_out = graphql_codegen_core::generate_with(
+        &schema,
+        &[],
+        &[Plugin::Typescript],
+        &CodegenConfig {
+            only_enums: true,
+            enums_as_const: true,
+            ..Default::default()
+        },
+    )
+    .expect("onlyEnums");
+    assert!(!only_enums_out.contains("Maybe<T>"));
+    assert!(!only_enums_out.contains("Scalars"));
+    assert!(!only_enums_out.contains("export type User"));
+    assert!(only_enums_out.contains("export const Status = {"));
+    assert!(only_enums_out.contains("export type Status = typeof Status[keyof typeof Status];"));
+
+    // 2. allowEnumStringTypes + wrapFieldDefinitions + wrapEntireFieldDefinitions + addUnderscoreToArgsType
+    let wrapped_out = graphql_codegen_core::generate_with(
+        &schema,
+        &[],
+        &[Plugin::Typescript],
+        &CodegenConfig {
+            allow_enum_string_types: true,
+            wrap_field_definitions: true,
+            field_wrapper_value: Some("T | Promise<T>".to_string()),
+            wrap_entire_field_definitions: true,
+            entire_field_wrapper_value: Some("() => T".to_string()),
+            add_underscore_to_args_type: true,
+            ..Default::default()
+        },
+    )
+    .expect("wrapped");
+    assert!(wrapped_out.contains("export type FieldWrapper<T> = T | Promise<T>;"));
+    assert!(wrapped_out.contains("export type EntireFieldWrapper<T> = () => T;"));
+    assert!(wrapped_out.contains("export type Query_UserArgs = {"));
+    assert!(wrapped_out.contains("status: EntireFieldWrapper<FieldWrapper<Status | `${Status}`>>;"));
+    // Input objects must NOT use FieldWrapper or EntireFieldWrapper
+    assert!(wrapped_out.contains("status?: InputMaybe<Status | `${Status}`>;"));
+
+    // 3. skipDocumentsValidation: false fails on undefined variable, true & ignoreRules succeed
+    let bad_doc = r#"query Q { user(id: $missingVar) { id } }"#;
+    let parsed = graphql_codegen_core::parse_documents(&[Source::new("op.graphql", bad_doc)])
+        .expect("parse");
+    assert!(graphql_codegen_core::generate_with(
+        &schema,
+        &parsed,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig::default(),
+    )
+    .is_err());
+    assert!(graphql_codegen_core::generate_with(
+        &schema,
+        &parsed,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig {
+            skip_documents_validation: Some(graphql_codegen_core::SkipDocumentsValidation::Bool(
+                true
+            )),
+            ..Default::default()
+        },
+    )
+    .is_ok());
+    assert!(graphql_codegen_core::generate_with(
+        &schema,
+        &parsed,
+        &[Plugin::TypescriptOperations],
+        &CodegenConfig {
+            skip_documents_validation: Some(graphql_codegen_core::SkipDocumentsValidation::Object(
+                graphql_codegen_core::SkipDocumentsValidationObject {
+                    ignore_rules: vec!["NoUndefinedVariables".to_string()],
+                    skip_duplicate_validation: false,
+                    skip_validation_against_schema: false,
+                }
+            )),
+            ..Default::default()
+        },
+    )
+    .is_ok());
+}
+
+#[test]
+fn pass10_apq_manifest_generates_deterministic_sha256_and_sha1_hashes() {
+    let sdl = r#"
+type Item { id: ID! title: String! }
+type Query { item(id: ID!): Item }
+"#;
+    let schema = build_schema(&[Source::new("schema.graphql", sdl)]).expect("schema");
+    let vue_src = Source::new(
+        "src/ItemCard.vue",
+        r#"<script setup lang="ts">
+import { gql } from 'graphql-tag';
+const FRAG = gql`fragment ItemFields on Item { title id }`;
+const QUERY = gql`query GetItem($id: ID!) { item(id: $id) { ...ItemFields } }`;
+</script>
+<template><div /></template>"#,
+    );
+    let cfg = CodegenConfig::default();
+
+    let m_sha256 = graphql_codegen_core::generate_persisted_query_manifest(
+        Some(&schema),
+        std::slice::from_ref(&vue_src),
+        &cfg,
+        "sha256",
+        false,
+    )
+    .expect("sha256 manifest");
+    assert_eq!(m_sha256.len(), 1);
+    let (h256, doc256) = m_sha256.iter().next().expect("one entry");
+    assert!(h256.starts_with("sha256:"));
+    assert_eq!(h256.len(), "sha256:".len() + 64);
+    assert!(doc256.contains("fragment ItemFields on Item"));
+    assert!(doc256.contains("query GetItem($id: ID!)"));
+    assert_eq!(
+        *h256,
+        graphql_codegen_core::generate_document_hash(doc256, "sha256").expect("hash")
+    );
+
+    let m_raw = graphql_codegen_core::generate_persisted_query_manifest(
+        Some(&schema),
+        std::slice::from_ref(&vue_src),
+        &cfg,
+        "sha256",
+        true,
+    )
+    .expect("raw sha256 manifest");
+    let (h_raw, _) = m_raw.iter().next().expect("one entry");
+    assert_eq!(h_raw.len(), 64);
+    assert_eq!(format!("sha256:{h_raw}"), *h256);
+
+    let m_sha1 = graphql_codegen_core::generate_persisted_query_manifest(
+        Some(&schema),
+        std::slice::from_ref(&vue_src),
+        &cfg,
+        "sha1",
+        false,
+    )
+    .expect("sha1 manifest");
+    let (h1, doc1) = m_sha1.iter().next().expect("one entry");
+    assert_eq!(h1.len(), 40);
+    assert_eq!(doc1, doc256);
+    assert_eq!(
+        *h1,
+        graphql_codegen_core::generate_document_hash(doc1, "sha1").expect("sha1 hash")
+    );
 }

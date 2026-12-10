@@ -1,0 +1,7 @@
+query GetDeployment($id: ID!) {
+  deployment(id: $id) {
+    id
+    region
+    tier
+  }
+}

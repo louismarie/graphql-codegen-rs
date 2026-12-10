@@ -1,0 +1,22 @@
+enum Env {
+  DEV
+  STAGING
+  PROD
+}
+
+type Service {
+  id: ID!
+  name: String!
+  env: Env!
+  fallbackEnv: Env
+  endpoints(secure: Boolean = true): [String!]!
+}
+
+input ServiceInput {
+  name: String!
+  env: Env!
+}
+
+type Query {
+  service(id: ID!, env: Env): Service
+}

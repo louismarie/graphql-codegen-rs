@@ -1,0 +1,15 @@
+type Metric {
+  name: String!
+  value: Float!
+  labels: [String!]
+  note: String
+}
+
+input MetricQuery {
+  name: String!
+  windowSec: Int
+}
+
+type Query {
+  metrics(input: MetricQuery!): [Metric!]!
+}

@@ -17,7 +17,7 @@ use crate::naming::{
 use crate::schema::Schema;
 use crate::{CodegenError, PluginOutput};
 use serde_json::{json, Map as JsonMap, Value as JsonValue};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 pub(crate) const TYPED_DOCUMENT_STRING_CLASS: &str =
     "export class TypedDocumentString<TResult, TVariables>
@@ -469,15 +469,18 @@ fn dependency_names_for(fragment_names: &[String], graph: &FragmentDepGraph) -> 
     out
 }
 
+/// Mirrors upstream `ClientSideBaseVisitor._findDeferredFields`, preserving encounter order.
 pub(crate) fn find_deferred_fields(
     set: &SelectionSet,
     map: &HashMap<String, &FragmentDefinition>,
-) -> BTreeMap<String, Vec<String>> {
-    let mut out = BTreeMap::new();
+) -> Vec<(String, Vec<String>)> {
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
     let mut queue: Vec<&Selection> = set.selections.iter().collect();
     let mut idx = 0;
     while idx < queue.len() {
-        let sel = queue[idx];
+        let Some(&sel) = queue.get(idx) else {
+            break;
+        };
         idx += 1;
         match sel {
             Selection::FragmentSpread(s) => {
@@ -492,7 +495,11 @@ pub(crate) fn find_deferred_fields(
                                 _ => None,
                             })
                             .collect();
-                        out.insert(s.name.clone(), fields);
+                        if let Some((_, existing)) = out.iter_mut().find(|(k, _)| k == &s.name) {
+                            *existing = fields;
+                        } else {
+                            out.push((s.name.clone(), fields));
+                        }
                     }
                 }
             }
@@ -501,12 +508,18 @@ pub(crate) fn find_deferred_fields(
                     queue.extend(sub.selections.iter());
                 }
             }
-            Selection::InlineFragment(i) => {
-                queue.extend(i.selection_set.selections.iter());
-            }
+            Selection::InlineFragment(_) => {}
         }
     }
     out
+}
+
+fn deferred_to_json_value(deferred: &[(String, Vec<String>)]) -> JsonValue {
+    let mut map = JsonMap::new();
+    for (k, v) in deferred {
+        map.insert(k.clone(), json!(v));
+    }
+    JsonValue::Object(map)
 }
 
 fn add_typename_to_selection_set(set: &SelectionSet) -> SelectionSet {
@@ -635,7 +648,10 @@ pub(crate) fn emit_fragment_doc(
             );
             let deferred = find_deferred_fields(&frag.selection_set, fragments_by_name);
             if !deferred.is_empty() {
-                meta.insert("deferredFields".to_string(), json!(deferred));
+                meta.insert(
+                    "deferredFields".to_string(),
+                    deferred_to_json_value(&deferred),
+                );
             }
             let meta_str = JsonValue::Object(meta).to_string();
             format!("export const {var_name} ={pure} new TypedDocumentString(`{doc}`, {meta_str}){sig};")
@@ -697,7 +713,7 @@ pub(crate) struct OperationMetaOptions<'a> {
 
 fn build_meta_json_str(
     persisted_hash: Option<(&str, &str)>,
-    deferred: &BTreeMap<String, Vec<String>>,
+    deferred: &[(String, Vec<String>)],
 ) -> Option<String> {
     if persisted_hash.is_none() && deferred.is_empty() {
         return None;
@@ -707,7 +723,10 @@ fn build_meta_json_str(
         parts.push(format!("{}:{}", jstr(prop), jstr(val)));
     }
     if !deferred.is_empty() {
-        parts.push(format!("\"deferredFields\":{}", json!(deferred)));
+        parts.push(format!(
+            "\"deferredFields\":{}",
+            deferred_to_json_value(deferred)
+        ));
     }
     Some(format!("{{{}}}", parts.join(",")))
 }
@@ -826,7 +845,7 @@ pub(crate) fn emit_operation_doc_with_meta(
     let deferred = if meta_opts.include_deferred_meta {
         find_deferred_fields(&effective_op.selection_set, fragments_by_name)
     } else {
-        BTreeMap::new()
+        Vec::new()
     };
     let meta_str = build_meta_json_str(meta_opts.persisted_hash, &deferred);
 

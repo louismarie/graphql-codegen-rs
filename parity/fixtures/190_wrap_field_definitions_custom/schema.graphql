@@ -1,0 +1,28 @@
+enum TagKind {
+  TOPIC
+  LANG
+}
+
+interface Node {
+  id: ID!
+}
+
+type Repo implements Node {
+  id: ID!
+  name: String!
+  description: String
+  tags: [TagKind!]!
+  stargazers: [String]
+}
+
+union SearchHit = Repo
+
+input RepoFilter {
+  name: String
+  tag: TagKind
+}
+
+type Query {
+  repo(id: ID!, filter: RepoFilter): Repo
+  hits(q: String!): [SearchHit!]!
+}

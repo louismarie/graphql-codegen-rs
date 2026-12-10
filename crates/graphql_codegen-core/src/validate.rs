@@ -17,6 +17,7 @@ use crate::ast::{
     InlineFragment, OperationDefinition, Selection, SelectionSet, Span, Type, TypeDefinition,
     Value,
 };
+use crate::config::SkipDocumentsValidation;
 use crate::schema::{Schema, TypeDef, BUILT_IN_SCALARS};
 use crate::{extract, introspection, lexer, parser, CodegenError, Source};
 use serde::Serialize;
@@ -153,6 +154,12 @@ pub struct ValidationOptions {
     pub check_possible_fragment_spreads: bool,
     /// Allow identical duplicate fragment definitions across files (matching `@graphql-codegen/cli`).
     pub allow_identical_duplicate_fragments: bool,
+    /// Skip duplicate operation/fragment name validation (`skipDocumentsValidation.skipDuplicateValidation`).
+    pub skip_duplicate_validation: bool,
+    /// Skip schema validation of executable documents (`skipDocumentsValidation.skipValidationAgainstSchema`).
+    pub skip_validation_against_schema: bool,
+    /// List of GraphQL validation rule names (or prefixes) to suppress (`skipDocumentsValidation.ignoreRules`).
+    pub ignore_rules: Vec<String>,
 }
 
 impl ValidationOptions {
@@ -164,6 +171,9 @@ impl ValidationOptions {
             check_arguments: true,
             check_possible_fragment_spreads: true,
             allow_identical_duplicate_fragments: false,
+            skip_duplicate_validation: false,
+            skip_validation_against_schema: false,
+            ignore_rules: Vec::new(),
         }
     }
 
@@ -176,8 +186,43 @@ impl ValidationOptions {
             check_arguments: false,
             check_possible_fragment_spreads: false,
             allow_identical_duplicate_fragments: true,
+            skip_duplicate_validation: false,
+            skip_validation_against_schema: false,
+            ignore_rules: Vec::new(),
         }
     }
+
+    /// Pre-codegen validation configured with `skipDocumentsValidation`.
+    pub fn for_codegen(skip: Option<&SkipDocumentsValidation>) -> Self {
+        let mut opts = Self::codegen();
+        match skip {
+            Some(SkipDocumentsValidation::Bool(true)) => {
+                opts.skip_duplicate_validation = true;
+                opts.skip_validation_against_schema = true;
+            }
+            Some(SkipDocumentsValidation::Bool(false)) | None => {}
+            Some(SkipDocumentsValidation::Object(o)) => {
+                opts.skip_duplicate_validation = o.skip_duplicate_validation;
+                opts.skip_validation_against_schema = o.skip_validation_against_schema;
+                opts.ignore_rules = o.ignore_rules.clone();
+            }
+        }
+        opts
+    }
+}
+
+fn is_rule_ignored(rule: &str, ignore_rules: &[String]) -> bool {
+    if ignore_rules.is_empty() {
+        return false;
+    }
+    let with_rule_suffix = format!("{rule}Rule");
+    ignore_rules.iter().any(|ignored| {
+        let trimmed = ignored.trim_end_matches("Rule");
+        rule == ignored
+            || rule == trimmed
+            || with_rule_suffix.starts_with(ignored.as_str())
+            || rule.starts_with(ignored.as_str())
+    })
 }
 
 impl Default for ValidationOptions {
@@ -725,6 +770,16 @@ fn check_type_member_uniqueness<'a>(
 
 /// Pre-codegen document validation (returns the first error as `CodegenError::Validation`).
 pub fn validate_documents(schema: &Schema, documents: &[Document]) -> Result<(), CodegenError> {
+    validate_documents_with_options(schema, documents, &ValidationOptions::codegen())
+}
+
+/// Pre-codegen document validation with explicit [`ValidationOptions`] (honoring
+/// `skipDocumentsValidation` and `ignoreRules`).
+pub fn validate_documents_with_options(
+    schema: &Schema,
+    documents: &[Document],
+    options: &ValidationOptions,
+) -> Result<(), CodegenError> {
     let sourced: Vec<SourcedDocument<'_>> = documents
         .iter()
         .map(|document| SourcedDocument {
@@ -732,8 +787,7 @@ pub fn validate_documents(schema: &Schema, documents: &[Document]) -> Result<(),
             document,
         })
         .collect();
-    validate_sourced_documents(schema, &sourced, &ValidationOptions::codegen())
-        .into_codegen_result()
+    validate_sourced_documents(schema, &sourced, options).into_codegen_result()
 }
 
 /// Validates a full GraphQL project (schema sources + document sources including `.ts`/`.tsx`/`.vue`)
@@ -852,6 +906,10 @@ pub fn validate_sourced_documents(
     documents: &[SourcedDocument<'_>],
     options: &ValidationOptions,
 ) -> ValidationReport {
+    if options.skip_duplicate_validation && options.skip_validation_against_schema {
+        return ValidationReport::default();
+    }
+
     let mut diagnostics = Vec::new();
     let mut fragments: BTreeMap<&str, FragmentEntry<'_>> = BTreeMap::new();
     let mut operation_names: BTreeMap<&str, Option<DiagnosticLocation>> = BTreeMap::new();
@@ -864,7 +922,9 @@ pub fn validate_sourced_documents(
                 Definition::Fragment(f) => {
                     if let Some(prev) = fragments.get(f.name.as_str()) {
                         let identical = print_fragment(prev.def) == print_fragment(f);
-                        if !identical || !options.allow_identical_duplicate_fragments {
+                        if !options.skip_duplicate_validation
+                            && (!identical || !options.allow_identical_duplicate_fragments)
+                        {
                             let related = DiagnosticLocation::new(prev.file, prev.def.span)
                                 .into_iter()
                                 .collect();
@@ -892,14 +952,16 @@ pub fn validate_sourced_documents(
                     match &op.name {
                         Some(n) => {
                             if let Some(prev) = operation_names.get(n.as_str()) {
-                                push_error(
-                                    &mut diagnostics,
-                                    "UniqueOperationNames",
-                                    format!("There can be only one operation named \"{n}\"."),
-                                    sd.source_name,
-                                    op.span,
-                                    prev.clone().into_iter().collect(),
-                                );
+                                if !options.skip_duplicate_validation {
+                                    push_error(
+                                        &mut diagnostics,
+                                        "UniqueOperationNames",
+                                        format!("There can be only one operation named \"{n}\"."),
+                                        sd.source_name,
+                                        op.span,
+                                        prev.clone().into_iter().collect(),
+                                    );
+                                }
                             } else {
                                 operation_names.insert(
                                     n.as_str(),
@@ -910,32 +972,52 @@ pub fn validate_sourced_documents(
                         None => anonymous_ops.push((sd.source_name, op.span)),
                     }
                 }
-                Definition::Type(t) | Definition::TypeExtension(t) => push_error(
-                    &mut diagnostics,
-                    "ExecutableDefinitions",
-                    "Type system definitions are not allowed in operation documents.".to_string(),
-                    sd.source_name,
-                    t.span(),
-                    Vec::new(),
-                ),
-                Definition::Schema(s) | Definition::SchemaExtension(s) => push_error(
-                    &mut diagnostics,
-                    "ExecutableDefinitions",
-                    "Type system definitions are not allowed in operation documents.".to_string(),
-                    sd.source_name,
-                    s.span,
-                    Vec::new(),
-                ),
-                Definition::Directive(d) => push_error(
-                    &mut diagnostics,
-                    "ExecutableDefinitions",
-                    "Type system definitions are not allowed in operation documents.".to_string(),
-                    sd.source_name,
-                    d.span,
-                    Vec::new(),
-                ),
+                Definition::Type(t) | Definition::TypeExtension(t) => {
+                    if !options.skip_validation_against_schema {
+                        push_error(
+                            &mut diagnostics,
+                            "ExecutableDefinitions",
+                            "Type system definitions are not allowed in operation documents."
+                                .to_string(),
+                            sd.source_name,
+                            t.span(),
+                            Vec::new(),
+                        );
+                    }
+                }
+                Definition::Schema(s) | Definition::SchemaExtension(s) => {
+                    if !options.skip_validation_against_schema {
+                        push_error(
+                            &mut diagnostics,
+                            "ExecutableDefinitions",
+                            "Type system definitions are not allowed in operation documents."
+                                .to_string(),
+                            sd.source_name,
+                            s.span,
+                            Vec::new(),
+                        );
+                    }
+                }
+                Definition::Directive(d) => {
+                    if !options.skip_validation_against_schema {
+                        push_error(
+                            &mut diagnostics,
+                            "ExecutableDefinitions",
+                            "Type system definitions are not allowed in operation documents."
+                                .to_string(),
+                            sd.source_name,
+                            d.span,
+                            Vec::new(),
+                        );
+                    }
+                }
             }
         }
+    }
+
+    if options.skip_validation_against_schema {
+        diagnostics.retain(|d| !is_rule_ignored(d.rule, &options.ignore_rules));
+        return ValidationReport { diagnostics };
     }
 
     if !anonymous_ops.is_empty() && operation_count > 1 {
@@ -1019,6 +1101,10 @@ pub fn validate_sourced_documents(
                 );
             }
         }
+    }
+
+    if !options.ignore_rules.is_empty() {
+        diagnostics.retain(|d| !is_rule_ignored(d.rule, &options.ignore_rules));
     }
 
     ValidationReport { diagnostics }

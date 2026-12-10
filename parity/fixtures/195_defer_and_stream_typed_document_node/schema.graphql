@@ -1,0 +1,32 @@
+directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+directive @stream(if: Boolean = true, label: String, initialCount: Int = 0) on FIELD
+
+interface Media {
+  id: ID!
+  title: String!
+}
+
+type Video implements Media {
+  id: ID!
+  title: String!
+  durationSec: Int!
+  transcript: String
+}
+
+type Podcast implements Media {
+  id: ID!
+  title: String!
+  episodes: Int!
+  notes: String
+}
+
+type Feed {
+  id: ID!
+  headline: String!
+  summary: String
+  items: [Media!]!
+}
+
+type Query {
+  feed(id: ID!): Feed!
+}

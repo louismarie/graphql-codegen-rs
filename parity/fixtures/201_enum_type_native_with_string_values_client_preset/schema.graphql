@@ -1,0 +1,20 @@
+enum Color {
+  RED
+  GREEN
+  BLUE
+}
+
+input PaletteInput {
+  primary: Color!
+  accents: [Color!]
+}
+
+type Theme {
+  id: ID!
+  primary: Color!
+  accents: [Color!]!
+}
+
+type Query {
+  theme(primary: Color!, palette: PaletteInput): Theme!
+}

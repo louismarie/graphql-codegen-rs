@@ -205,8 +205,8 @@ pub(crate) fn generate_client_preset_from_loaded(
                 document: &l.document,
             })
             .collect();
-        validate_sourced_documents(schema, &sourced, &ValidationOptions::codegen())
-            .into_codegen_result()?;
+        let val_opts = ValidationOptions::for_codegen(config.skip_documents_validation.as_ref());
+        validate_sourced_documents(schema, &sourced, &val_opts).into_codegen_result()?;
     }
 
     let mut effective_cfg = config.clone();
@@ -442,6 +442,100 @@ pub fn generate_document_hash(operation: &str, algorithm: &str) -> Result<String
             "unsupported persistedDocuments.hashAlgorithm \"{other}\" (supported: \"sha256\", \"sha1\")"
         ))),
     }
+}
+
+/// Generates a deterministic Apollo/Relay-compatible Automatic Persisted Queries (APQ)
+/// `hash -> canonical printed executable document` manifest from GraphQL document sources
+/// (`.graphql`, `.gql`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`).
+///
+/// When `schema` is provided, executable documents are validated against the schema first
+/// (honoring `config.skip_documents_validation`). Each operation is paired with all of its
+/// transitively referenced fragments, normalized via [`normalize_and_print_document_node`],
+/// and hashed deterministically using `sha256` or `sha1`.
+pub fn generate_persisted_query_manifest(
+    schema: Option<&Schema>,
+    sources: &[Source],
+    config: &CodegenConfig,
+    algorithm: &str,
+    raw_hash: bool,
+) -> Result<BTreeMap<String, String>, CodegenError> {
+    if !matches!(algorithm, "sha256" | "sha1") {
+        return Err(CodegenError::Config(format!(
+            "unsupported hash algorithm \"{algorithm}\" (supported: \"sha256\", \"sha1\")"
+        )));
+    }
+    config.validate()?;
+
+    let mut sorted: Vec<&Source> = sources.iter().collect();
+    sorted.sort_by(|a, b| a.name.cmp(&b.name));
+
+    let mut loaded: Vec<(String, Document)> = Vec::new();
+    for item in crate::extract_and_parse_sources_parallel(&sorted)? {
+        for (_, doc) in item.docs {
+            loaded.push((item.source_name.clone(), doc));
+        }
+    }
+
+    if let Some(s) = schema {
+        if !loaded.is_empty() {
+            let sourced: Vec<SourcedDocument<'_>> = loaded
+                .iter()
+                .map(|(name, doc)| SourcedDocument {
+                    source_name: name.as_str(),
+                    document: doc,
+                })
+                .collect();
+            let val_opts =
+                ValidationOptions::for_codegen(config.skip_documents_validation.as_ref());
+            validate_sourced_documents(s, &sourced, &val_opts).into_codegen_result()?;
+        }
+    }
+
+    let docs: Vec<Document> = loaded.into_iter().map(|(_, d)| d).collect();
+    let mut fragments_by_name: HashMap<String, &FragmentDefinition> = HashMap::new();
+    let mut fragment_order: Vec<String> = Vec::new();
+    for doc in &docs {
+        for def in &doc.definitions {
+            if let Definition::Fragment(f) = def {
+                if !fragments_by_name.contains_key(&f.name) {
+                    fragments_by_name.insert(f.name.clone(), f);
+                    fragment_order.push(f.name.clone());
+                }
+            }
+        }
+    }
+
+    let graph = FragmentDepGraph::build(&fragment_order, &fragments_by_name);
+    let mut manifest = BTreeMap::new();
+    for doc in &docs {
+        for def in &doc.definitions {
+            if let Definition::Operation(op) = def {
+                let op_doc = build_operation_document_ast(
+                    op,
+                    &graph,
+                    &fragments_by_name,
+                    &fragment_order,
+                    config,
+                );
+                let normalized = normalize_and_print_document_node(&op_doc);
+                let hash = if raw_hash {
+                    match algorithm {
+                        "sha256" => sha256_hex(normalized.as_bytes()),
+                        "sha1" => sha1_hex(normalized.as_bytes()),
+                        other => {
+                            return Err(CodegenError::Config(format!(
+                                "unsupported hash algorithm \"{other}\" (supported: \"sha256\", \"sha1\")"
+                            )))
+                        }
+                    }
+                } else {
+                    generate_document_hash(&normalized, algorithm)?
+                };
+                manifest.insert(hash, normalized);
+            }
+        }
+    }
+    Ok(manifest)
 }
 
 /// Normalizes and prints an executable document matching upstream

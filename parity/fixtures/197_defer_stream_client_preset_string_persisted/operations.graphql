@@ -1,0 +1,15 @@
+fragment PostBody on Post {
+  body
+}
+
+query ReadPost($id: ID!) {
+  post(id: $id) {
+    id
+    title
+    ...PostBody @defer(label: "postBody")
+    comments @stream(initialCount: 5, label: "comments") {
+      id
+      text
+    }
+  }
+}

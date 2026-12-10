@@ -1,0 +1,6 @@
+{
+  "addUnderscoreToArgsType": true,
+  "avoidOptionals": {
+    "defaultValue": true
+  }
+}

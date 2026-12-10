@@ -1,0 +1,26 @@
+directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+directive @stream(if: Boolean = true, label: String, initialCount: Int = 0) on FIELD
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+type Comment {
+  id: ID!
+  body: String!
+}
+
+type Issue {
+  id: ID!
+  title: String!
+  priority: Priority!
+  details: String
+  comments(limit: Int = 10): [Comment!]!
+}
+
+type Query {
+  issue(id: ID!, priority: Priority): Issue
+  issues(priority: Priority): [Issue!]!
+}

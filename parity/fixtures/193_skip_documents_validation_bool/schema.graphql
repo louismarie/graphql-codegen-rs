@@ -1,0 +1,15 @@
+enum Level {
+  INFO
+  WARN
+  ERROR
+}
+
+type LogEntry {
+  id: ID!
+  message: String!
+  level: Level!
+}
+
+type Query {
+  logs(level: Level, limit: Int): [LogEntry!]!
+}

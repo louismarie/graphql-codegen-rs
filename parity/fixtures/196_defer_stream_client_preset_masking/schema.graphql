@@ -1,0 +1,21 @@
+directive @defer(if: Boolean = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+directive @stream(if: Boolean = true, label: String, initialCount: Int = 0) on FIELD
+
+type Review {
+  id: ID!
+  rating: Int!
+  body: String!
+}
+
+type Product {
+  id: ID!
+  name: String!
+  priceCents: Int!
+  longDescription: String
+  shippingNotes: String
+  reviews: [Review!]!
+}
+
+type Query {
+  product(id: ID!): Product!
+}

@@ -1,0 +1,45 @@
+enum Role {
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+interface Node {
+  id: ID!
+}
+
+type User implements Node {
+  id: ID!
+  email: String!
+  role: Role!
+  tickets(status: TicketStatus): [Ticket!]!
+}
+
+type Ticket implements Node {
+  id: ID!
+  title: String!
+  status: TicketStatus!
+  assignee: User
+}
+
+union SearchResult = User | Ticket
+
+type Query {
+  node(id: ID!): Node
+  search(query: String!, limit: Int = 20): [SearchResult!]!
+  user(id: ID!): User
+}
+
+type Mutation {
+  updateTicketStatus(id: ID!, status: TicketStatus!): Ticket!
+}
+
+type Subscription {
+  ticketUpdated(ticketId: ID!): Ticket!
+}

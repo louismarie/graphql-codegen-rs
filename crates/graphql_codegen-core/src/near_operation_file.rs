@@ -116,8 +116,8 @@ pub fn generate_near_operation_files(
                 document,
             })
             .collect();
-        validate_sourced_documents(schema, &sourced, &ValidationOptions::codegen())
-            .into_codegen_result()?;
+        let val_opts = ValidationOptions::for_codegen(config.skip_documents_validation.as_ref());
+        validate_sourced_documents(schema, &sourced, &val_opts).into_codegen_result()?;
     }
 
     let mut fragment_registry: HashMap<String, RegisteredFragment<'_>> = HashMap::new();

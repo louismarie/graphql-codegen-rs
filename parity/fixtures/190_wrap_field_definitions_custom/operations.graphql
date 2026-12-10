@@ -1,0 +1,8 @@
+query RepoDetails($id: ID!, $filter: RepoFilter) {
+  repo(id: $id, filter: $filter) {
+    id
+    name
+    description
+    tags
+  }
+}

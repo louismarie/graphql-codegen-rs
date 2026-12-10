@@ -1,0 +1,30 @@
+"""Account lifecycle status"""
+enum AccountStatus {
+  """Active account"""
+  ACTIVE
+  SUSPENDED
+  PENDING_REVIEW
+  _2FA_REQUIRED
+}
+
+enum Priority {
+  LOW
+  HIGH
+  CRITICAL
+}
+
+input AccountFilter {
+  status: AccountStatus
+  priorities: [Priority!]
+}
+
+type Account {
+  id: ID!
+  email: String!
+  status: AccountStatus!
+  priority: Priority
+}
+
+type Query {
+  accounts(filter: AccountFilter): [Account!]!
+}

@@ -1,0 +1,26 @@
+fragment VideoTranscript on Video {
+  transcript
+  durationSec
+}
+
+fragment FeedSummary on Feed {
+  summary
+}
+
+query StreamFeed($id: ID!, $deferExtra: Boolean!) {
+  feed(id: $id) {
+    id
+    headline
+    ...FeedSummary @defer(if: $deferExtra, label: "summary")
+    items @stream(initialCount: 2, label: "feedItems") {
+      __typename
+      id
+      title
+      ...VideoTranscript @defer(label: "videoTranscript")
+      ... on Podcast @defer(label: "podcastDetails") {
+        episodes
+        notes
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "allowEnumStringTypes": true,
+  "futureProofEnums": true,
+  "enumsAsConst": true,
+  "immutableTypes": true
+}

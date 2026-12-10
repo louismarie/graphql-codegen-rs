@@ -17,12 +17,12 @@
     "graphql": "17.1.0",
     "typescript": "7.0.2"
   },
-  "passed": 182,
-  "total": 182,
+  "passed": 202,
+  "total": 202,
   "pass_rate_pct": 100.0,
   "live_oracle": true,
-  "tsc_passed": 417,
-  "tsc_total": 417,
+  "tsc_passed": 467,
+  "tsc_total": 467,
   "cases": [
     {
       "id": "01_shop_scalars",
@@ -34,8 +34,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 10,
-      "elapsed_us": 1086,
-      "upstream_median_ms": 45.74562100000003,
+      "elapsed_us": 883,
+      "upstream_median_ms": 23.31389399999989,
       "detail": "exact byte-for-byte match (2 files, 10 symbols, 1745 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -48,8 +48,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 436,
-      "upstream_median_ms": 55.723428999999896,
+      "elapsed_us": 354,
+      "upstream_median_ms": 28.36384699999985,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1940 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -62,8 +62,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 432,
-      "upstream_median_ms": 24.82424600000013,
+      "elapsed_us": 337,
+      "upstream_median_ms": 30.47722500000009,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1755 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -76,8 +76,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 392,
-      "upstream_median_ms": 31.389978000000156,
+      "elapsed_us": 315,
+      "upstream_median_ms": 19.10862400000019,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1361 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -90,8 +90,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 10,
-      "elapsed_us": 370,
-      "upstream_median_ms": 25.082096000000092,
+      "elapsed_us": 321,
+      "upstream_median_ms": 15.886466000000157,
       "detail": "exact byte-for-byte match (2 files, 10 symbols, 1683 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -104,8 +104,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 513,
-      "upstream_median_ms": 29.89058,
+      "elapsed_us": 369,
+      "upstream_median_ms": 15.473909999999933,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 2055 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -118,8 +118,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 511,
-      "upstream_median_ms": 20.06864299999984,
+      "elapsed_us": 336,
+      "upstream_median_ms": 16.211370000000215,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1872 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -132,8 +132,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 637,
-      "upstream_median_ms": 24.994044999999915,
+      "elapsed_us": 471,
+      "upstream_median_ms": 21.341858,
       "detail": "exact byte-for-byte match (2 files, 20 symbols, 2501 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -146,8 +146,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 426,
-      "upstream_median_ms": 18.957749999999805,
+      "elapsed_us": 303,
+      "upstream_median_ms": 12.775317000000086,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1353 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -160,8 +160,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 453,
-      "upstream_median_ms": 17.376924000000145,
+      "elapsed_us": 313,
+      "upstream_median_ms": 15.930077999999869,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 2020 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -174,8 +174,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 528,
-      "upstream_median_ms": 15.398611999999956,
+      "elapsed_us": 450,
+      "upstream_median_ms": 33.41483299999982,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 1895 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -188,8 +188,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 509,
-      "upstream_median_ms": 30.29814400000032,
+      "elapsed_us": 400,
+      "upstream_median_ms": 41.16777499999989,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1634 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -202,8 +202,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 655,
-      "upstream_median_ms": 16.50712199999998,
+      "elapsed_us": 489,
+      "upstream_median_ms": 59.588644999999815,
       "detail": "exact byte-for-byte match (2 files, 16 symbols, 2249 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -216,8 +216,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 18,
-      "elapsed_us": 560,
-      "upstream_median_ms": 22.340057000000343,
+      "elapsed_us": 427,
+      "upstream_median_ms": 31.42684299999928,
       "detail": "exact byte-for-byte match (2 files, 18 symbols, 2015 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -230,8 +230,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 405,
-      "upstream_median_ms": 14.920631999999388,
+      "elapsed_us": 254,
+      "upstream_median_ms": 13.156449000000066,
       "detail": "exact byte-for-byte match (2 files, 11 symbols, 1355 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -244,8 +244,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 417,
-      "upstream_median_ms": 36.122214999999414,
+      "elapsed_us": 239,
+      "upstream_median_ms": 7.34864799999923,
       "detail": "exact byte-for-byte match (2 files, 11 symbols, 1408 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -258,8 +258,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 622,
-      "upstream_median_ms": 22.833221000000776,
+      "elapsed_us": 396,
+      "upstream_median_ms": 9.04030199999761,
       "detail": "exact byte-for-byte match (2 files, 20 symbols, 2462 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -272,8 +272,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 470,
-      "upstream_median_ms": 50.54475199999979,
+      "elapsed_us": 253,
+      "upstream_median_ms": 8.082331000001432,
       "detail": "exact byte-for-byte match (2 files, 11 symbols, 1647 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -286,8 +286,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 372,
-      "upstream_median_ms": 22.095972999999503,
+      "elapsed_us": 213,
+      "upstream_median_ms": 5.974079999999958,
       "detail": "exact byte-for-byte match (2 files, 11 symbols, 1239 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -300,8 +300,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 685,
-      "upstream_median_ms": 36.255779000000985,
+      "elapsed_us": 381,
+      "upstream_median_ms": 7.814525000001595,
       "detail": "exact byte-for-byte match (2 files, 16 symbols, 2113 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -314,8 +314,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 461,
-      "upstream_median_ms": 18.619681000000128,
+      "elapsed_us": 278,
+      "upstream_median_ms": 7.721223999997164,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 1719 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -328,8 +328,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 18,
-      "elapsed_us": 470,
-      "upstream_median_ms": 17.84676000000036,
+      "elapsed_us": 317,
+      "upstream_median_ms": 8.48492499999702,
       "detail": "exact byte-for-byte match (2 files, 18 symbols, 2139 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -342,8 +342,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 665,
-      "upstream_median_ms": 22.097969000000376,
+      "elapsed_us": 434,
+      "upstream_median_ms": 11.899246000000858,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3104 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -356,8 +356,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 558,
-      "upstream_median_ms": 32.33302100000037,
+      "elapsed_us": 422,
+      "upstream_median_ms": 8.990853000002971,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3111 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -370,8 +370,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 565,
-      "upstream_median_ms": 19.859207999999853,
+      "elapsed_us": 427,
+      "upstream_median_ms": 10.749082999998793,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3561 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -384,8 +384,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 545,
-      "upstream_median_ms": 19.93630800000028,
+      "elapsed_us": 411,
+      "upstream_median_ms": 9.869709999999031,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3121 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -398,8 +398,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 597,
-      "upstream_median_ms": 22.44005499999912,
+      "elapsed_us": 481,
+      "upstream_median_ms": 8.819382999998197,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3155 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -412,8 +412,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 577,
-      "upstream_median_ms": 28.158343999999488,
+      "elapsed_us": 426,
+      "upstream_median_ms": 9.054466999998112,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3128 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -426,8 +426,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 570,
-      "upstream_median_ms": 18.1335739999995,
+      "elapsed_us": 415,
+      "upstream_median_ms": 12.53602200000023,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3162 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -440,8 +440,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 596,
-      "upstream_median_ms": 15.163596000000323,
+      "elapsed_us": 412,
+      "upstream_median_ms": 8.790056000001641,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3119 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -454,8 +454,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 539,
-      "upstream_median_ms": 13.557561000001442,
+      "elapsed_us": 414,
+      "upstream_median_ms": 9.904625999999553,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3119 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -468,8 +468,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 18,
-      "elapsed_us": 501,
-      "upstream_median_ms": 22.62638100000004,
+      "elapsed_us": 454,
+      "upstream_median_ms": 29.104968999999983,
       "detail": "exact byte-for-byte match (2 files, 18 symbols, 2716 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -482,8 +482,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 387,
-      "upstream_median_ms": 32.37645100000009,
+      "elapsed_us": 513,
+      "upstream_median_ms": 10.205025000002934,
       "detail": "exact byte-for-byte match (2 files, 20 symbols, 2936 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -496,8 +496,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 1532,
-      "upstream_median_ms": 23.310301999999865,
+      "elapsed_us": 369,
+      "upstream_median_ms": 9.869168999997784,
       "detail": "exact byte-for-byte match (2 files, 16 symbols, 2558 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -510,8 +510,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 654,
-      "upstream_median_ms": 46.606496000000334,
+      "elapsed_us": 546,
+      "upstream_median_ms": 14.680668000000878,
       "detail": "exact byte-for-byte match (4 files, 15 symbols, 11105 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -524,8 +524,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 355,
-      "upstream_median_ms": 51.22569999999905,
+      "elapsed_us": 401,
+      "upstream_median_ms": 11.771461000000272,
       "detail": "exact byte-for-byte match (4 files, 14 symbols, 8625 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -539,7 +539,7 @@
       "tsc_passed": true,
       "symbols_emitted": 21,
       "elapsed_us": 488,
-      "upstream_median_ms": 22.733610999999655,
+      "upstream_median_ms": 13.103590999999142,
       "detail": "exact byte-for-byte match (3 files, 21 symbols, 2437 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -552,8 +552,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 24,
-      "elapsed_us": 713,
-      "upstream_median_ms": 13.993530999998256,
+      "elapsed_us": 852,
+      "upstream_median_ms": 9.157877000001465,
       "detail": "exact byte-for-byte match (2 files, 24 symbols, 3592 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -566,8 +566,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 21,
-      "elapsed_us": 1433,
-      "upstream_median_ms": 22.44732699999986,
+      "elapsed_us": 1669,
+      "upstream_median_ms": 13.226450999998631,
       "detail": "exact byte-for-byte match (2 files, 21 symbols, 2840 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -580,8 +580,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 23,
-      "elapsed_us": 635,
-      "upstream_median_ms": 23.211527999999817,
+      "elapsed_us": 631,
+      "upstream_median_ms": 13.164848000000347,
       "detail": "exact byte-for-byte match (2 files, 23 symbols, 3120 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -594,8 +594,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 18,
-      "elapsed_us": 539,
-      "upstream_median_ms": 24.21925100000044,
+      "elapsed_us": 520,
+      "upstream_median_ms": 8.057552999998734,
       "detail": "exact byte-for-byte match (2 files, 18 symbols, 2271 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -608,8 +608,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 13,
-      "elapsed_us": 506,
-      "upstream_median_ms": 45.32848600000034,
+      "elapsed_us": 387,
+      "upstream_median_ms": 7.509187999999995,
       "detail": "exact byte-for-byte match (2 files, 13 symbols, 1516 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -622,8 +622,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 21,
-      "elapsed_us": 638,
-      "upstream_median_ms": 44.27041999999892,
+      "elapsed_us": 526,
+      "upstream_median_ms": 7.456559999998717,
       "detail": "exact byte-for-byte match (2 files, 21 symbols, 2841 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -636,8 +636,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 824,
-      "upstream_median_ms": 37.0550060000005,
+      "elapsed_us": 400,
+      "upstream_median_ms": 7.511547000001883,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 2199 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -650,8 +650,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 400,
-      "upstream_median_ms": 40.54580299999907,
+      "elapsed_us": 313,
+      "upstream_median_ms": 6.842325000001438,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1545 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -664,8 +664,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 27,
-      "elapsed_us": 903,
-      "upstream_median_ms": 77.71982899999966,
+      "elapsed_us": 735,
+      "upstream_median_ms": 8.902272000002995,
       "detail": "exact byte-for-byte match (2 files, 27 symbols, 3962 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -678,8 +678,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 73,
-      "elapsed_us": 2859,
-      "upstream_median_ms": 36.074813999999606,
+      "elapsed_us": 2218,
+      "upstream_median_ms": 16.360146999999415,
       "detail": "exact byte-for-byte match (2 files, 73 symbols, 13590 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -692,8 +692,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 59,
-      "elapsed_us": 2826,
-      "upstream_median_ms": 35.87251000000106,
+      "elapsed_us": 1822,
+      "upstream_median_ms": 14.167573000002449,
       "detail": "exact byte-for-byte match (2 files, 59 symbols, 11606 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -706,8 +706,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 43,
-      "elapsed_us": 1434,
-      "upstream_median_ms": 25.066015999998857,
+      "elapsed_us": 1242,
+      "upstream_median_ms": 11.28524599999946,
       "detail": "exact byte-for-byte match (2 files, 43 symbols, 10700 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -720,8 +720,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 26,
-      "elapsed_us": 793,
-      "upstream_median_ms": 23.60714999999982,
+      "elapsed_us": 1011,
+      "upstream_median_ms": 11.204397999998037,
       "detail": "exact byte-for-byte match (2 files, 26 symbols, 7680 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -734,8 +734,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 768,
-      "upstream_median_ms": 36.960833000001,
+      "elapsed_us": 661,
+      "upstream_median_ms": 9.745364000002157,
       "detail": "exact byte-for-byte match (2 files, 20 symbols, 7409 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -748,8 +748,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 577,
-      "upstream_median_ms": 30.588537000001452,
+      "elapsed_us": 621,
+      "upstream_median_ms": 9.374120000000405,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 5057 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -762,8 +762,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 647,
-      "upstream_median_ms": 16.592899999999645,
+      "elapsed_us": 518,
+      "upstream_median_ms": 9.191040000001522,
       "detail": "exact byte-for-byte match (2 files, 20 symbols, 5267 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -776,8 +776,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 484,
-      "upstream_median_ms": 15.427653000000646,
+      "elapsed_us": 450,
+      "upstream_median_ms": 7.993229000003339,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 2723 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -790,8 +790,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 23,
-      "elapsed_us": 941,
-      "upstream_median_ms": 26.88620400000036,
+      "elapsed_us": 834,
+      "upstream_median_ms": 15.776597000000038,
       "detail": "exact byte-for-byte match (2 files, 23 symbols, 11107 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -804,8 +804,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 55,
-      "elapsed_us": 1326,
-      "upstream_median_ms": 16.376118000000133,
+      "elapsed_us": 1106,
+      "upstream_median_ms": 11.8669299999965,
       "detail": "exact byte-for-byte match (3 files, 55 symbols, 16168 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -818,8 +818,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 65,
-      "elapsed_us": 1400,
-      "upstream_median_ms": 13.649930999999924,
+      "elapsed_us": 1065,
+      "upstream_median_ms": 10.922305000000051,
       "detail": "exact byte-for-byte match (3 files, 65 symbols, 14355 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -832,8 +832,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 909,
-      "upstream_median_ms": 19.10701700000027,
+      "elapsed_us": 374,
+      "upstream_median_ms": 6.276010000001406,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 1845 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -846,8 +846,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 615,
-      "upstream_median_ms": 30.523215000001073,
+      "elapsed_us": 490,
+      "upstream_median_ms": 7.444531000001007,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 3996 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -860,8 +860,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 4415,
-      "elapsed_us": 212237,
-      "upstream_median_ms": 1514.0335259999993,
+      "elapsed_us": 118333,
+      "upstream_median_ms": 711.0001720000037,
       "detail": "exact byte-for-byte match (2 files, 4415 symbols, 868324 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -874,8 +874,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 40,
-      "elapsed_us": 639,
-      "upstream_median_ms": 13.67237700000078,
+      "elapsed_us": 431,
+      "upstream_median_ms": 6.078977999997733,
       "detail": "exact byte-for-byte match (1 files, 40 symbols, 8483 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -888,8 +888,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 29,
-      "elapsed_us": 313,
-      "upstream_median_ms": 9.74390499999936,
+      "elapsed_us": 169,
+      "upstream_median_ms": 4.95000400000572,
       "detail": "exact byte-for-byte match (1 files, 29 symbols, 5953 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -902,8 +902,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 31,
-      "elapsed_us": 373,
-      "upstream_median_ms": 11.130951999999525,
+      "elapsed_us": 203,
+      "upstream_median_ms": 4.374001000003773,
       "detail": "exact byte-for-byte match (1 files, 31 symbols, 6891 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -916,8 +916,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 42,
-      "elapsed_us": 601,
-      "upstream_median_ms": 10.682851999999912,
+      "elapsed_us": 320,
+      "upstream_median_ms": 5.113517999998294,
       "detail": "exact byte-for-byte match (1 files, 42 symbols, 9560 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -930,8 +930,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 32,
-      "elapsed_us": 374,
-      "upstream_median_ms": 8.606667000000016,
+      "elapsed_us": 221,
+      "upstream_median_ms": 4.680931999995664,
       "detail": "exact byte-for-byte match (1 files, 32 symbols, 6816 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -944,8 +944,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 33,
-      "elapsed_us": 459,
-      "upstream_median_ms": 10.6866059999993,
+      "elapsed_us": 350,
+      "upstream_median_ms": 6.091778000001796,
       "detail": "exact byte-for-byte match (1 files, 33 symbols, 8179 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -958,8 +958,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 2,
-      "elapsed_us": 137,
-      "upstream_median_ms": 6.819014999999126,
+      "elapsed_us": 68,
+      "upstream_median_ms": 8.727255999998306,
       "detail": "exact byte-for-byte match (2 files, 2 symbols, 631 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -972,8 +972,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 462,
-      "upstream_median_ms": 13.12443499999972,
+      "elapsed_us": 297,
+      "upstream_median_ms": 10.83552100000088,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 1711 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -986,8 +986,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 489,
-      "upstream_median_ms": 14.294651000000158,
+      "elapsed_us": 286,
+      "upstream_median_ms": 11.768089999997756,
       "detail": "exact byte-for-byte match (2 files, 16 symbols, 2198 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1000,8 +1000,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 19,
-      "elapsed_us": 485,
-      "upstream_median_ms": 14.329130000000076,
+      "elapsed_us": 267,
+      "upstream_median_ms": 9.959892999999283,
       "detail": "exact byte-for-byte match (2 files, 19 symbols, 1888 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1014,8 +1014,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 399,
-      "upstream_median_ms": 10.35664800000086,
+      "elapsed_us": 240,
+      "upstream_median_ms": 12.640315999997256,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 1751 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1028,8 +1028,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 452,
-      "upstream_median_ms": 21.119253000000754,
+      "elapsed_us": 234,
+      "upstream_median_ms": 10.220707000000402,
       "detail": "exact byte-for-byte match (2 files, 16 symbols, 2049 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1042,8 +1042,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 454,
-      "upstream_median_ms": 20.296148999999787,
+      "elapsed_us": 217,
+      "upstream_median_ms": 13.035015999994355,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 1693 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1056,8 +1056,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 52,
-      "elapsed_us": 1050,
-      "upstream_median_ms": 23.16859900000054,
+      "elapsed_us": 576,
+      "upstream_median_ms": 12.310051999993448,
       "detail": "exact byte-for-byte match (4 files, 52 symbols, 13020 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1070,8 +1070,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 1164,
-      "elapsed_us": 26770,
-      "upstream_median_ms": 300.78229700000156,
+      "elapsed_us": 16073,
+      "upstream_median_ms": 149.9930450000029,
       "detail": "exact byte-for-byte match (1 files, 1164 symbols, 362669 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1084,8 +1084,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 588,
-      "upstream_median_ms": 22.872652000001835,
+      "elapsed_us": 315,
+      "upstream_median_ms": 7.467915000001085,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 1660 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1098,8 +1098,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 26,
-      "elapsed_us": 933,
-      "upstream_median_ms": 32.28953499999989,
+      "elapsed_us": 533,
+      "upstream_median_ms": 8.928031000003102,
       "detail": "exact byte-for-byte match (2 files, 26 symbols, 14145 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1112,8 +1112,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 430,
-      "upstream_median_ms": 15.550176000000649,
+      "elapsed_us": 310,
+      "upstream_median_ms": 9.833803000001351,
       "detail": "exact byte-for-byte match (4 files, 12 symbols, 8301 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1126,8 +1126,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 419,
-      "upstream_median_ms": 22.84888399999909,
+      "elapsed_us": 281,
+      "upstream_median_ms": 19.492267000001448,
       "detail": "exact byte-for-byte match (4 files, 11 symbols, 8275 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1140,8 +1140,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 506,
-      "upstream_median_ms": 28.291746999999305,
+      "elapsed_us": 243,
+      "upstream_median_ms": 11.032004000000596,
       "detail": "exact byte-for-byte match (4 files, 14 symbols, 9945 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1154,8 +1154,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 567,
-      "upstream_median_ms": 17.648769999999786,
+      "elapsed_us": 392,
+      "upstream_median_ms": 11.173760999998194,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1787 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1168,8 +1168,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 21,
-      "elapsed_us": 626,
-      "upstream_median_ms": 28.850876000000422,
+      "elapsed_us": 612,
+      "upstream_median_ms": 10.715895000001185,
       "detail": "exact byte-for-byte match (2 files, 21 symbols, 2670 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1182,8 +1182,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 413,
-      "upstream_median_ms": 21.691953999998077,
+      "elapsed_us": 272,
+      "upstream_median_ms": 7.059722999998485,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 2641 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1196,8 +1196,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 261,
-      "upstream_median_ms": 21.590917000001355,
+      "elapsed_us": 175,
+      "upstream_median_ms": 22.25550099999964,
       "detail": "rejected cleanly as expected: operations.graphql: Syntax Error (1:531): Document nesting exceeds the maximum depth of 128."
     },
     {
@@ -1210,8 +1210,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 18,
-      "elapsed_us": 442,
-      "upstream_median_ms": 18.407232000001382,
+      "elapsed_us": 350,
+      "upstream_median_ms": 9.62993500000448,
       "detail": "exact byte-for-byte match (2 files, 18 symbols, 1854 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1224,8 +1224,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 202,
-      "upstream_median_ms": 22.405409999999392,
+      "elapsed_us": 99,
+      "upstream_median_ms": 11.565142999999807,
       "detail": "rejected cleanly as expected: invalid configuration: Unknown scalar type UnmappedMoney. Please override it using the \"scalars\" configuration field!"
     },
     {
@@ -1238,8 +1238,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 13,
-      "elapsed_us": 359,
-      "upstream_median_ms": 27.607371000001876,
+      "elapsed_us": 230,
+      "upstream_median_ms": 11.412714000005508,
       "detail": "exact byte-for-byte match (2 files, 13 symbols, 1868 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1252,8 +1252,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 448,
-      "upstream_median_ms": 15.379015999998956,
+      "elapsed_us": 291,
+      "upstream_median_ms": 11.271081999999296,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 1795 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1266,8 +1266,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 431,
-      "upstream_median_ms": 15.614739000000554,
+      "elapsed_us": 230,
+      "upstream_median_ms": 10.958159000001617,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 1920 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1280,8 +1280,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 474,
-      "elapsed_us": 14713,
-      "upstream_median_ms": 184.7749100000001,
+      "elapsed_us": 13032,
+      "upstream_median_ms": 111.19562600000064,
       "detail": "exact byte-for-byte match (2 files, 474 symbols, 89095 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1294,8 +1294,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 2270,
-      "elapsed_us": 75779,
-      "upstream_median_ms": 589.0663050000003,
+      "elapsed_us": 52367,
+      "upstream_median_ms": 432.6425329999984,
       "detail": "exact byte-for-byte match (2 files, 2270 symbols, 447028 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1308,8 +1308,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 1023,
-      "elapsed_us": 38498,
-      "upstream_median_ms": 3331.875919000002,
+      "elapsed_us": 24304,
+      "upstream_median_ms": 1551.3899420000016,
       "detail": "exact byte-for-byte match (2 files, 1023 symbols, 155533 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1322,8 +1322,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 442,
-      "upstream_median_ms": 14.221214000001057,
+      "elapsed_us": 363,
+      "upstream_median_ms": 23.03483799999958,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 1803 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1336,8 +1336,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 404,
-      "upstream_median_ms": 12.53463499999998,
+      "elapsed_us": 348,
+      "upstream_median_ms": 37.760504999998375,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 1946 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1350,8 +1350,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 350,
-      "upstream_median_ms": 17.447690999997576,
+      "elapsed_us": 305,
+      "upstream_median_ms": 16.53539499999897,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1576 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1364,8 +1364,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 19,
-      "elapsed_us": 639,
-      "upstream_median_ms": 10.399263999999675,
+      "elapsed_us": 582,
+      "upstream_median_ms": 16.432589000003645,
       "detail": "exact byte-for-byte match (2 files, 19 symbols, 2777 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1378,8 +1378,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 325,
-      "upstream_median_ms": 10.535267999999633,
+      "elapsed_us": 316,
+      "upstream_median_ms": 29.406369000003902,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1657 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1392,8 +1392,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 285,
-      "upstream_median_ms": 13.116328000000069,
+      "elapsed_us": 216,
+      "upstream_median_ms": 15.680954000003112,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1353 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1406,8 +1406,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 285,
-      "upstream_median_ms": 13.311283999999432,
+      "elapsed_us": 270,
+      "upstream_median_ms": 11.690934999998715,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1362 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1420,8 +1420,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 5,
-      "elapsed_us": 157,
-      "upstream_median_ms": 8.721127999999908,
+      "elapsed_us": 173,
+      "upstream_median_ms": 7.401302999999871,
       "detail": "exact byte-for-byte match (1 files, 5 symbols, 750 bytes)"
     },
     {
@@ -1434,8 +1434,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 2,
-      "elapsed_us": 116,
-      "upstream_median_ms": 9.153776000000107,
+      "elapsed_us": 114,
+      "upstream_median_ms": 5.806188999999904,
       "detail": "exact byte-for-byte match (1 files, 2 symbols, 573 bytes)"
     },
     {
@@ -1448,8 +1448,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 10,
-      "elapsed_us": 229,
-      "upstream_median_ms": 7.57858699999997,
+      "elapsed_us": 261,
+      "upstream_median_ms": 6.907130999999936,
       "detail": "exact byte-for-byte match (1 files, 10 symbols, 7257 bytes)"
     },
     {
@@ -1462,8 +1462,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 296,
-      "elapsed_us": 9379,
-      "upstream_median_ms": 225.247754,
+      "elapsed_us": 5902,
+      "upstream_median_ms": 171.2055439999997,
       "detail": "exact byte-for-byte match (2 files, 296 symbols, 74268 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1476,8 +1476,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 488,
-      "upstream_median_ms": 18.807342999999943,
+      "elapsed_us": 382,
+      "upstream_median_ms": 53.92359600000009,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1545 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1490,8 +1490,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 504,
-      "upstream_median_ms": 29.0470449999998,
+      "elapsed_us": 318,
+      "upstream_median_ms": 43.92706199999975,
       "detail": "exact byte-for-byte match (3 files, 11 symbols, 5006 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1504,8 +1504,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 464,
-      "upstream_median_ms": 47.20070199999964,
+      "elapsed_us": 306,
+      "upstream_median_ms": 22.44606500000009,
       "detail": "exact byte-for-byte match (4 files, 12 symbols, 9155 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1518,8 +1518,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 18,
-      "elapsed_us": 659,
-      "upstream_median_ms": 58.894954000000325,
+      "elapsed_us": 532,
+      "upstream_median_ms": 33.59317199999987,
       "detail": "exact byte-for-byte match (5 files, 18 symbols, 16266 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1532,8 +1532,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 413,
-      "upstream_median_ms": 43.66664300000002,
+      "elapsed_us": 314,
+      "upstream_median_ms": 39.49034000000029,
       "detail": "exact byte-for-byte match (5 files, 12 symbols, 7899 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1546,8 +1546,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 8,
-      "elapsed_us": 365,
-      "upstream_median_ms": 39.7094119999997,
+      "elapsed_us": 255,
+      "upstream_median_ms": 29.503825000000234,
       "detail": "exact byte-for-byte match (5 files, 8 symbols, 7169 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1560,8 +1560,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 11,
-      "elapsed_us": 447,
-      "upstream_median_ms": 28.794690000000173,
+      "elapsed_us": 282,
+      "upstream_median_ms": 42.55975400000034,
       "detail": "exact byte-for-byte match (5 files, 11 symbols, 9627 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1574,8 +1574,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 388,
-      "upstream_median_ms": 27.76005099999975,
+      "elapsed_us": 303,
+      "upstream_median_ms": 26.02075999999988,
       "detail": "exact byte-for-byte match (4 files, 12 symbols, 7834 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1588,8 +1588,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 25,
-      "elapsed_us": 508,
-      "upstream_median_ms": 62.34935099999984,
+      "elapsed_us": 490,
+      "upstream_median_ms": 61.98760399999992,
       "detail": "exact byte-for-byte match (3 files, 25 symbols, 2787 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1602,8 +1602,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 27,
-      "elapsed_us": 501,
-      "upstream_median_ms": 46.40685900000017,
+      "elapsed_us": 571,
+      "upstream_median_ms": 73.45992999999999,
       "detail": "exact byte-for-byte match (3 files, 27 symbols, 3044 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1616,8 +1616,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 23,
-      "elapsed_us": 452,
-      "upstream_median_ms": 57.35795099999996,
+      "elapsed_us": 564,
+      "upstream_median_ms": 42.53283099999999,
       "detail": "exact byte-for-byte match (3 files, 23 symbols, 2738 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1630,8 +1630,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 28,
-      "elapsed_us": 582,
-      "upstream_median_ms": 58.64524299999994,
+      "elapsed_us": 462,
+      "upstream_median_ms": 46.24654200000032,
       "detail": "exact byte-for-byte match (4 files, 28 symbols, 3349 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1644,8 +1644,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 23,
-      "elapsed_us": 628,
-      "upstream_median_ms": 48.18571499999962,
+      "elapsed_us": 528,
+      "upstream_median_ms": 25.68866799999978,
       "detail": "exact byte-for-byte match (3 files, 23 symbols, 2629 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1658,8 +1658,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 665,
-      "upstream_median_ms": 41.600472999999965,
+      "elapsed_us": 578,
+      "upstream_median_ms": 25.69644100000005,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 2157 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1672,8 +1672,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 38,
-      "elapsed_us": 970,
-      "upstream_median_ms": 89.61729999999989,
+      "elapsed_us": 489,
+      "upstream_median_ms": 23.22002999999995,
       "detail": "exact byte-for-byte match (1 files, 38 symbols, 10395 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1686,8 +1686,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 63,
-      "elapsed_us": 1526,
-      "upstream_median_ms": 93.60479099999976,
+      "elapsed_us": 1115,
+      "upstream_median_ms": 51.93020999999999,
       "detail": "exact byte-for-byte match (4 files, 63 symbols, 15969 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1700,8 +1700,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 46,
-      "elapsed_us": 621,
-      "upstream_median_ms": 23.012763000000632,
+      "elapsed_us": 598,
+      "upstream_median_ms": 17.860049999999774,
       "detail": "exact byte-for-byte match (1 files, 46 symbols, 10819 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1714,8 +1714,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 269,
-      "upstream_median_ms": 13.352891999999883,
+      "elapsed_us": 287,
+      "upstream_median_ms": 14.03744800000004,
       "detail": "rejected cleanly as expected: GraphQL document validation failed: 8:3: error [NoFragmentCycles]: Cannot spread fragment \"FragA\" within itself via \"FragB\". (see also: 3:3)"
     },
     {
@@ -1728,8 +1728,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 187,
-      "upstream_median_ms": 14.02646900000036,
+      "elapsed_us": 201,
+      "upstream_median_ms": 19.032518999999866,
       "detail": "rejected cleanly as expected: GraphQL document validation failed: 1:29: error [VariablesAreInputTypes]: Variable \"$userObj\" cannot be non-input type \"User!\"."
     },
     {
@@ -1742,8 +1742,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 46,
-      "elapsed_us": 692,
-      "upstream_median_ms": 16.899766000000454,
+      "elapsed_us": 602,
+      "upstream_median_ms": 16.820236999999906,
       "detail": "exact byte-for-byte match (1 files, 46 symbols, 10413 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1756,8 +1756,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 49,
-      "elapsed_us": 564,
-      "upstream_median_ms": 18.92137300000013,
+      "elapsed_us": 631,
+      "upstream_median_ms": 13.338705000000118,
       "detail": "exact byte-for-byte match (1 files, 49 symbols, 11031 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1770,8 +1770,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 48,
-      "elapsed_us": 569,
-      "upstream_median_ms": 13.339202999999545,
+      "elapsed_us": 490,
+      "upstream_median_ms": 14.106745000000046,
       "detail": "exact byte-for-byte match (1 files, 48 symbols, 11653 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1784,8 +1784,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 50,
-      "elapsed_us": 927,
-      "upstream_median_ms": 15.74703099999988,
+      "elapsed_us": 463,
+      "upstream_median_ms": 15.717642000000067,
       "detail": "exact byte-for-byte match (1 files, 50 symbols, 12045 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1798,8 +1798,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 30,
-      "elapsed_us": 352,
-      "upstream_median_ms": 10.214547000000492,
+      "elapsed_us": 167,
+      "upstream_median_ms": 10.132144999999582,
       "detail": "exact byte-for-byte match (1 files, 30 symbols, 5710 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1812,8 +1812,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 48,
-      "elapsed_us": 864,
-      "upstream_median_ms": 29.1702609999993,
+      "elapsed_us": 634,
+      "upstream_median_ms": 15.69401199999993,
       "detail": "exact byte-for-byte match (1 files, 48 symbols, 11461 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1826,8 +1826,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 29,
-      "elapsed_us": 327,
-      "upstream_median_ms": 22.026246000000356,
+      "elapsed_us": 233,
+      "upstream_median_ms": 9.451718000000255,
       "detail": "exact byte-for-byte match (1 files, 29 symbols, 5515 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1840,8 +1840,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 48,
-      "elapsed_us": 984,
-      "upstream_median_ms": 26.190707000000657,
+      "elapsed_us": 387,
+      "upstream_median_ms": 19.417341999999735,
       "detail": "exact byte-for-byte match (1 files, 48 symbols, 11296 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1854,8 +1854,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 38,
-      "elapsed_us": 738,
-      "upstream_median_ms": 36.00264100000004,
+      "elapsed_us": 412,
+      "upstream_median_ms": 41.40626299999985,
       "detail": "exact byte-for-byte match (1 files, 38 symbols, 10582 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -1868,8 +1868,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 304,
-      "upstream_median_ms": 17.515550000000076,
+      "elapsed_us": 269,
+      "upstream_median_ms": 22.49487699999918,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 1622 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1882,8 +1882,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 279,
-      "upstream_median_ms": 29.15590199999951,
+      "elapsed_us": 267,
+      "upstream_median_ms": 26.03710499999943,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 2443 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1896,8 +1896,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 398,
-      "upstream_median_ms": 20.983454000000165,
+      "elapsed_us": 245,
+      "upstream_median_ms": 22.812761000000137,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 2142 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1910,8 +1910,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 366,
-      "upstream_median_ms": 32.68449300000066,
+      "elapsed_us": 224,
+      "upstream_median_ms": 26.596550000000207,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 2009 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1924,8 +1924,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 25,
-      "elapsed_us": 524,
-      "upstream_median_ms": 19.220188000000235,
+      "elapsed_us": 338,
+      "upstream_median_ms": 45.98310399999991,
       "detail": "exact byte-for-byte match (2 files, 25 symbols, 2567 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1938,8 +1938,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 326,
-      "upstream_median_ms": 32.07952099999966,
+      "elapsed_us": 283,
+      "upstream_median_ms": 34.60637999999926,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 3495 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1952,8 +1952,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 37,
-      "elapsed_us": 1099,
-      "upstream_median_ms": 34.71654699999999,
+      "elapsed_us": 942,
+      "upstream_median_ms": 52.397069999999985,
       "detail": "exact byte-for-byte match (2 files, 37 symbols, 5358 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1966,8 +1966,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 13,
-      "elapsed_us": 266,
-      "upstream_median_ms": 27.396185999999943,
+      "elapsed_us": 345,
+      "upstream_median_ms": 51.836937000000034,
       "detail": "exact byte-for-byte match (2 files, 13 symbols, 1395 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1980,8 +1980,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 22,
-      "elapsed_us": 496,
-      "upstream_median_ms": 22.1111920000003,
+      "elapsed_us": 460,
+      "upstream_median_ms": 65.71614499999941,
       "detail": "exact byte-for-byte match (2 files, 22 symbols, 2109 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -1994,8 +1994,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 316,
-      "upstream_median_ms": 22.404607999999826,
+      "elapsed_us": 278,
+      "upstream_median_ms": 139.69263599999977,
       "detail": "exact byte-for-byte match (4 files, 14 symbols, 10439 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2008,8 +2008,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 48,
-      "elapsed_us": 486,
-      "upstream_median_ms": 28.983245000000352,
+      "elapsed_us": 546,
+      "upstream_median_ms": 155.5061109999997,
       "detail": "exact byte-for-byte match (4 files, 48 symbols, 11321 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2022,8 +2022,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 534,
-      "upstream_median_ms": 10.183727000000545,
+      "elapsed_us": 585,
+      "upstream_median_ms": 49.293274999999994,
       "detail": "exact byte-for-byte match (1 files, 0 symbols, 56998 bytes)"
     },
     {
@@ -2036,8 +2036,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 628,
-      "upstream_median_ms": 9.732302999999774,
+      "elapsed_us": 670,
+      "upstream_median_ms": 49.31672199999957,
       "detail": "exact byte-for-byte match (1 files, 0 symbols, 58014 bytes)"
     },
     {
@@ -2050,8 +2050,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 470,
-      "upstream_median_ms": 8.655596999999943,
+      "elapsed_us": 453,
+      "upstream_median_ms": 36.276522000000114,
       "detail": "exact byte-for-byte match (1 files, 0 symbols, 22435 bytes)"
     },
     {
@@ -2064,8 +2064,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 398,
-      "upstream_median_ms": 9.501803999999538,
+      "elapsed_us": 554,
+      "upstream_median_ms": 33.27511600000071,
       "detail": "exact byte-for-byte match (1 files, 0 symbols, 44322 bytes)"
     },
     {
@@ -2078,8 +2078,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 26,
-      "elapsed_us": 1243,
-      "upstream_median_ms": 29.94156800000019,
+      "elapsed_us": 1313,
+      "upstream_median_ms": 6799.490169999999,
       "detail": "exact byte-for-byte match (3 files, 26 symbols, 54542 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2092,8 +2092,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 555,
-      "upstream_median_ms": 19.595600999999988,
+      "elapsed_us": 502,
+      "upstream_median_ms": 75.23930300000029,
       "detail": "exact byte-for-byte match (5 files, 16 symbols, 12441 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2106,8 +2106,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 10,
-      "elapsed_us": 233,
-      "upstream_median_ms": 15.742850999999972,
+      "elapsed_us": 258,
+      "upstream_median_ms": 22.20561799999996,
       "detail": "exact byte-for-byte match (5 files, 10 symbols, 7643 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2120,8 +2120,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 337,
-      "upstream_median_ms": 17.657779999999548,
+      "elapsed_us": 340,
+      "upstream_median_ms": 20.2902780000004,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 2378 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2134,8 +2134,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 14,
-      "elapsed_us": 289,
-      "upstream_median_ms": 18.4456110000001,
+      "elapsed_us": 281,
+      "upstream_median_ms": 17.545173000000432,
       "detail": "exact byte-for-byte match (2 files, 14 symbols, 2164 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2148,8 +2148,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 749,
-      "upstream_median_ms": 31.993491999999605,
+      "elapsed_us": 488,
+      "upstream_median_ms": 32.982968000000255,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 4025 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2162,8 +2162,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 17,
-      "elapsed_us": 696,
-      "upstream_median_ms": 29.72464200000013,
+      "elapsed_us": 368,
+      "upstream_median_ms": 33.79962700000033,
       "detail": "exact byte-for-byte match (2 files, 17 symbols, 1812 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2176,8 +2176,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 2,
-      "elapsed_us": 108,
-      "upstream_median_ms": 9.225900000000363,
+      "elapsed_us": 67,
+      "upstream_median_ms": 21.30230599999959,
       "detail": "exact byte-for-byte match (3 files, 2 symbols, 941 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2190,8 +2190,8 @@
       "live_oracle_exact": true,
       "tsc_passed": null,
       "symbols_emitted": 0,
-      "elapsed_us": 138,
-      "upstream_median_ms": 7.4415170000002036,
+      "elapsed_us": 47,
+      "upstream_median_ms": 9.042688999999882,
       "detail": "exact byte-for-byte match (2 files, 0 symbols, 286 bytes)"
     },
     {
@@ -2204,8 +2204,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 434,
-      "upstream_median_ms": 24.14197400000012,
+      "elapsed_us": 213,
+      "upstream_median_ms": 26.123977000001105,
       "detail": "exact byte-for-byte match (2 files, 12 symbols, 1980 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2218,8 +2218,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 54,
-      "elapsed_us": 1679,
-      "upstream_median_ms": 48.76273399999991,
+      "elapsed_us": 1102,
+      "upstream_median_ms": 53.45643700000073,
       "detail": "exact byte-for-byte match (8 files, 54 symbols, 61807 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2232,8 +2232,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 24,
-      "elapsed_us": 2081,
-      "upstream_median_ms": 60.53585000000021,
+      "elapsed_us": 1468,
+      "upstream_median_ms": 63.90409,
       "detail": "exact byte-for-byte match (5 files, 24 symbols, 24426 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2246,8 +2246,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 137,
-      "elapsed_us": 4518,
-      "upstream_median_ms": 93.00437499999953,
+      "elapsed_us": 4409,
+      "upstream_median_ms": 103.71741900000052,
       "detail": "exact byte-for-byte match (8 files, 137 symbols, 149025 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2260,8 +2260,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 63,
-      "elapsed_us": 1037,
-      "upstream_median_ms": 30.872411999999713,
+      "elapsed_us": 2914,
+      "upstream_median_ms": 41.024491000000125,
       "detail": "exact byte-for-byte match (2 files, 63 symbols, 20813 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2274,8 +2274,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 22,
-      "elapsed_us": 1435,
-      "upstream_median_ms": 57.115029000000504,
+      "elapsed_us": 2924,
+      "upstream_median_ms": 56.07305099999939,
       "detail": "exact byte-for-byte match (5 files, 22 symbols, 18311 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2288,8 +2288,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 56,
-      "elapsed_us": 1746,
-      "upstream_median_ms": 95.19887800000016,
+      "elapsed_us": 1706,
+      "upstream_median_ms": 122.66275400000086,
       "detail": "exact byte-for-byte match (4 files, 56 symbols, 19481 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2302,8 +2302,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 80,
-      "elapsed_us": 1710,
-      "upstream_median_ms": 113.8843590000006,
+      "elapsed_us": 1614,
+      "upstream_median_ms": 62.886429000001954,
       "detail": "exact byte-for-byte match (6 files, 80 symbols, 13343 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2316,8 +2316,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 52,
-      "elapsed_us": 3781,
-      "upstream_median_ms": 86.7680649999993,
+      "elapsed_us": 3044,
+      "upstream_median_ms": 1119.5278089999993,
       "detail": "exact byte-for-byte match (3 files, 52 symbols, 108401 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2330,8 +2330,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 460,
-      "upstream_median_ms": 27.91461900000013,
+      "elapsed_us": 387,
+      "upstream_median_ms": 16.328583999998955,
       "detail": "exact byte-for-byte match (2 files, 20 symbols, 3698 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2344,8 +2344,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 16,
-      "elapsed_us": 240,
-      "upstream_median_ms": 16.33042999999998,
+      "elapsed_us": 261,
+      "upstream_median_ms": 10.388255000001664,
       "detail": "exact byte-for-byte match (2 files, 16 symbols, 2417 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2358,8 +2358,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 46,
-      "elapsed_us": 670,
-      "upstream_median_ms": 34.220298000000184,
+      "elapsed_us": 461,
+      "upstream_median_ms": 15.516637000000628,
       "detail": "exact byte-for-byte match (4 files, 46 symbols, 10219 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2372,8 +2372,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 12,
-      "elapsed_us": 1225,
-      "upstream_median_ms": 1074.8104160000012,
+      "elapsed_us": 838,
+      "upstream_median_ms": 11782.287710999995,
       "detail": "exact byte-for-byte match (3 files, 12 symbols, 41305 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2386,8 +2386,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 50,
-      "elapsed_us": 901,
-      "upstream_median_ms": 51.609489999998914,
+      "elapsed_us": 813,
+      "upstream_median_ms": 12.168546999997488,
       "detail": "exact byte-for-byte match (4 files, 50 symbols, 12981 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2400,8 +2400,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 47,
-      "elapsed_us": 987,
-      "upstream_median_ms": 29.791744000000108,
+      "elapsed_us": 1090,
+      "upstream_median_ms": 14.629386000000522,
       "detail": "exact byte-for-byte match (7 files, 47 symbols, 54330 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2414,8 +2414,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 13,
-      "elapsed_us": 401,
-      "upstream_median_ms": 16.048946999999316,
+      "elapsed_us": 430,
+      "upstream_median_ms": 13.65501999999833,
       "detail": "exact byte-for-byte match (2 files, 13 symbols, 1406 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2428,8 +2428,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 20,
-      "elapsed_us": 359,
-      "upstream_median_ms": 30.150086999999985,
+      "elapsed_us": 544,
+      "upstream_median_ms": 13.103663000001688,
       "detail": "exact byte-for-byte match (4 files, 20 symbols, 2243 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2442,8 +2442,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 26,
-      "elapsed_us": 513,
-      "upstream_median_ms": 21.354692000000796,
+      "elapsed_us": 534,
+      "upstream_median_ms": 8.579996999997093,
       "detail": "exact byte-for-byte match (2 files, 26 symbols, 2852 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2456,8 +2456,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 15,
-      "elapsed_us": 366,
-      "upstream_median_ms": 32.76816399999916,
+      "elapsed_us": 367,
+      "upstream_median_ms": 7.248057000000699,
       "detail": "exact byte-for-byte match (2 files, 15 symbols, 2052 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2470,8 +2470,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 21,
-      "elapsed_us": 476,
-      "upstream_median_ms": 29.020909999999276,
+      "elapsed_us": 461,
+      "upstream_median_ms": 9.530015000000276,
       "detail": "exact byte-for-byte match (2 files, 21 symbols, 2509 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2484,8 +2484,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 13,
-      "elapsed_us": 386,
-      "upstream_median_ms": 17.6833000000006,
+      "elapsed_us": 415,
+      "upstream_median_ms": 7.943081999997958,
       "detail": "exact byte-for-byte match (2 files, 13 symbols, 2171 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2498,8 +2498,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 43,
-      "elapsed_us": 691,
-      "upstream_median_ms": 22.436063999999533,
+      "elapsed_us": 736,
+      "upstream_median_ms": 9.934040000000095,
       "detail": "exact byte-for-byte match (4 files, 43 symbols, 9872 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2512,8 +2512,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 59,
-      "elapsed_us": 772,
-      "upstream_median_ms": 32.653345999999146,
+      "elapsed_us": 1147,
+      "upstream_median_ms": 18.031693999997515,
       "detail": "exact byte-for-byte match (5 files, 59 symbols, 15186 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2526,8 +2526,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 56,
-      "elapsed_us": 869,
-      "upstream_median_ms": 56.49503399999958,
+      "elapsed_us": 1657,
+      "upstream_median_ms": 13.293961999999738,
       "detail": "exact byte-for-byte match (4 files, 56 symbols, 20071 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2540,8 +2540,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 25,
-      "elapsed_us": 508,
-      "upstream_median_ms": 28.47049700000025,
+      "elapsed_us": 387,
+      "upstream_median_ms": 10.113462000001164,
       "detail": "exact byte-for-byte match (2 files, 25 symbols, 3141 bytes) + tsc --noEmit --strict OK"
     },
     {
@@ -2554,8 +2554,8 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 63,
-      "elapsed_us": 1702,
-      "upstream_median_ms": 39.84447,
+      "elapsed_us": 1452,
+      "upstream_median_ms": 16.95624400000088,
       "detail": "exact byte-for-byte match (7 files, 63 symbols, 71007 bytes) + tsc --noEmit --strict project OK"
     },
     {
@@ -2568,9 +2568,289 @@
       "live_oracle_exact": true,
       "tsc_passed": true,
       "symbols_emitted": 57,
-      "elapsed_us": 990,
-      "upstream_median_ms": 47.374126000000615,
+      "elapsed_us": 1132,
+      "upstream_median_ms": 21.31943599999795,
       "detail": "exact byte-for-byte match (5 files, 57 symbols, 13478 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "183_enums_as_const_standard",
+      "category": "enums",
+      "mode": "standard",
+      "description": "enumsAsConst: true with descriptions, digit-leading enum members, custom enumValues, input objects, and operations.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 16,
+      "elapsed_us": 457,
+      "upstream_median_ms": 9.064972000000123,
+      "detail": "exact byte-for-byte match (2 files, 16 symbols, 2140 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "184_allow_enum_string_types_standard",
+      "category": "enums",
+      "mode": "standard",
+      "description": "allowEnumStringTypes: true emitting Enum | `${Enum}` template literal unions on object, interface, and input fields.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 16,
+      "elapsed_us": 384,
+      "upstream_median_ms": 9.558929000002536,
+      "detail": "exact byte-for-byte match (2 files, 16 symbols, 1832 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "185_allow_enum_string_types_future_proof",
+      "category": "enums",
+      "mode": "standard",
+      "description": "allowEnumStringTypes: true combined with futureProofEnums: true, enumsAsConst: true, and immutableTypes: true.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 14,
+      "elapsed_us": 346,
+      "upstream_median_ms": 10.070118999999975,
+      "detail": "exact byte-for-byte match (2 files, 14 symbols, 1990 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "186_only_enums_standard",
+      "category": "enums",
+      "mode": "standard",
+      "description": "onlyEnums: true emitting solely GraphQL enum declarations without Maybe/InputMaybe/Scalars/Objects/Inputs.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 7,
+      "elapsed_us": 286,
+      "upstream_median_ms": 7.041755999998713,
+      "detail": "exact byte-for-byte match (2 files, 7 symbols, 646 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "187_only_enums_as_const_and_prefix",
+      "category": "enums",
+      "mode": "standard",
+      "description": "onlyEnums: true combined with enumsAsConst: true, typesPrefix, enumPrefix: false, typesSuffix, and enumValues overrides.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 8,
+      "elapsed_us": 297,
+      "upstream_median_ms": 6.829667999998492,
+      "detail": "exact byte-for-byte match (2 files, 8 symbols, 995 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "188_add_underscore_to_args_type_standard",
+      "category": "config",
+      "mode": "standard",
+      "description": "addUnderscoreToArgsType: true across Query, Mutation, object, and interface parameterized fields.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 17,
+      "elapsed_us": 395,
+      "upstream_median_ms": 7.359442000000854,
+      "detail": "exact byte-for-byte match (2 files, 17 symbols, 2168 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "189_add_underscore_to_args_type_resolvers",
+      "category": "resolvers",
+      "mode": "resolvers",
+      "description": "addUnderscoreToArgsType: true across typescript and typescript-resolvers with RequireFields/Partial arg wrappers and useIndexSignature.",
+      "passed": true,
+      "files_compared": 1,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 33,
+      "elapsed_us": 318,
+      "upstream_median_ms": 5.106882000000041,
+      "detail": "exact byte-for-byte match (1 files, 33 symbols, 6487 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "190_wrap_field_definitions_custom",
+      "category": "config",
+      "mode": "standard",
+      "description": "wrapFieldDefinitions: true with custom fieldWrapperValue wrapping output named types while leaving input objects and args unwrapped.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 18,
+      "elapsed_us": 397,
+      "upstream_median_ms": 7.779093999997713,
+      "detail": "exact byte-for-byte match (2 files, 18 symbols, 2004 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "191_wrap_entire_field_definitions_custom",
+      "category": "config",
+      "mode": "standard",
+      "description": "wrapEntireFieldDefinitions: true with custom entireFieldWrapperValue, immutableTypes: true, and avoidOptionals.field.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 13,
+      "elapsed_us": 348,
+      "upstream_median_ms": 10.050544000001535,
+      "detail": "exact byte-for-byte match (2 files, 13 symbols, 1770 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "192_wrap_field_and_entire_matrix",
+      "category": "config",
+      "mode": "standard",
+      "description": "Combined option matrix: wrapFieldDefinitions, fieldWrapperValue, wrapEntireFieldDefinitions, entireFieldWrapperValue, enumsAsConst, allowEnumStringTypes, and addUnderscoreToArgsType.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 16,
+      "elapsed_us": 408,
+      "upstream_median_ms": 7.718797000001359,
+      "detail": "exact byte-for-byte match (2 files, 16 symbols, 1993 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "193_skip_documents_validation_bool",
+      "category": "validation",
+      "mode": "standard",
+      "description": "skipDocumentsValidation: true bypassing schema and duplicate validation rules on documents with undefined variables and anonymous operations.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 14,
+      "elapsed_us": 212,
+      "upstream_median_ms": 6.599141999999119,
+      "detail": "exact byte-for-byte match (2 files, 14 symbols, 1431 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "194_skip_documents_validation_ignore_rules",
+      "category": "validation",
+      "mode": "standard",
+      "description": "skipDocumentsValidation granular object with ignoreRules suppressing NoUndefinedVariables and LoneAnonymousOperation.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 12,
+      "elapsed_us": 208,
+      "upstream_median_ms": 8.91890400000193,
+      "detail": "exact byte-for-byte match (2 files, 12 symbols, 1289 bytes) + tsc --noEmit --strict OK"
+    },
+    {
+      "id": "195_defer_and_stream_typed_document_node",
+      "category": "incremental",
+      "mode": "typed-document-node",
+      "description": "@defer on inline fragments (single & multi-field) and fragment spreads plus @stream on list fields in typescript-operations + typed-document-node.",
+      "passed": true,
+      "files_compared": 2,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 18,
+      "elapsed_us": 407,
+      "upstream_median_ms": 9.861861999997927,
+      "detail": "exact byte-for-byte match (2 files, 18 symbols, 6637 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "196_defer_stream_client_preset_masking",
+      "category": "incremental",
+      "mode": "client-preset",
+      "description": "@defer (multiple deferred fragments verifying encounter-order deferredFields metadata + isFragmentReady) and @stream in client-preset with fragment masking.",
+      "passed": true,
+      "files_compared": 4,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 13,
+      "elapsed_us": 376,
+      "upstream_median_ms": 10.034347999997408,
+      "detail": "exact byte-for-byte match (4 files, 13 symbols, 13955 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "197_defer_stream_client_preset_string_persisted",
+      "category": "incremental",
+      "mode": "client-preset",
+      "description": "@defer and @stream in client-preset with documentMode: string and persistedDocuments: true combining hash and deferredFields in __meta__.",
+      "passed": true,
+      "files_compared": 5,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 10,
+      "elapsed_us": 279,
+      "upstream_median_ms": 9.684879999997063,
+      "detail": "exact byte-for-byte match (5 files, 10 symbols, 7950 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "198_resolvers_advanced_matrix_full",
+      "category": "resolvers",
+      "mode": "resolvers",
+      "description": "typescript-resolvers full advanced matrix: defaultMapper, mappers, enumsAsConst, immutableTypes, useIndexSignature, contextType, addUnderscoreToArgsType, unions, interfaces, and subscriptions.",
+      "passed": true,
+      "files_compared": 1,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 47,
+      "elapsed_us": 511,
+      "upstream_median_ms": 6.4276519999984885,
+      "detail": "exact byte-for-byte match (1 files, 47 symbols, 10505 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "199_resolvers_matrix_federation",
+      "category": "resolvers",
+      "mode": "resolvers",
+      "description": "typescript-resolvers advanced matrix with Apollo Federation (@key/@requires/@provides), defaultMapper, mappers, enumsAsConst, immutableTypes, useIndexSignature, contextType, and resolversNonOptionalTypename.",
+      "passed": true,
+      "files_compared": 1,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 34,
+      "elapsed_us": 293,
+      "upstream_median_ms": 6.541752000000997,
+      "detail": "exact byte-for-byte match (1 files, 34 symbols, 8583 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "200_near_op_vue_tsx_defer_stream_matrix",
+      "category": "near-operation-file",
+      "mode": "near-operation-file",
+      "description": "Multi-language (.vue, .tsx, .graphql) near-operation-file with enumsAsConst, allowEnumStringTypes, addUnderscoreToArgsType, wrapFieldDefinitions, @defer/@stream, typed-document-node, and typescript-resolvers.",
+      "passed": true,
+      "files_compared": 4,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 53,
+      "elapsed_us": 742,
+      "upstream_median_ms": 16.150151999998343,
+      "detail": "exact byte-for-byte match (4 files, 53 symbols, 13215 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "201_enum_type_native_with_string_values_client_preset",
+      "category": "enums",
+      "mode": "client-preset",
+      "description": "typescript-operations enumType: native-with-string-values in client-preset emitting native enums plus string-template literal unions in input objects and variables.",
+      "passed": true,
+      "files_compared": 4,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 11,
+      "elapsed_us": 280,
+      "upstream_median_ms": 9.099396000001434,
+      "detail": "exact byte-for-byte match (4 files, 11 symbols, 8253 bytes) + tsc --noEmit --strict project OK"
+    },
+    {
+      "id": "202_pass10_multi_target_option_matrix_showcase",
+      "category": "ecosystem",
+      "mode": "multi-target",
+      "description": "Pass 10 grand multi-target showcase: enumsAsConst, allowEnumStringTypes, addUnderscoreToArgsType, wrapFieldDefinitions, @defer/@stream, persistedDocuments, and full resolvers matrix across client-preset, resolvers, schema-ast, and introspection.",
+      "passed": true,
+      "files_compared": 8,
+      "live_oracle_exact": true,
+      "tsc_passed": true,
+      "symbols_emitted": 53,
+      "elapsed_us": 865,
+      "upstream_median_ms": 22.90528500000073,
+      "detail": "exact byte-for-byte match (8 files, 53 symbols, 63872 bytes) + tsc --noEmit --strict project OK"
     }
   ]
 }

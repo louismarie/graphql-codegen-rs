@@ -63,18 +63,40 @@ pub fn typescript_plugin_with_documents(
         }
     }
     let export_prefix = if cfg.no_export { "" } else { "export " };
-    let maybe_val = cfg.maybe_value.as_deref().unwrap_or("T | null");
-    let input_maybe_val = cfg
-        .input_maybe_value
-        .as_deref()
-        .or(cfg.maybe_value.as_deref())
-        .unwrap_or("Maybe<T>");
-    prepend.push(format!("{export_prefix}type Maybe<T> = {maybe_val};"));
-    prepend.push(format!(
-        "{export_prefix}type InputMaybe<T> = {input_maybe_val};"
-    ));
+    if !cfg.only_enums {
+        let maybe_val = cfg.maybe_value.as_deref().unwrap_or("T | null");
+        let input_maybe_val = cfg
+            .input_maybe_value
+            .as_deref()
+            .or(cfg.maybe_value.as_deref())
+            .unwrap_or("Maybe<T>");
+        prepend.push(format!("{export_prefix}type Maybe<T> = {maybe_val};"));
+        prepend.push(format!(
+            "{export_prefix}type InputMaybe<T> = {input_maybe_val};"
+        ));
+        if cfg.wrap_field_definitions {
+            let field_wrapper_val = cfg.field_wrapper_value.as_deref().unwrap_or("T");
+            if !field_wrapper_val.is_empty() {
+                prepend.push(format!(
+                    "{export_prefix}type FieldWrapper<T> = {field_wrapper_val};"
+                ));
+            }
+        }
+        if cfg.wrap_entire_field_definitions {
+            let entire_wrapper_val = cfg.entire_field_wrapper_value.as_deref().unwrap_or("T");
+            if !entire_wrapper_val.is_empty() {
+                prepend.push(format!(
+                    "{export_prefix}type EntireFieldWrapper<T> = {entire_wrapper_val};"
+                ));
+            }
+        }
+    }
 
-    let mut content: Vec<String> = vec![ctx.scalars_definition()];
+    let mut content: Vec<String> = Vec::new();
+    let scalars_def = ctx.scalars_definition();
+    if !scalars_def.is_empty() {
+        content.push(scalars_def);
+    }
     for t in schema.user_types() {
         let s = ctx.type_definition(t);
         if !s.is_empty() {
@@ -218,6 +240,9 @@ impl TsCtx<'_> {
     }
 
     fn scalars_definition(&self) -> String {
+        if self.cfg.only_enums {
+            return String::new();
+        }
         let dk = self.cfg.declaration_kind_normalized();
         let mut lines = Vec::with_capacity(self.scalars.len());
         for row in &self.scalars {
@@ -275,9 +300,20 @@ impl TsCtx<'_> {
             );
         }
         if self.schema.is_enum(name) {
-            let ts = convert_enum_type_name(self.cfg, name);
-            if self.cfg.future_proof_enums && !self.cfg.enums_as_types {
+            let ts = self
+                .enum_values
+                .get(name)
+                .map(|e| e.type_identifier_converted.clone())
+                .unwrap_or_else(|| convert_enum_type_name(self.cfg, name));
+            let future_proof_usage = self.cfg.future_proof_enums && !self.cfg.enums_as_types;
+            if future_proof_usage && self.cfg.allow_enum_string_types {
+                return format!("{ts} | '%future added value' | `${{{ts}}}`");
+            }
+            if future_proof_usage {
                 return format!("{ts} | '%future added value'");
+            }
+            if self.cfg.allow_enum_string_types {
+                return format!("{ts} | `${{{ts}}}`");
             }
             return ts;
         }
@@ -289,7 +325,21 @@ impl TsCtx<'_> {
         let wrapper = if input { "InputMaybe" } else { "Maybe" };
         let list = self.list_wrapper();
         match ty {
-            Type::Named(n) => format!("{wrapper}<{}>", self.named_type(n, input)),
+            Type::Named(n) => {
+                let mut inner = self.named_type(n, input);
+                if !input
+                    && self.cfg.wrap_field_definitions
+                    && !self
+                        .cfg
+                        .field_wrapper_value
+                        .as_deref()
+                        .unwrap_or("T")
+                        .is_empty()
+                {
+                    inner = format!("FieldWrapper<{inner}>");
+                }
+                format!("{wrapper}<{inner}>")
+            }
             Type::List(inner) => {
                 format!("{wrapper}<{list}<{}>>", self.type_string(inner, input))
             }
@@ -321,21 +371,21 @@ impl TsCtx<'_> {
         match &t.def {
             TypeDef::Scalar => String::new(),
             TypeDef::Object(o) => {
-                if self.cfg.only_operation_types {
+                if self.cfg.only_operation_types || self.cfg.only_enums {
                     String::new()
                 } else {
                     self.object(t, o, false)
                 }
             }
             TypeDef::Interface(o) => {
-                if self.cfg.only_operation_types {
+                if self.cfg.only_operation_types || self.cfg.only_enums {
                     String::new()
                 } else {
                     self.object(t, o, true)
                 }
             }
             TypeDef::Union(members) => {
-                if self.cfg.only_operation_types {
+                if self.cfg.only_operation_types || self.cfg.only_enums {
                     return String::new();
                 }
                 let mut possible_list: Vec<String> = members
@@ -384,41 +434,13 @@ impl TsCtx<'_> {
                 } else if self.cfg.enums_as_const {
                     const_object_enum(t, values, self.cfg, mapped)
                 } else {
-                    let block = values
-                        .iter()
-                        .map(|v| {
-                            let only_underscores =
-                                !v.name.is_empty() && v.name.bytes().all(|b| b == b'_');
-                            let member =
-                                convert_enum_member_name(self.cfg, &v.name, !only_underscores);
-                            let (raw_val, is_num) = mapped
-                                .and_then(|m| m.get(&v.name))
-                                .map(|s| s.as_str_and_is_number())
-                                .unwrap_or_else(|| (v.name.clone(), false));
-                            let quoted = wrap_with_single_quotes(&raw_val, is_num, true);
-                            format!(
-                                "{}{}",
-                                node_comment(v.description.as_deref(), v.deprecation.as_deref()),
-                                indent(&format!("{member} = {quoted}"), 1)
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                        .join(",\n");
-                    let kind = if self.cfg.const_enums {
-                        "const enum"
-                    } else {
-                        "enum"
-                    };
-                    Decl::new()
-                        .export(!self.cfg.no_export)
-                        .kind(kind)
-                        .name(convert_enum_type_name(self.cfg, &t.name))
-                        .comment(t.description.as_deref())
-                        .block(block)
-                        .string()
+                    native_enum(t, values, self.cfg, mapped, self.cfg.const_enums)
                 }
             }
             TypeDef::InputObject(input) => {
+                if self.cfg.only_enums {
+                    return String::new();
+                }
                 let dk = self.cfg.declaration_kind_normalized();
                 let decl = Decl::new()
                     .export(!self.cfg.no_export)
@@ -497,6 +519,12 @@ impl TsCtx<'_> {
         let ao = self.cfg.avoid_optionals.for_typescript();
         let optional = !ao.field && !f.ty.is_non_null();
         let ro = self.readonly_prefix();
+        let base_type = self.type_string(&f.ty, false);
+        let ty_str = if self.cfg.wrap_entire_field_definitions {
+            format!("EntireFieldWrapper<{base_type}>")
+        } else {
+            base_type
+        };
         format!(
             "{}{}",
             node_comment(f.description.as_deref(), f.deprecation.as_deref()),
@@ -505,7 +533,7 @@ impl TsCtx<'_> {
                     "{ro}{}{}: {};",
                     f.name,
                     if optional { "?" } else { "" },
-                    self.type_string(&f.ty, false)
+                    ty_str
                 ),
                 1
             )
@@ -694,8 +722,44 @@ pub fn string_literal_enum_with_map(
         .string()
 }
 
+/// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'native'` / `'native-const'`.
+pub(crate) fn native_enum(
+    t: &NamedType,
+    values: &[crate::schema::EnumValue],
+    cfg: &CodegenConfig,
+    mapped: Option<&BTreeMap<String, crate::config::EnumValueScalar>>,
+    is_const: bool,
+) -> String {
+    let block = values
+        .iter()
+        .map(|v| {
+            let only_underscores = !v.name.is_empty() && v.name.bytes().all(|b| b == b'_');
+            let member = convert_enum_member_name(cfg, &v.name, !only_underscores);
+            let (raw_val, is_num) = mapped
+                .and_then(|m| m.get(&v.name))
+                .map(|s| s.as_str_and_is_number())
+                .unwrap_or_else(|| (v.name.clone(), false));
+            let quoted = wrap_with_single_quotes(&raw_val, is_num, true);
+            format!(
+                "{}{}",
+                node_comment(v.description.as_deref(), v.deprecation.as_deref()),
+                indent(&format!("{member} = {quoted}"), 1)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
+    let kind = if is_const { "const enum" } else { "enum" };
+    Decl::new()
+        .export(!cfg.no_export)
+        .kind(kind)
+        .name(convert_enum_type_name(cfg, &t.name))
+        .comment(t.description.as_deref())
+        .block(block)
+        .string()
+}
+
 /// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'native-numeric'`.
-fn numeric_enum(
+pub(crate) fn numeric_enum(
     t: &NamedType,
     values: &[crate::schema::EnumValue],
     cfg: &CodegenConfig,
@@ -730,7 +794,7 @@ fn numeric_enum(
 }
 
 /// `convertSchemaEnumToDeclarationBlockString` with `outputType: 'const'`.
-fn const_object_enum(
+pub(crate) fn const_object_enum(
     t: &NamedType,
     values: &[crate::schema::EnumValue],
     cfg: &CodegenConfig,

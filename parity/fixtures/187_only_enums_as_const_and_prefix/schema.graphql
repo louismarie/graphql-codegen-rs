@@ -1,0 +1,21 @@
+enum Region {
+  EU_WEST
+  US_EAST
+  AP_SOUTH
+}
+
+enum Tier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+type Deployment {
+  id: ID!
+  region: Region!
+  tier: Tier!
+}
+
+type Query {
+  deployment(id: ID!): Deployment
+}

@@ -1094,6 +1094,126 @@
       "category": "near-operation-file",
       "description": "Multi-language (.vue, .ts, .graphql) near-operation-file pipeline with typescript-resolvers, typed-document-node, @oneOf, typesPrefix/typesSuffix, extractAllFieldsToTypes, and printFieldsOnNewLines.",
       "fixture": "fixtures/182_advanced_near_op_vue_ts_resolvers_oneof_newlines"
+    },
+    {
+      "id": "183_enums_as_const_standard",
+      "category": "enums",
+      "description": "enumsAsConst: true with descriptions, digit-leading enum members, custom enumValues, input objects, and operations.",
+      "fixture": "fixtures/183_enums_as_const_standard"
+    },
+    {
+      "id": "184_allow_enum_string_types_standard",
+      "category": "enums",
+      "description": "allowEnumStringTypes: true emitting Enum | `${Enum}` template literal unions on object, interface, and input fields.",
+      "fixture": "fixtures/184_allow_enum_string_types_standard"
+    },
+    {
+      "id": "185_allow_enum_string_types_future_proof",
+      "category": "enums",
+      "description": "allowEnumStringTypes: true combined with futureProofEnums: true, enumsAsConst: true, and immutableTypes: true.",
+      "fixture": "fixtures/185_allow_enum_string_types_future_proof"
+    },
+    {
+      "id": "186_only_enums_standard",
+      "category": "enums",
+      "description": "onlyEnums: true emitting solely GraphQL enum declarations without Maybe/InputMaybe/Scalars/Objects/Inputs.",
+      "fixture": "fixtures/186_only_enums_standard"
+    },
+    {
+      "id": "187_only_enums_as_const_and_prefix",
+      "category": "enums",
+      "description": "onlyEnums: true combined with enumsAsConst: true, typesPrefix, enumPrefix: false, typesSuffix, and enumValues overrides.",
+      "fixture": "fixtures/187_only_enums_as_const_and_prefix"
+    },
+    {
+      "id": "188_add_underscore_to_args_type_standard",
+      "category": "config",
+      "description": "addUnderscoreToArgsType: true across Query, Mutation, object, and interface parameterized fields.",
+      "fixture": "fixtures/188_add_underscore_to_args_type_standard"
+    },
+    {
+      "id": "189_add_underscore_to_args_type_resolvers",
+      "category": "resolvers",
+      "description": "addUnderscoreToArgsType: true across typescript and typescript-resolvers with RequireFields/Partial arg wrappers and useIndexSignature.",
+      "fixture": "fixtures/189_add_underscore_to_args_type_resolvers"
+    },
+    {
+      "id": "190_wrap_field_definitions_custom",
+      "category": "config",
+      "description": "wrapFieldDefinitions: true with custom fieldWrapperValue wrapping output named types while leaving input objects and args unwrapped.",
+      "fixture": "fixtures/190_wrap_field_definitions_custom"
+    },
+    {
+      "id": "191_wrap_entire_field_definitions_custom",
+      "category": "config",
+      "description": "wrapEntireFieldDefinitions: true with custom entireFieldWrapperValue, immutableTypes: true, and avoidOptionals.field.",
+      "fixture": "fixtures/191_wrap_entire_field_definitions_custom"
+    },
+    {
+      "id": "192_wrap_field_and_entire_matrix",
+      "category": "config",
+      "description": "Combined option matrix: wrapFieldDefinitions, fieldWrapperValue, wrapEntireFieldDefinitions, entireFieldWrapperValue, enumsAsConst, allowEnumStringTypes, and addUnderscoreToArgsType.",
+      "fixture": "fixtures/192_wrap_field_and_entire_matrix"
+    },
+    {
+      "id": "193_skip_documents_validation_bool",
+      "category": "validation",
+      "description": "skipDocumentsValidation: true bypassing schema and duplicate validation rules on documents with undefined variables and anonymous operations.",
+      "fixture": "fixtures/193_skip_documents_validation_bool"
+    },
+    {
+      "id": "194_skip_documents_validation_ignore_rules",
+      "category": "validation",
+      "description": "skipDocumentsValidation granular object with ignoreRules suppressing NoUndefinedVariables and LoneAnonymousOperation.",
+      "fixture": "fixtures/194_skip_documents_validation_ignore_rules"
+    },
+    {
+      "id": "195_defer_and_stream_typed_document_node",
+      "category": "incremental",
+      "description": "@defer on inline fragments (single & multi-field) and fragment spreads plus @stream on list fields in typescript-operations + typed-document-node.",
+      "fixture": "fixtures/195_defer_and_stream_typed_document_node"
+    },
+    {
+      "id": "196_defer_stream_client_preset_masking",
+      "category": "incremental",
+      "description": "@defer (multiple deferred fragments verifying encounter-order deferredFields metadata + isFragmentReady) and @stream in client-preset with fragment masking.",
+      "fixture": "fixtures/196_defer_stream_client_preset_masking"
+    },
+    {
+      "id": "197_defer_stream_client_preset_string_persisted",
+      "category": "incremental",
+      "description": "@defer and @stream in client-preset with documentMode: string and persistedDocuments: true combining hash and deferredFields in __meta__.",
+      "fixture": "fixtures/197_defer_stream_client_preset_string_persisted"
+    },
+    {
+      "id": "198_resolvers_advanced_matrix_full",
+      "category": "resolvers",
+      "description": "typescript-resolvers full advanced matrix: defaultMapper, mappers, enumsAsConst, immutableTypes, useIndexSignature, contextType, addUnderscoreToArgsType, unions, interfaces, and subscriptions.",
+      "fixture": "fixtures/198_resolvers_advanced_matrix_full"
+    },
+    {
+      "id": "199_resolvers_matrix_federation",
+      "category": "resolvers",
+      "description": "typescript-resolvers advanced matrix with Apollo Federation (@key/@requires/@provides), defaultMapper, mappers, enumsAsConst, immutableTypes, useIndexSignature, contextType, and resolversNonOptionalTypename.",
+      "fixture": "fixtures/199_resolvers_matrix_federation"
+    },
+    {
+      "id": "200_near_op_vue_tsx_defer_stream_matrix",
+      "category": "near-operation-file",
+      "description": "Multi-language (.vue, .tsx, .graphql) near-operation-file with enumsAsConst, allowEnumStringTypes, addUnderscoreToArgsType, wrapFieldDefinitions, @defer/@stream, typed-document-node, and typescript-resolvers.",
+      "fixture": "fixtures/200_near_op_vue_tsx_defer_stream_matrix"
+    },
+    {
+      "id": "201_enum_type_native_with_string_values_client_preset",
+      "category": "enums",
+      "description": "typescript-operations enumType: native-with-string-values in client-preset emitting native enums plus string-template literal unions in input objects and variables.",
+      "fixture": "fixtures/201_enum_type_native_with_string_values_client_preset"
+    },
+    {
+      "id": "202_pass10_multi_target_option_matrix_showcase",
+      "category": "ecosystem",
+      "description": "Pass 10 grand multi-target showcase: enumsAsConst, allowEnumStringTypes, addUnderscoreToArgsType, wrapFieldDefinitions, @defer/@stream, persistedDocuments, and full resolvers matrix across client-preset, resolvers, schema-ast, and introspection.",
+      "fixture": "fixtures/202_pass10_multi_target_option_matrix_showcase"
     }
   ]
 }

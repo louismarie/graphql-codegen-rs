@@ -1,0 +1,8 @@
+query FetchArticle($id: ID!, $q: String!) {
+  article(id: $id) {
+    id
+    title
+    highlights(query: $q)
+    comments(first: 5)
+  }
+}

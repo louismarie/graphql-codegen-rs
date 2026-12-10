@@ -1,0 +1,8 @@
+query FetchMetrics($input: MetricQuery!) {
+  metrics(input: $input) {
+    name
+    value
+    labels
+    note
+  }
+}

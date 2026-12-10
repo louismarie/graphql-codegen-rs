@@ -1,0 +1,4 @@
+{
+  "wrapFieldDefinitions": true,
+  "fieldWrapperValue": "T | Promise<T>"
+}

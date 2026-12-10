@@ -1,0 +1,8 @@
+{
+  "enumsAsConst": true,
+  "allowEnumStringTypes": true,
+  "addUnderscoreToArgsType": true,
+  "wrapFieldDefinitions": true,
+  "fieldWrapperValue": "T | Promise<T>",
+  "useTypeImports": true
+}

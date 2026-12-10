@@ -1,0 +1,14 @@
+{
+  "onlyEnums": true,
+  "enumsAsConst": true,
+  "typesPrefix": "Api",
+  "enumPrefix": false,
+  "typesSuffix": "Kind",
+  "enumValues": {
+    "Tier": {
+      "FREE": "tier_free",
+      "PRO": "tier_pro",
+      "ENTERPRISE": "tier_enterprise"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+query GetDocument($id: ID!, $minRole: Role) {
+  document(id: $id, minRole: $minRole) {
+    id
+    title
+    visibility
+    ownerRole
+  }
+}

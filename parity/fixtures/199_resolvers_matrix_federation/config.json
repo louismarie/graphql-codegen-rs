@@ -1,0 +1,13 @@
+{
+  "federation": true,
+  "defaultMapper": "Partial<{T}>",
+  "mappers": {
+    "Shipment": "./models#ShipmentEntity"
+  },
+  "contextType": "./context#SubgraphContext",
+  "enumsAsConst": true,
+  "immutableTypes": true,
+  "useIndexSignature": true,
+  "resolversNonOptionalTypename": true,
+  "useTypeImports": true
+}

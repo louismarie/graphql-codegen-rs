@@ -1,0 +1,3 @@
+{
+  "sha256:0118b656bd74eccdd407260b55b49a96fa35e1a894600f2d4277631fc2836718": "fragment AccountBilling on Account { billingEmail plan } query AccountDashboard($slug: String!) { account(slug: $slug) { id invoices(limit: 5) @stream(initialCount: 2) { amountCents id } slug ...AccountBilling @defer(label: \"billing\") } }"
+}

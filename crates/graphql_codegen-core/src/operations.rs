@@ -18,7 +18,9 @@ use crate::naming::{
     operation_type_suffix,
 };
 use crate::schema::{InputValue, NamedType, Schema, TypeDef, BUILT_IN_SCALARS};
-use crate::typescript::string_literal_enum_with_map;
+use crate::typescript::{
+    const_object_enum, native_enum, numeric_enum, string_literal_enum_with_map,
+};
 use crate::{CodegenError, PluginOutput};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -505,6 +507,21 @@ fn operations_plugin_impl<'a>(
     let mut prepend: Vec<String> = get_enums_imports(&used_enum_map, cfg.use_type_imports);
     prepend.extend(ctx.scalar_imports(&used));
 
+    let render_enum =
+        |t: &NamedType,
+         values: &[crate::schema::EnumValue],
+         mapped: Option<&BTreeMap<String, crate::config::EnumValueScalar>>| {
+            match cfg.enum_type.as_deref().unwrap_or("string-literal") {
+                "const" => const_object_enum(t, values, cfg, mapped),
+                "native-numeric" => numeric_enum(t, values, cfg, mapped),
+                "native-const" => native_enum(t, values, cfg, mapped, true),
+                "native" | "native-with-string-values" => {
+                    native_enum(t, values, cfg, mapped, false)
+                }
+                _ => string_literal_enum_with_map(t, values, cfg, mapped),
+            }
+        };
+
     let mut schema_types: Vec<String> = Vec::new();
     for t in schema.user_types() {
         match (&t.def, used.get(t.name.as_str())) {
@@ -522,7 +539,7 @@ fn operations_plugin_impl<'a>(
                     .enum_values
                     .get(&t.name)
                     .and_then(|p| p.mapped_values.as_ref());
-                schema_types.push(string_literal_enum_with_map(t, values, cfg, mapped));
+                schema_types.push(render_enum(t, values, mapped));
             }
             (TypeDef::InputObject(_), Some(UsedKind::Input)) => {
                 schema_types.push(ctx.input_object(t, &used));
@@ -546,7 +563,7 @@ fn operations_plugin_impl<'a>(
                 .enum_values
                 .get(&t.name)
                 .and_then(|p| p.mapped_values.as_ref());
-            schema_types.push(string_literal_enum_with_map(t, values, cfg, mapped));
+            schema_types.push(render_enum(t, values, mapped));
         }
     }
 
@@ -932,7 +949,13 @@ impl<'a> Ctx<'a> {
                     let Some(ts) = self.used_ts_type(name, used) else {
                         continue;
                     };
-                    type_part = ts;
+                    type_part = if self.schema.is_enum(name)
+                        && self.cfg.enum_type.as_deref() == Some("native-with-string-values")
+                    {
+                        format!("{ts} | `${{{ts}}}`")
+                    } else {
+                        ts
+                    };
                     if !non_null {
                         type_part = maybe(type_part, &self.nullable_input);
                     }
@@ -1086,9 +1109,16 @@ impl<'a> Ctx<'a> {
                 } else {
                     convert_type_name(self.cfg, base_name)
                 };
-                match &self.cfg.namespaced_import_name {
+                let full = match &self.cfg.namespaced_import_name {
                     Some(ns) if !ns.is_empty() => format!("{ns}.{converted}"),
                     _ => converted,
+                };
+                if self.schema.is_enum(base_name)
+                    && self.cfg.enum_type.as_deref() == Some("native-with-string-values")
+                {
+                    format!("{full} | `${{{full}}}`")
+                } else {
+                    full
                 }
             }
         };

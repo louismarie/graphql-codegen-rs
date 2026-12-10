@@ -1,0 +1,18 @@
+{
+  "mode": "multi-target",
+  "presetConfig": {
+    "persistedDocuments": true
+  },
+  "resolversConfig": {
+    "defaultMapper": "Partial<{T}>",
+    "mappers": {
+      "Account": "./models#AccountRow"
+    },
+    "contextType": "./context#GraphContext",
+    "enumsAsConst": true,
+    "immutableTypes": true,
+    "useIndexSignature": true,
+    "addUnderscoreToArgsType": true,
+    "useTypeImports": true
+  }
+}

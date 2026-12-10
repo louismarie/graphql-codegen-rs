@@ -1,0 +1,4 @@
+fragment IssueDetails on Issue {
+  details
+  priority
+}

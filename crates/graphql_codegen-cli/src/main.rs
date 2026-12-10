@@ -1,18 +1,20 @@
 #![forbid(unsafe_code)]
 
 mod glob;
+mod init;
 mod ts_config;
 mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
     build_schema, diff_schemas, fetch_introspection_json, generate_client_preset,
-    generate_near_operation_files, generate_with_output_path, is_http_url,
-    parse_sourced_documents_with_warnings, validate_project, validate_sourced_documents,
-    write_if_changed, AddPluginConfig, AvoidOptionals, ClientPresetConfig, CodegenConfig,
-    DocumentMode, IncrementalGraph, NamingConvention, NearOperationFileConfig,
-    PersistedDocumentsConfig, PersistedDocumentsMode, Plugin, ScalarMapping, SchemaDiffReport,
-    Source, SourcedDocument, ValidationOptions, ValidationReport, WriteOutcome, WriteStats,
+    generate_near_operation_files, generate_persisted_query_manifest, generate_with_output_path,
+    is_http_url, parse_sourced_documents_with_warnings, validate_project,
+    validate_sourced_documents, write_if_changed, AddPluginConfig, AvoidOptionals,
+    ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph, NamingConvention,
+    NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode, Plugin,
+    ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
+    ValidationOptions, ValidationReport, WriteOutcome, WriteStats,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,6 +50,83 @@ enum Command {
     Validate(ValidateArgs),
     /// Detect BREAKING, DANGEROUS, and SAFE changes between two GraphQL schemas (SDL or introspection JSON)
     Diff(DiffArgs),
+    /// Auto-discover GraphQL schemas and operations and scaffold a codegen.yml or codegen.ts config
+    Init(InitArgs),
+    /// Generate a deterministic Apollo/Relay-compatible Automatic Persisted Queries (APQ) JSON manifest
+    Manifest(ManifestArgs),
+}
+
+#[derive(Debug, Clone, Args)]
+struct InitArgs {
+    /// Workspace directory to scan and write the generated config file into (default: `.`)
+    #[arg(long, default_value = ".")]
+    dir: PathBuf,
+
+    /// Output config format (`yml` or `ts`)
+    #[arg(long, default_value = "yml")]
+    format: String,
+
+    /// Target codegen preset/profile (`client`, `near-operation-file`, or `resolvers`)
+    #[arg(long, default_value = "client")]
+    preset: String,
+
+    /// Optional custom output filename relative to `--dir` (default: `codegen.yml` or `codegen.ts`)
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+
+    /// Overwrite an existing config file if present
+    #[arg(long)]
+    force: bool,
+
+    /// Allow writing the scaffolded config outside `--dir`
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress all CLI output
+    #[arg(long)]
+    silent: bool,
+}
+
+#[derive(Debug, Clone, Args)]
+struct ManifestArgs {
+    /// Path to a codegen.yml / codegen.yaml / codegen.json / codegen.ts / codegen.js configuration file
+    config: Option<PathBuf>,
+
+    /// Optional `--config` alias for the configuration file path
+    #[arg(short, long = "config", conflicts_with = "config")]
+    config_flag: Option<PathBuf>,
+
+    /// Output path for the persisted query JSON manifest (use `-` for stdout)
+    #[arg(short, long)]
+    output: PathBuf,
+
+    /// Hash algorithm for persisted document IDs (`sha256` or `sha1`)
+    #[arg(long, default_value = "sha256")]
+    alg: String,
+
+    /// Emit raw hex digest without `sha256:` prefix (for servers expecting bare Apollo APQ hex hashes)
+    #[arg(long)]
+    raw_hash: bool,
+
+    /// Optional GraphQL schema file path(s), glob(s), or URL(s) (used when no config file is provided)
+    #[arg(short, long = "schema")]
+    schema: Vec<String>,
+
+    /// Optional GraphQL document path(s) or glob(s) (used when no config file is provided)
+    #[arg(short, long = "documents")]
+    documents: Vec<String>,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
+
+    /// Allow config/document/output paths outside the project root directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress all non-error CLI output
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Default, Args)]
@@ -172,6 +251,38 @@ struct GenerateArgs {
     /// Emit GraphQL enums as `as const` objects with matching type alias
     #[arg(long)]
     enums_as_const: bool,
+
+    /// Allow string template literal types alongside enum types (`Enum | `${Enum}``)
+    #[arg(long)]
+    allow_enum_string_types: bool,
+
+    /// Only emit GraphQL enum definitions (omit scalars, wrappers, objects, interfaces, unions, inputs)
+    #[arg(long)]
+    only_enums: bool,
+
+    /// Insert an underscore between type name and field name in generated `*Args` types
+    #[arg(long)]
+    add_underscore_to_args_type: bool,
+
+    /// Wrap output field named types with `FieldWrapper<T>`
+    #[arg(long)]
+    wrap_field_definitions: bool,
+
+    /// Custom TypeScript definition for `FieldWrapper<T>` (default: `T`)
+    #[arg(long)]
+    field_wrapper_value: Option<String>,
+
+    /// Wrap entire output field definitions (including nullability/lists) with `EntireFieldWrapper<T>`
+    #[arg(long)]
+    wrap_entire_field_definitions: bool,
+
+    /// Custom TypeScript definition for `EntireFieldWrapper<T>` (default: `T`)
+    #[arg(long)]
+    entire_field_wrapper_value: Option<String>,
+
+    /// Skip GraphQL document validation before generation
+    #[arg(long)]
+    skip_documents_validation: bool,
 
     /// Omit `__typename` from generated object types
     #[arg(long)]
@@ -732,6 +843,30 @@ fn apply_cli_overrides(cfg: &mut CodegenConfig, args: &GenerateArgs) -> Result<(
     if args.enums_as_const {
         cfg.enums_as_const = true;
     }
+    if args.allow_enum_string_types {
+        cfg.allow_enum_string_types = true;
+    }
+    if args.only_enums {
+        cfg.only_enums = true;
+    }
+    if args.add_underscore_to_args_type {
+        cfg.add_underscore_to_args_type = true;
+    }
+    if args.wrap_field_definitions {
+        cfg.wrap_field_definitions = true;
+    }
+    if let Some(fw) = &args.field_wrapper_value {
+        cfg.field_wrapper_value = Some(fw.clone());
+    }
+    if args.wrap_entire_field_definitions {
+        cfg.wrap_entire_field_definitions = true;
+    }
+    if let Some(efw) = &args.entire_field_wrapper_value {
+        cfg.entire_field_wrapper_value = Some(efw.clone());
+    }
+    if args.skip_documents_validation {
+        cfg.skip_documents_validation = Some(SkipDocumentsValidation::Bool(true));
+    }
     if args.skip_typename {
         cfg.skip_typename = true;
     }
@@ -1054,6 +1189,11 @@ fn load_targets_from_config(
     if let Some(cfg_val) = obj.get("config") {
         global_cfg = merge_config_value(&global_cfg, cfg_val)?;
     }
+    if let Some(skip_val) = obj.get("skipDocumentsValidation") {
+        let parsed: SkipDocumentsValidation = serde_json::from_value(skip_val.clone())
+            .map_err(|e| format!("invalid root `skipDocumentsValidation`: {e}"))?;
+        global_cfg.skip_documents_validation = Some(parsed);
+    }
 
     let Some(generates_val) = obj.get("generates") else {
         return Err(format!(
@@ -1076,6 +1216,13 @@ fn load_targets_from_config(
         let mut target_cfg = global_cfg.clone();
         if let Some(tc) = spec_obj.get("config") {
             target_cfg = merge_config_value(&target_cfg, tc)?;
+        }
+        if let Some(skip_val) = spec_obj.get("skipDocumentsValidation") {
+            let parsed: SkipDocumentsValidation = serde_json::from_value(skip_val.clone())
+                .map_err(|e| {
+                    format!("generates target `{out_key}` invalid `skipDocumentsValidation`: {e}")
+                })?;
+            target_cfg.skip_documents_validation = Some(parsed);
         }
 
         let target_overwrite = match spec_obj.get("overwrite") {
@@ -1445,7 +1592,10 @@ fn run_generate_once(
                             document,
                         })
                         .collect();
-                    validate_sourced_documents(&schema, &sourced, &ValidationOptions::codegen())
+                    let val_opts = ValidationOptions::for_codegen(
+                        target.config.skip_documents_validation.as_ref(),
+                    );
+                    validate_sourced_documents(&schema, &sourced, &val_opts)
                         .into_codegen_result()
                         .map_err(|e| e.to_string())?;
                 }
@@ -2387,6 +2537,9 @@ fn run_validate_report(args: &ValidateArgs) -> Result<ValidationReport, String> 
         check_arguments: true,
         check_possible_fragment_spreads: true,
         allow_identical_duplicate_fragments: false,
+        skip_duplicate_validation: false,
+        skip_validation_against_schema: false,
+        ignore_rules: Vec::new(),
     };
 
     if let Some(config_path) = &args.config {
@@ -2495,6 +2648,204 @@ fn run_diff(args: &DiffArgs) -> Result<ExitCode, String> {
     }
 }
 
+fn run_init(args: &InitArgs) -> Result<(), String> {
+    let format = init::InitFormat::parse(&args.format)?;
+    let preset = init::InitPreset::parse(&args.preset)?;
+    let root_dir = &args.dir;
+    let discovered = init::discover_workspace(root_dir)?;
+
+    let out_path = match &args.output {
+        Some(p) if p.is_absolute() => p.clone(),
+        Some(p) => root_dir.join(p),
+        None => root_dir.join(format.default_filename()),
+    };
+    ensure_within_root(root_dir, &out_path, "init output", args.allow_unsafe_paths)?;
+
+    if out_path.exists() && !args.force {
+        return Err(format!(
+            "config file {} already exists (pass `--force` to overwrite)",
+            out_path.display()
+        ));
+    }
+
+    let content = init::render_config(&discovered, format, preset);
+    if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("failed to create directory {}: {e}", parent.display()))?;
+    }
+    fs::write(&out_path, &content)
+        .map_err(|e| format!("failed to write {}: {e}", out_path.display()))?;
+
+    if !args.silent {
+        eprintln!(
+            "Created {} (discovered {} schema file(s), {} document file(s)).",
+            out_path.display(),
+            discovered.schema_files.len() + discovered.introspection_files.len(),
+            discovered.document_files.len()
+        );
+    }
+    Ok(())
+}
+
+fn run_manifest(args: &ManifestArgs) -> Result<(), String> {
+    if !matches!(args.alg.as_str(), "sha256" | "sha1") {
+        return Err(format!(
+            "unsupported --alg \"{}\" (expected `sha256` or `sha1`)",
+            args.alg
+        ));
+    }
+
+    let config_path = args.config.as_ref().or(args.config_flag.as_ref());
+    let (base_dir, confine, schema_sources, doc_sources, merged_cfg) =
+        if let Some(cfg_path) = config_path {
+            let gen_args = GenerateArgs {
+                config: Some(cfg_path.clone()),
+                schema: args.schema.clone(),
+                headers: args.headers.clone(),
+                documents: args.documents.clone(),
+                allow_unsafe_paths: args.allow_unsafe_paths,
+                silent: args.silent,
+                ..GenerateArgs::default()
+            };
+            let resolved = resolve_targets(&gen_args)?;
+            let mut all_schema_sources = Vec::new();
+            let mut seen_schema_names = BTreeSet::new();
+            let mut all_doc_sources = Vec::new();
+            let mut seen_doc_names = BTreeSet::new();
+            let mut merged_cfg = CodegenConfig::default();
+
+            for target in &resolved.targets {
+                if target.config.add_typename_to_selection_sets {
+                    merged_cfg.add_typename_to_selection_sets = true;
+                }
+                if target.config.skip_documents_validation.is_some()
+                    && merged_cfg.skip_documents_validation.is_none()
+                {
+                    merged_cfg.skip_documents_validation =
+                        target.config.skip_documents_validation.clone();
+                }
+                for s in load_schema_sources(
+                    &resolved.base_dir,
+                    &target.schema_entries,
+                    resolved.confine_to_root,
+                    args.allow_unsafe_paths,
+                )? {
+                    if seen_schema_names.insert(s.name.clone()) {
+                        all_schema_sources.push(s);
+                    }
+                }
+                for d in load_sources(
+                    &resolved.base_dir,
+                    &target.document_patterns,
+                    resolved.confine_to_root,
+                    args.allow_unsafe_paths,
+                    "documents pattern",
+                )? {
+                    if seen_doc_names.insert(d.name.clone()) {
+                        all_doc_sources.push(d);
+                    }
+                }
+            }
+            (
+                resolved.base_dir,
+                resolved.confine_to_root,
+                all_schema_sources,
+                all_doc_sources,
+                merged_cfg,
+            )
+        } else {
+            if args.documents.is_empty() {
+                return Err(
+                    "missing `<config>` (or `--documents <PATTERN>`) for `manifest`.".to_string(),
+                );
+            }
+            let cli_headers: Vec<(String, String)> = args
+                .headers
+                .iter()
+                .map(|h| parse_header_arg(h))
+                .collect::<Result<Vec<_>, _>>()?;
+            let schema_entries = schema_entries_from_cli(&args.schema, &cli_headers);
+            let schema_sources = if schema_entries.is_empty() {
+                Vec::new()
+            } else {
+                load_schema_sources(
+                    Path::new("."),
+                    &schema_entries,
+                    false,
+                    args.allow_unsafe_paths,
+                )?
+            };
+            let doc_sources = load_sources(
+                Path::new("."),
+                &args.documents,
+                false,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )?;
+            (
+                PathBuf::from("."),
+                false,
+                schema_sources,
+                doc_sources,
+                CodegenConfig::default(),
+            )
+        };
+
+    let schema = if schema_sources.is_empty() {
+        None
+    } else {
+        Some(build_schema(&schema_sources).map_err(|e| e.to_string())?)
+    };
+
+    let manifest = generate_persisted_query_manifest(
+        schema.as_ref(),
+        &doc_sources,
+        &merged_cfg,
+        &args.alg,
+        args.raw_hash,
+    )
+    .map_err(|e| e.to_string())?;
+
+    let mut rendered = serde_json::to_string_pretty(&manifest)
+        .map_err(|e| format!("failed to serialize persisted query manifest: {e}"))?;
+    rendered.push('\n');
+
+    if args.output == Path::new("-") {
+        print!("{rendered}");
+        return Ok(());
+    }
+
+    let out_path = args.output.clone();
+    let confinement_root = if confine {
+        base_dir.as_path()
+    } else {
+        Path::new(".")
+    };
+    ensure_within_root(
+        confinement_root,
+        &out_path,
+        "manifest output",
+        args.allow_unsafe_paths,
+    )?;
+
+    if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("failed to create directory {}: {e}", parent.display()))?;
+    }
+    fs::write(&out_path, &rendered)
+        .map_err(|e| format!("failed to write {}: {e}", out_path.display()))?;
+
+    if !args.silent {
+        eprintln!(
+            "Wrote {} persisted operation(s) ({}) to {}.",
+            manifest.len(),
+            args.alg,
+            out_path.display()
+        );
+    }
+    Ok(())
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -2504,7 +2855,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, init, manifest, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -2525,13 +2876,15 @@ fn main() -> ExitCode {
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
         Some(Command::Validate(args)) => (args.silent, run_validate(args)),
+        Some(Command::Init(args)) => (args.silent, run_init(args)),
+        Some(Command::Manifest(args)) => (args.silent, run_manifest(args)),
         Some(Command::Diff(_)) => unreachable!(),
         None if has_direct_generate_args(&cli.direct) => {
             (cli.direct.silent, run_generate(&cli.direct))
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs generate --schema schema.graphql --output types.ts`, `graphql-codegen-rs validate --schema schema.graphql --documents ops.graphql`, `graphql-codegen-rs diff old.graphql new.graphql`, or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate --schema schema.graphql --output types.ts`, `graphql-codegen-rs manifest codegen.yml -o persisted.json`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff old.graphql new.graphql`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;
@@ -3657,6 +4010,253 @@ type Query { user(id: ID!, requiredToken: String!): User }
             run_diff(&breaking_args).expect("run_diff breaking"),
             ExitCode::FAILURE
         );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_init_scaffolds_yml_and_ts_configs_and_roundtrips_with_confinement() {
+        let dir = std::env::temp_dir().join(format!(
+            "graphql_codegen_rs_init_test_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("src/components")).expect("mkdir src/components");
+        fs::create_dir_all(dir.join("node_modules/fake")).expect("mkdir node_modules");
+
+        // Ignored node_modules file should never be discovered
+        fs::write(
+            dir.join("node_modules/fake/ignored.graphql"),
+            "type Ignored { id: ID! }\n",
+        )
+        .expect("write ignored");
+        fs::write(
+            dir.join("schema.graphql"),
+            "type User { id: ID! name: String! }\ntype Query { user(id: ID!): User }\n",
+        )
+        .expect("write schema");
+        fs::write(
+            dir.join("src/components/UserCard.vue"),
+            r#"<script setup lang="ts">
+import { gql } from 'graphql-tag';
+export const USER_QUERY = gql`
+  query GetUser($id: ID!) {
+    user(id: $id) {
+      id
+      name
+    }
+  }
+`;
+</script>
+<template><div /></template>
+"#,
+        )
+        .expect("write vue");
+        fs::write(
+            dir.join("src/queries.ts"),
+            r#"import { gql } from 'graphql-tag';
+export const USER_FRAG = gql`fragment UserBasic on User { id name }`;
+"#,
+        )
+        .expect("write ts");
+
+        // 1. Path confinement rejects escaping --output
+        let escape_args = InitArgs {
+            dir: dir.clone(),
+            format: "yml".to_string(),
+            preset: "client".to_string(),
+            output: Some(PathBuf::from("../escaped-codegen.yml")),
+            force: false,
+            allow_unsafe_paths: false,
+            silent: true,
+        };
+        let err = run_init(&escape_args).expect_err("escape path must be rejected");
+        assert!(err.contains("path confinement error"), "got: {err}");
+
+        // 2. Scaffold codegen.yml (client preset) and execute it with run_generate!
+        let yml_args = InitArgs {
+            dir: dir.clone(),
+            format: "yml".to_string(),
+            preset: "client".to_string(),
+            output: None,
+            force: false,
+            allow_unsafe_paths: false,
+            silent: true,
+        };
+        run_init(&yml_args).expect("init yml client");
+        let yml_path = dir.join("codegen.yml");
+        let yml_text = fs::read_to_string(&yml_path).expect("read codegen.yml");
+        assert!(yml_text.contains("schema: \"schema.graphql\""));
+        assert!(yml_text.contains("src/**/*.vue"));
+        assert!(yml_text.contains("src/**/*.ts"));
+        assert!(!yml_text.contains("node_modules"));
+        assert!(yml_text.contains("preset: client"));
+
+        // Refuses to overwrite without --force
+        assert!(run_init(&yml_args).is_err());
+
+        // Round-trip generated codegen.yml through run_generate!
+        let gen_yml = GenerateArgs {
+            config: Some(yml_path.clone()),
+            silent: true,
+            ..GenerateArgs::default()
+        };
+        run_generate(&gen_yml).expect("run_generate on scaffolded codegen.yml");
+        assert!(dir.join("src/gql/graphql.ts").exists());
+        assert!(dir.join("src/gql/gql.ts").exists());
+
+        // 3. Scaffold codegen.ts (resolvers preset) and execute it with run_generate!
+        let ts_res_args = InitArgs {
+            dir: dir.clone(),
+            format: "ts".to_string(),
+            preset: "resolvers".to_string(),
+            output: None,
+            force: true,
+            allow_unsafe_paths: false,
+            silent: true,
+        };
+        run_init(&ts_res_args).expect("init ts resolvers");
+        let ts_path = dir.join("codegen.ts");
+        let ts_text = fs::read_to_string(&ts_path).expect("read codegen.ts");
+        assert!(ts_text.contains("import type { CodegenConfig } from '@graphql-codegen/cli';"));
+        assert!(ts_text.contains("typescript-resolvers"));
+        let gen_ts = GenerateArgs {
+            config: Some(ts_path.clone()),
+            silent: true,
+            ..GenerateArgs::default()
+        };
+        run_generate(&gen_ts).expect("run_generate on scaffolded codegen.ts");
+        assert!(dir.join("src/resolvers-types.ts").exists());
+
+        // 4. Scaffold near-operation-file YAML and execute it with run_generate!
+        let nof_args = InitArgs {
+            dir: dir.clone(),
+            format: "yml".to_string(),
+            preset: "near-operation-file".to_string(),
+            output: Some(PathBuf::from("codegen.near.yml")),
+            force: true,
+            allow_unsafe_paths: false,
+            silent: true,
+        };
+        run_init(&nof_args).expect("init near-operation-file");
+        let gen_nof = GenerateArgs {
+            config: Some(dir.join("codegen.near.yml")),
+            silent: true,
+            ..GenerateArgs::default()
+        };
+        run_generate(&gen_nof).expect("run_generate on near-operation-file");
+        assert!(dir.join("src/types.ts").exists());
+        assert!(dir.join("src/components/UserCard.generated.ts").exists());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_manifest_generates_deterministic_apq_sha256_and_sha1_with_confinement() {
+        let dir = std::env::temp_dir().join(format!(
+            "graphql_codegen_rs_manifest_test_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("src")).expect("mkdir src");
+
+        fs::write(
+            dir.join("schema.graphql"),
+            "type Book { id: ID! title: String! author: String! }\ntype Query { book(id: ID!): Book books: [Book!]! }\n",
+        )
+        .expect("write schema");
+        fs::write(
+            dir.join("src/book.ts"),
+            r#"import { gql } from 'graphql-tag';
+export const BOOK_FIELDS = gql`fragment BookFields on Book { title author }`;
+export const GET_BOOK = gql`query GetBook($id: ID!) { book(id: $id) { id ...BookFields } }`;
+export const LIST_BOOKS = gql`query ListBooks { books { id title } }`;
+"#,
+        )
+        .expect("write book.ts");
+        let cfg_path = dir.join("codegen.yml");
+        fs::write(
+            &cfg_path,
+            "schema: schema.graphql\ndocuments: src/**/*.ts\ngenerates:\n  src/gql/:\n    preset: client\n",
+        )
+        .expect("write codegen.yml");
+
+        // 1. Confinement blocks escaping -o path
+        let bad_out = ManifestArgs {
+            config: Some(cfg_path.clone()),
+            config_flag: None,
+            output: dir.join("../escaped-manifest.json"),
+            alg: "sha256".to_string(),
+            raw_hash: false,
+            schema: Vec::new(),
+            documents: Vec::new(),
+            headers: Vec::new(),
+            allow_unsafe_paths: false,
+            silent: true,
+        };
+        let err = run_manifest(&bad_out).expect_err("escape manifest path must fail");
+        assert!(err.contains("path confinement error"), "got: {err}");
+
+        // 2. sha256 manifest
+        let out_256 = dir.join("persisted-sha256.json");
+        let args_256 = ManifestArgs {
+            config: Some(cfg_path.clone()),
+            config_flag: None,
+            output: out_256.clone(),
+            alg: "sha256".to_string(),
+            raw_hash: false,
+            schema: Vec::new(),
+            documents: Vec::new(),
+            headers: Vec::new(),
+            allow_unsafe_paths: false,
+            silent: true,
+        };
+        run_manifest(&args_256).expect("run_manifest sha256");
+        let body_a = fs::read_to_string(&out_256).expect("read persisted-sha256.json");
+        run_manifest(&args_256).expect("run_manifest sha256 repeat");
+        let body_b = fs::read_to_string(&out_256).expect("read repeat");
+        assert_eq!(body_a, body_b, "manifest output must be deterministic");
+
+        let parsed: serde_json::Map<String, Value> =
+            serde_json::from_str(&body_a).expect("valid JSON object");
+        assert_eq!(parsed.len(), 2);
+        for (k, v) in &parsed {
+            assert!(k.starts_with("sha256:"), "expected sha256: prefix, got {k}");
+            let doc = v.as_str().expect("string doc");
+            assert_eq!(
+                *k,
+                graphql_codegen_core::generate_document_hash(doc, "sha256").expect("hash check")
+            );
+        }
+
+        // 3. sha1 manifest
+        let out_1 = dir.join("persisted-sha1.json");
+        let args_1 = ManifestArgs {
+            output: out_1.clone(),
+            alg: "sha1".to_string(),
+            ..args_256
+        };
+        run_manifest(&args_1).expect("run_manifest sha1");
+        let parsed_1: serde_json::Map<String, Value> =
+            serde_json::from_str(&fs::read_to_string(&out_1).expect("read sha1"))
+                .expect("valid JSON");
+        assert_eq!(parsed_1.len(), 2);
+        for (k, v) in &parsed_1 {
+            assert_eq!(k.len(), 40);
+            let doc = v.as_str().expect("string doc");
+            assert_eq!(
+                *k,
+                graphql_codegen_core::generate_document_hash(doc, "sha1").expect("sha1 check")
+            );
+        }
 
         let _ = fs::remove_dir_all(&dir);
     }

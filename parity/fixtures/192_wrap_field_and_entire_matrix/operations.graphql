@@ -1,0 +1,9 @@
+query ServiceStatus($id: ID!, $env: Env) {
+  service(id: $id, env: $env) {
+    id
+    name
+    env
+    fallbackEnv
+    endpoints
+  }
+}

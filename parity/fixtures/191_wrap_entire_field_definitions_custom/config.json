@@ -1,0 +1,8 @@
+{
+  "wrapEntireFieldDefinitions": true,
+  "entireFieldWrapperValue": "T | (() => T)",
+  "immutableTypes": true,
+  "avoidOptionals": {
+    "field": true
+  }
+}

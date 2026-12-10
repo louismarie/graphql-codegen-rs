@@ -1,0 +1,8 @@
+query ListAccounts($filter: AccountFilter) {
+  accounts(filter: $filter) {
+    id
+    email
+    status
+    priority
+  }
+}

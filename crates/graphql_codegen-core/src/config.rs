@@ -597,6 +597,49 @@ impl AddPluginConfig {
     }
 }
 
+/// Granular `skipDocumentsValidation` object matching upstream `SkipDocumentsValidationOptions`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SkipDocumentsValidationObject {
+    #[serde(default, deserialize_with = "deserialize_string_or_vec")]
+    pub ignore_rules: Vec<String>,
+    #[serde(default)]
+    pub skip_duplicate_validation: bool,
+    #[serde(default)]
+    pub skip_validation_against_schema: bool,
+}
+
+fn deserialize_string_or_vec<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(String),
+        Many(Vec<String>),
+    }
+    match Option::<OneOrMany>::deserialize(deserializer)? {
+        None => Ok(Vec::new()),
+        Some(OneOrMany::One(s)) => Ok(vec![s]),
+        Some(OneOrMany::Many(v)) => Ok(v),
+    }
+}
+
+/// `skipDocumentsValidation`: boolean or granular validation control object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum SkipDocumentsValidation {
+    Bool(bool),
+    Object(SkipDocumentsValidationObject),
+}
+
+impl Default for SkipDocumentsValidation {
+    fn default() -> Self {
+        SkipDocumentsValidation::Bool(false)
+    }
+}
+
 /// Plugin options shared by the `typescript`, `typescript-operations`, and preset emitters.
 ///
 /// Unknown options are rejected instead of silently ignored so that an unsupported upstream
@@ -616,6 +659,30 @@ pub struct CodegenConfig {
     /// `typescript`: emit enums as `export const Foo = { ... } as const; export type Foo = ...`.
     #[serde(default)]
     pub enums_as_const: bool,
+    /// `typescript`: allow string template literal types alongside enum types (`Enum | `${Enum}``).
+    #[serde(default)]
+    pub allow_enum_string_types: bool,
+    /// `typescript`: only emit GraphQL enums (omit scalars, wrappers, objects, interfaces, unions, inputs).
+    #[serde(default)]
+    pub only_enums: bool,
+    /// `typescript`: wrap output field named types with `FieldWrapper<T>`.
+    #[serde(default)]
+    pub wrap_field_definitions: bool,
+    /// `typescript`: custom TypeScript definition for `FieldWrapper<T>` (default: `"T"`).
+    #[serde(default)]
+    pub field_wrapper_value: Option<String>,
+    /// `typescript`: wrap entire output field types (including `Maybe<...>` / `Array<...>`) with `EntireFieldWrapper<T>`.
+    #[serde(default)]
+    pub wrap_entire_field_definitions: bool,
+    /// `typescript`: custom TypeScript definition for `EntireFieldWrapper<T>` (default: `"T"`).
+    #[serde(default)]
+    pub entire_field_wrapper_value: Option<String>,
+    /// `typescript-operations`: enum output style (`string-literal`, `const`, `native`, `native-const`, `native-numeric`, `native-with-string-values`).
+    #[serde(default)]
+    pub enum_type: Option<String>,
+    /// Skip document validation (`true`, `false`, or `{ ignoreRules, skipDuplicateValidation, skipValidationAgainstSchema }`).
+    #[serde(default)]
+    pub skip_documents_validation: Option<SkipDocumentsValidation>,
     /// Custom scalar -> TypeScript type mappings.
     #[serde(default)]
     pub scalars: BTreeMap<String, ScalarMapping>,
@@ -1004,6 +1071,21 @@ impl CodegenConfig {
         }
         if let Some(dk) = &self.declaration_kind {
             dk.validate()?;
+        }
+        if let Some(et) = &self.enum_type {
+            if !matches!(
+                et.as_str(),
+                "string-literal"
+                    | "const"
+                    | "native"
+                    | "native-const"
+                    | "native-numeric"
+                    | "native-with-string-values"
+            ) {
+                return Err(CodegenError::Config(format!(
+                    "unsupported enumType \"{et}\" (supported: string-literal, const, native, native-const, native-numeric, native-with-string-values)"
+                )));
+            }
         }
         Ok(())
     }

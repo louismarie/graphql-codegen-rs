@@ -1,0 +1,32 @@
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+interface Resource {
+  id: ID!
+  visibility: Visibility!
+}
+
+type Document implements Resource {
+  id: ID!
+  title: String!
+  visibility: Visibility!
+  ownerRole: Role
+}
+
+input DocumentInput {
+  title: String!
+  visibility: Visibility!
+  allowedRoles: [Role!]!
+}
+
+type Query {
+  document(id: ID!, minRole: Role = VIEWER): Document
+}

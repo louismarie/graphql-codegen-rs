@@ -1,0 +1,28 @@
+scalar DateTime
+
+enum Currency {
+  USD
+  EUR
+  GBP
+}
+
+enum PaymentMethod {
+  CARD
+  WIRE
+  WALLET
+}
+
+input InvoiceInput {
+  currency: Currency!
+  method: PaymentMethod
+}
+
+type Invoice {
+  id: ID!
+  currency: Currency!
+  createdAt: DateTime!
+}
+
+type Query {
+  invoice(id: ID!): Invoice
+}

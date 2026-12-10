@@ -1,0 +1,7 @@
+query SearchOrders($search: OrderSearch) {
+  orders(search: $search) {
+    id
+    state
+    history
+  }
+}

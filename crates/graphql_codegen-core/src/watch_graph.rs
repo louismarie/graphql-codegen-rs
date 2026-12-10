@@ -535,12 +535,10 @@ impl IncrementalGraph {
         }
 
         if !sourced_for_validation.is_empty() {
-            validate_sourced_documents(
-                &self.schema,
-                &sourced_for_validation,
-                &ValidationOptions::codegen(),
-            )
-            .into_codegen_result()?;
+            let val_opts =
+                ValidationOptions::for_codegen(config.skip_documents_validation.as_ref());
+            validate_sourced_documents(&self.schema, &sourced_for_validation, &val_opts)
+                .into_codegen_result()?;
         }
 
         let mut out_files = BTreeMap::new();
@@ -587,8 +585,9 @@ impl IncrementalGraph {
             }
         }
         if !sourced.is_empty() {
-            validate_sourced_documents(&self.schema, &sourced, &ValidationOptions::codegen())
-                .into_codegen_result()?;
+            let val_opts =
+                ValidationOptions::for_codegen(config.skip_documents_validation.as_ref());
+            validate_sourced_documents(&self.schema, &sourced, &val_opts).into_codegen_result()?;
         }
         generate_with_output_path(&self.schema, &docs, plugins, config, output_path)
     }

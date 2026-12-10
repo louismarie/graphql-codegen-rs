@@ -38,14 +38,16 @@ pub mod watch_graph;
 
 pub use cache::{sha1_hex, sha256_bytes, sha256_hex, write_if_changed, WriteOutcome, WriteStats};
 pub use client_preset::{
-    generate_client_preset, generate_document_hash, normalize_and_print_document_node,
-    ClientPresetConfig, ClientPresetOutput, PersistedDocumentsConfig, PersistedDocumentsMode,
+    generate_client_preset, generate_document_hash, generate_persisted_query_manifest,
+    normalize_and_print_document_node, ClientPresetConfig, ClientPresetOutput,
+    PersistedDocumentsConfig, PersistedDocumentsMode,
 };
 pub use config::{
     AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
     DeclarationKind, DeclarationKindObject, DocumentMode, EnumValueScalar, EnumValuesConfig,
     EnumValuesEntry, InlineFragmentTypes, NamingConvention, NamingConventionMap, OrderedStringMap,
     ResolversNonOptionalTypename, ResolversNonOptionalTypenameObject, ScalarMapping,
+    SkipDocumentsValidation, SkipDocumentsValidationObject,
 };
 pub use diff::{
     diff_schemas, is_input_type_change_breaking, is_output_type_change_breaking, ChangeType,
@@ -65,9 +67,9 @@ pub use near_operation_file::{
 };
 pub use schema::Schema;
 pub use validate::{
-    validate_documents, validate_project, validate_schema_sources, validate_sourced_documents,
-    DiagnosticLocation, DiagnosticSeverity, SourcedDocument, ValidationDiagnostic,
-    ValidationOptions, ValidationReport,
+    validate_documents, validate_documents_with_options, validate_project, validate_schema_sources,
+    validate_sourced_documents, DiagnosticLocation, DiagnosticSeverity, SourcedDocument,
+    ValidationDiagnostic, ValidationOptions, ValidationReport,
 };
 pub use watch_graph::{IncrementalGraph, InvalidationResult};
 
@@ -506,7 +508,9 @@ pub fn generate_with_output_path(
         schema
     };
     if !documents.is_empty() {
-        validate::validate_documents(effective_schema, documents)?;
+        let val_opts =
+            validate::ValidationOptions::for_codegen(config.skip_documents_validation.as_ref());
+        validate::validate_documents_with_options(effective_schema, documents, &val_opts)?;
     }
     let has_tdn = plugins.contains(&Plugin::TypedDocumentNode);
     let mut outputs = Vec::with_capacity(plugins.len());
