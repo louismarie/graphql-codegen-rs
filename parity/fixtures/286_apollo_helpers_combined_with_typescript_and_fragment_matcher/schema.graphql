@@ -1,0 +1,29 @@
+enum AssetKind {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+interface MediaAsset {
+  id: ID!
+  kind: AssetKind!
+}
+
+type ImageAsset implements MediaAsset {
+  id: ID!
+  kind: AssetKind!
+  width: Int!
+  height: Int!
+}
+
+type VideoAsset implements MediaAsset {
+  id: ID!
+  kind: AssetKind!
+  durationSec: Int!
+}
+
+union FeaturedItem = ImageAsset | VideoAsset
+
+type Query {
+  featured: [FeaturedItem!]!
+}

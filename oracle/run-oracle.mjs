@@ -63,6 +63,8 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/typescript-generic-sdk',
   '@graphql-codegen/typescript-graphql-request',
   '@graphql-codegen/typed-document-node',
+  '@graphql-codegen/typescript-apollo-client-helpers',
+  '@graphql-codegen/typescript-document-nodes',
   '@graphql-codegen/fragment-matcher',
   '@graphql-codegen/introspection',
   '@graphql-codegen/named-operations-object',
@@ -172,15 +174,21 @@ function loadFixture(dir) {
     nearOpPlugins: meta.nearOpPlugins ?? [],
     nearOpBasePlugins: meta.nearOpBasePlugins ?? [],
     namedOpsPlugins: meta.namedOpsPlugins ?? [],
+    apolloHelpersPlugins: meta.apolloHelpersPlugins ?? [],
+    documentNodesPlugins: meta.documentNodesPlugins ?? [],
     resolversConfig: meta.resolversConfig ?? null,
     introspectionConfig: meta.introspectionConfig ?? null,
     sdkConfig: meta.sdkConfig ?? null,
     graphqlRequestConfig: meta.graphqlRequestConfig ?? null,
     namedOperationsConfig: meta.namedOperationsConfig ?? null,
+    apolloClientHelpersConfig: meta.apolloClientHelpersConfig ?? null,
+    documentNodesConfig: meta.documentNodesConfig ?? null,
     includeFragmentMatcher: Boolean(meta.includeFragmentMatcher),
     includeSdk: Boolean(meta.includeSdk),
     includeGraphqlRequestSdk: Boolean(meta.includeGraphqlRequestSdk),
     includeNamedOperations: Boolean(meta.includeNamedOperations),
+    includeApolloClientHelpers: Boolean(meta.includeApolloClientHelpers),
+    includeDocumentNodes: Boolean(meta.includeDocumentNodes),
     expectError: Boolean(meta.expectError),
     schemaPath,
     schemaJsonPath: existsSync(schemaJsonPath) ? schemaJsonPath : null,
@@ -341,6 +349,68 @@ async function runUpstreamInner(fixtureDir, fx) {
         : ['named-operations-object'];
       const generates = {
         [join(fixtureDir, '__oracle_named__', 'named-operations.ts')]: {
+          plugins: [...addPlugins, ...corePlugins, ...addAfterPlugins],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        config.documents = fx.documents;
+      }
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'apollo-client-helpers') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const addAfterPlugins = (fx.addAfter ?? []).map(a => ({ add: a }));
+      const corePlugins = fx.apolloHelpersPlugins.length
+        ? fx.apolloHelpersPlugins
+        : ['typescript-apollo-client-helpers'];
+      const generates = {
+        [join(fixtureDir, '__oracle_apollo_helpers__', 'apollo-helpers.ts')]: {
+          plugins: [...addPlugins, ...corePlugins, ...addAfterPlugins],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        config.documents = fx.documents;
+      }
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'document-nodes') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const addAfterPlugins = (fx.addAfter ?? []).map(a => ({ add: a }));
+      const corePlugins = fx.documentNodesPlugins.length
+        ? fx.documentNodesPlugins
+        : ['typescript-document-nodes'];
+      const generates = {
+        [join(fixtureDir, '__oracle_doc_nodes__', 'document-nodes.ts')]: {
           plugins: [...addPlugins, ...corePlugins, ...addAfterPlugins],
           config: fx.config,
         },
@@ -609,6 +679,18 @@ async function runUpstreamInner(fixtureDir, fx) {
           config: fx.namedOperationsConfig ?? fx.config,
         };
       }
+      if (fx.includeApolloClientHelpers) {
+        generates[join(outRoot, 'apollo-helpers.ts')] = {
+          plugins: [...addPlugins, 'typescript-apollo-client-helpers'],
+          config: fx.apolloClientHelpersConfig ?? fx.config,
+        };
+      }
+      if (fx.includeDocumentNodes) {
+        generates[join(outRoot, 'document-nodes.ts')] = {
+          plugins: [...addPlugins, 'typescript-document-nodes'],
+          config: fx.documentNodesConfig ?? fx.config,
+        };
+      }
       const config = {
         schema: schemaSpec,
         documents: fx.documents,
@@ -857,6 +939,7 @@ async function runTscProjectDirs(dirs) {
   const vueApolloStub = join(ORACLE_DIR, 'stubs', 'vue-apollo-composable.d.ts');
   const vueStub = join(ORACLE_DIR, 'stubs', 'vue.d.ts');
   const apolloClientStub = join(ORACLE_DIR, 'stubs', 'apollo-client.d.ts');
+  const apolloClientCacheStub = join(ORACLE_DIR, 'stubs', 'apollo-client-cache.d.ts');
   const results = {};
   await Promise.all(
     dirs.map(async dir => {
@@ -882,6 +965,7 @@ async function runTscProjectDirs(dirs) {
             '@vue/apollo-composable': [vueApolloStub],
             vue: [vueStub],
             '@apollo/client': [apolloClientStub],
+            '@apollo/client/cache': [apolloClientCacheStub],
           },
         },
         include: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],

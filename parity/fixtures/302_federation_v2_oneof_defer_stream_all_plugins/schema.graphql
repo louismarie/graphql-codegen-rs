@@ -1,0 +1,31 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
+
+enum StreamQuality {
+  SD
+  HD
+  UHD
+}
+
+input MediaLookupInput @oneOf {
+  id: ID
+  slug: String
+  externalRef: String
+}
+
+type Chapter {
+  index: Int!
+  title: String!
+}
+
+type Video @key(fields: "id") {
+  id: ID!
+  slug: String!
+  quality: StreamQuality!
+  transcript: String!
+  chapters: [Chapter!]!
+}
+
+type Query {
+  video(lookup: MediaLookupInput!): Video
+}

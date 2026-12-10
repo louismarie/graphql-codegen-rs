@@ -1,0 +1,28 @@
+type Chapter {
+  index: Int!
+  title: String!
+}
+
+input MediaLookupInput @oneOf {
+  externalRef: String
+  id: ID
+  slug: String
+}
+
+type Query {
+  video(lookup: MediaLookupInput!): Video
+}
+
+enum StreamQuality {
+  HD
+  SD
+  UHD
+}
+
+type Video {
+  chapters: [Chapter!]!
+  id: ID!
+  quality: StreamQuality!
+  slug: String!
+  transcript: String!
+}

@@ -1,0 +1,43 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "resolversConfig": {
+    "federation": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "TelemetryOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true
+  },
+  "documentNodesConfig": {
+    "namePrefix": "Iot",
+    "nameSuffix": "Doc"
+  }
+}

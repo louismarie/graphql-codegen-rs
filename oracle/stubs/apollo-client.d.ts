@@ -1,6 +1,9 @@
 // Minimal strict TypeScript declaration stubs matching @apollo/client v3 React hooks signatures
 // used solely by `tsc --noEmit --strict` verification in the parity harness.
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
+import type { DocumentNode } from 'graphql';
+
+export function gql(literals: string | readonly string[], ...args: any[]): DocumentNode;
 
 export type OperationVariables = Record<string, any>;
 

@@ -1,0 +1,11 @@
+fragment RepoStats on Repo {
+  id
+  stars
+}
+
+query LookupRepo($owner: String!, $name: String!) {
+  repo(owner: $owner, name: $name) {
+    fullName
+    ...RepoStats
+  }
+}

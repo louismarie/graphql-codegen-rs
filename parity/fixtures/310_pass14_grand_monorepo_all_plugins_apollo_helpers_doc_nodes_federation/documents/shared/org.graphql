@@ -1,0 +1,12 @@
+fragment OrgCard on Organization {
+  id
+  slug
+  balance
+  createdAt
+}
+
+fragment AuditLine on AuditEvent {
+  id
+  action
+  occurredAt
+}

@@ -1,0 +1,7 @@
+{
+  "namePrefix": "gql_",
+  "nameSuffix": "_Op",
+  "fragmentPrefix": "frag_",
+  "fragmentSuffix": "_Node",
+  "namingConvention": "keep"
+}

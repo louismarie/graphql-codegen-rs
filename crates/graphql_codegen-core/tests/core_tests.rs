@@ -1953,4 +1953,112 @@ proptest! {
             prop_assert!(res.locations[0].physical_location.region.start_column >= 1);
         }
     }
+
+    #[test]
+    fn pass14_apollo_client_helpers_never_panics_and_is_deterministic(
+        schema_in in "[a-zA-Z0-9_ \n\"'{}():!@\\[\\]]{0,160}",
+        use_type_imports in any::<bool>(),
+        require_key_fields in any::<bool>(),
+        require_policies in any::<bool>(),
+    ) {
+        if let Ok(schema) = build_schema(&[Source::new("schema.graphql", schema_in)]) {
+            let cfg = CodegenConfig {
+                use_type_imports,
+                require_key_fields,
+                require_policies_for_all_types: require_policies,
+                ..CodegenConfig::default()
+            };
+            let a = graphql_codegen_core::apollo_client_helpers::apollo_client_helpers_plugin(
+                &schema,
+                &cfg,
+                Some("helpers.ts"),
+            );
+            let b = graphql_codegen_core::apollo_client_helpers::apollo_client_helpers_plugin(
+                &schema,
+                &cfg,
+                Some("helpers.ts"),
+            );
+            prop_assert_eq!(a, b);
+        }
+    }
+
+    #[test]
+    fn pass14_document_nodes_never_panics_and_is_deterministic(
+        doc_in in "[a-zA-Z0-9_ \n\"'{}():!@$\\.\\[\\]]{0,160}",
+        name_prefix in "[A-Za-z_]{0,6}",
+        name_suffix in "[A-Za-z_]{0,6}",
+        no_export in any::<bool>(),
+        pure_magic in any::<bool>(),
+    ) {
+        let schema = build_schema(&[Source::new(
+            "schema.graphql",
+            "type User { id: ID! name: String! }\ntype Query { user(id: ID!): User }\n",
+        )])
+        .expect("schema");
+        if let Ok(doc) = graphql_codegen_core::parser::parse_document(&doc_in) {
+            let cfg = CodegenConfig {
+                name_prefix: Some(name_prefix),
+                name_suffix: Some(name_suffix),
+                no_export,
+                pure_magic_comment: pure_magic,
+                ..CodegenConfig::default()
+            };
+            let a = graphql_codegen_core::document_nodes::document_nodes_plugin(
+                &schema,
+                std::slice::from_ref(&doc),
+                &cfg,
+                Some("docs.ts"),
+            );
+            let b = graphql_codegen_core::document_nodes::document_nodes_plugin(
+                &schema,
+                std::slice::from_ref(&doc),
+                &cfg,
+                Some("docs.ts"),
+            );
+            prop_assert_eq!(a, b);
+        }
+    }
+
+    #[test]
+    fn pass14_doctor_and_jsonc_parser_never_panic_and_are_deterministic(
+        tsconfig_raw in ".*",
+        schema_raw in "[a-zA-Z0-9_ \n\"'{}():!@\\[\\]]{0,140}",
+        doc_a in "[a-zA-Z0-9_ \n\"'{}():!@$\\.\\[\\]]{0,140}",
+        doc_b in "[a-zA-Z0-9_ \n\"'{}():!@$\\.\\[\\]]{0,140}",
+    ) {
+        let stripped = graphql_codegen_core::strip_jsonc(&tsconfig_raw);
+        let stripped2 = graphql_codegen_core::strip_jsonc(&tsconfig_raw);
+        prop_assert_eq!(stripped, stripped2);
+
+        let parsed_ts = graphql_codegen_core::TsConfigOptions::parse_jsonc(
+            &tsconfig_raw,
+            Some("tsconfig.json".into()),
+        )
+        .ok()
+        .map(|(opts, _)| opts);
+
+        let workspace = graphql_codegen_core::DoctorWorkspaceInput {
+            config_path: Some("codegen.ts".into()),
+            tsconfig: parsed_ts,
+            targets: vec![graphql_codegen_core::DoctorTargetInput {
+                output_path: "src/gql/".into(),
+                preset: Some("client".into()),
+                plugins: Vec::new(),
+                config: CodegenConfig::default(),
+                near_op_config: None,
+                client_preset_import_extension: None,
+                schema_patterns: vec!["schema.graphql".into()],
+                document_patterns: vec!["src/**/*.graphql".into()],
+                schema_sources: vec![Source::new("schema.graphql", schema_raw)],
+                document_sources: vec![
+                    Source::new("src/a.graphql", doc_a),
+                    Source::new("src/b.graphql", doc_b),
+                ],
+                base_types_exists: true,
+            }],
+        };
+        let r1 = graphql_codegen_core::diagnose_workspace(&workspace);
+        let r2 = graphql_codegen_core::diagnose_workspace(&workspace);
+        prop_assert_eq!(r1, r2);
+    }
 }

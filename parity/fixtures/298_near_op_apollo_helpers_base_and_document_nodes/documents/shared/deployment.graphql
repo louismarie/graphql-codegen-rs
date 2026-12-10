@@ -1,0 +1,5 @@
+fragment DeploymentRow on Deployment {
+  id
+  commitSha
+  state
+}

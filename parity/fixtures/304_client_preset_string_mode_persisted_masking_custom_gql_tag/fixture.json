@@ -1,0 +1,14 @@
+{
+  "mode": "client-preset",
+  "presetConfig": {
+    "gqlTagName": "gql",
+    "fragmentMasking": {
+      "unmaskFunctionName": "getFragmentData"
+    },
+    "persistedDocuments": {
+      "mode": "replaceDocumentWithHash",
+      "hashPropertyName": "documentId",
+      "hashAlgorithm": "sha256"
+    }
+  }
+}

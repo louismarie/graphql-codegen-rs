@@ -1,0 +1,11 @@
+fragment AccountBrief on ClearingAccount {
+  id
+  bic
+  balance
+}
+
+fragment LedgerRow on LedgerEntry {
+  id
+  amount
+  bookedAt
+}

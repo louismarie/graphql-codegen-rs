@@ -1,0 +1,3 @@
+{
+  "sha256:7febeaa3b753cd7be936c36adc25c0bb20344d4de4aea2be569614257215022a": "fragment VideoTranscript on Video { transcript } query WatchVideo($lookup: MediaLookupInput!) { video(lookup: $lookup) { chapters @stream(initialCount: 2, label: \"chapters\") { index title } id quality slug ...VideoTranscript @defer(label: \"transcript\") } }"
+}

@@ -1,0 +1,11 @@
+query FetchInvoice($id: ID!) {
+  invoice(id: $id) {
+    ...InvoiceSummary
+  }
+}
+
+mutation VoidInvoice($id: ID!) {
+  voidInvoice(id: $id) {
+    ...InvoiceSummary
+  }
+}

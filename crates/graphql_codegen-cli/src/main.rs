@@ -7,15 +7,17 @@ mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    audit_project, audit_report_to_sarif, build_schema, diff_report_to_sarif_with_sources,
-    diff_schemas, fetch_introspection_json, format_graphql, generate_client_preset,
-    generate_near_operation_files, generate_persisted_query_manifest, generate_with_output_path,
-    is_http_url, parse_sourced_documents_with_warnings, validate_project,
-    validate_sourced_documents, write_if_changed, AddPluginConfig, AuditOptions, AuditReport,
-    AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph,
-    NamingConvention, NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode,
-    Plugin, ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
-    ValidationOptions, ValidationReport, WriteOutcome, WriteStats, DEFAULT_MAX_SELECTION_DEPTH,
+    audit_project, audit_report_to_sarif, build_schema, diagnose_workspace,
+    diff_report_to_sarif_with_sources, diff_schemas, fetch_introspection_json, format_graphql,
+    generate_client_preset, generate_near_operation_files, generate_persisted_query_manifest,
+    generate_with_output_path, is_http_url, parse_sourced_documents_with_warnings,
+    validate_project, validate_sourced_documents, write_if_changed, AddPluginConfig, AuditOptions,
+    AuditReport, AvoidOptionals, ClientPresetConfig, CodegenConfig, DoctorTargetInput,
+    DoctorWorkspaceInput, DocumentMode, IncrementalGraph, NamingConvention,
+    NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode, Plugin,
+    ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
+    TsConfigOptions, ValidationOptions, ValidationReport, WriteOutcome, WriteStats,
+    DEFAULT_MAX_SELECTION_DEPTH,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -59,6 +61,42 @@ enum Command {
     Fmt(FmtArgs),
     /// Audit GraphQL schemas & operations for unused fragments, deprecated usages, deep selections, and unmapped scalars
     Audit(AuditArgs),
+    /// Inspect codegen.ts/codegen.yml, tsconfig.json, and schema/document globs for migration and production pitfalls
+    Doctor(DoctorArgs),
+}
+
+#[derive(Debug, Clone, Default, Args)]
+struct DoctorArgs {
+    /// Optional path to a codegen.ts / codegen.yml / codegen.yaml / codegen.json / codegen.js configuration file
+    config: Option<PathBuf>,
+
+    /// Optional `--config` alias for the configuration file path
+    #[arg(short, long = "config", conflicts_with = "config")]
+    config_flag: Option<PathBuf>,
+
+    /// Workspace root directory used to auto-discover codegen config and `tsconfig.json` (default: `.`)
+    #[arg(long, default_value = ".")]
+    dir: PathBuf,
+
+    /// Explicit path to `tsconfig.json` (auto-discovered near config / workspace root when omitted)
+    #[arg(long)]
+    tsconfig: Option<PathBuf>,
+
+    /// Emit machine-readable JSON diagnostics report to stdout
+    #[arg(long)]
+    json: bool,
+
+    /// Exit with non-zero status if any finding (including warnings) is detected (default: non-zero on errors only)
+    #[arg(long)]
+    strict: bool,
+
+    /// Allow schema/document paths outside the project root directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress human-readable CLI output (exit code and `--json` stdout still apply)
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Default, Args)]
@@ -300,7 +338,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `named-operations-object`, `typescript-apollo-client-helpers`, `typescript-document-nodes`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -3233,6 +3271,348 @@ fn run_audit(args: &AuditArgs) -> Result<ExitCode, String> {
     }
 }
 
+fn discover_codegen_config(dir: &Path) -> Option<PathBuf> {
+    const CANDIDATES: [&str; 9] = [
+        "codegen.ts",
+        "codegen.mts",
+        "codegen.cts",
+        "codegen.js",
+        "codegen.mjs",
+        "codegen.cjs",
+        "codegen.yml",
+        "codegen.yaml",
+        "codegen.json",
+    ];
+    for name in CANDIDATES {
+        let candidate = dir.join(name);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn discover_tsconfig(base_dir: &Path, workspace_dir: &Path) -> Option<PathBuf> {
+    let primary = base_dir.join("tsconfig.json");
+    if primary.is_file() {
+        return Some(primary);
+    }
+    let secondary = workspace_dir.join("tsconfig.json");
+    if secondary.is_file() {
+        return Some(secondary);
+    }
+    let mut current = base_dir.parent();
+    for _ in 0..3 {
+        let Some(dir) = current else {
+            break;
+        };
+        let candidate = dir.join("tsconfig.json");
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+        if dir.join(".git").exists() {
+            break;
+        }
+        current = dir.parent();
+    }
+    None
+}
+
+fn load_tsconfig_with_extends(path: &Path, depth: usize) -> Result<TsConfigOptions, String> {
+    if depth > 8 {
+        return Err(format!(
+            "tsconfig `extends` nesting depth exceeded while loading {}",
+            path.display()
+        ));
+    }
+    let raw = fs::read_to_string(path)
+        .map_err(|e| format!("failed to read tsconfig {}: {e}", path.display()))?;
+    let (mut opts, extends) =
+        TsConfigOptions::parse_jsonc(&raw, Some(path.to_string_lossy().replace('\\', "/")))?;
+    if let Some(ext_spec) = extends {
+        if ext_spec.starts_with('.') {
+            let parent = path.parent().unwrap_or_else(|| Path::new("."));
+            let mut target = parent.join(&ext_spec);
+            if !target.is_file() && !ext_spec.ends_with(".json") {
+                let with_json = parent.join(format!("{ext_spec}.json"));
+                if with_json.is_file() {
+                    target = with_json;
+                }
+            }
+            if target.is_file() {
+                if let Ok(base_opts) = load_tsconfig_with_extends(&target, depth + 1) {
+                    opts.merge_base(&base_opts);
+                }
+            }
+        }
+    }
+    Ok(opts)
+}
+
+fn relative_display(base_dir: &Path, path: &Path) -> String {
+    path.strip_prefix(base_dir)
+        .unwrap_or(path)
+        .to_string_lossy()
+        .replace('\\', "/")
+}
+
+fn load_sources_lenient(
+    base_dir: &Path,
+    patterns: &[String],
+    allow_unsafe: bool,
+    kind: &str,
+) -> Result<Vec<Source>, String> {
+    if patterns.is_empty() {
+        return Ok(Vec::new());
+    }
+    for pat in patterns {
+        check_pattern_confinement(base_dir, pat, kind, allow_unsafe)?;
+    }
+    let paths = glob::expand_patterns_lenient(base_dir, patterns);
+    let mut sources = Vec::with_capacity(paths.len());
+    for p in paths {
+        ensure_within_root(base_dir, &p, kind, allow_unsafe)?;
+        if let Ok(body) = fs::read_to_string(&p) {
+            sources.push(Source::new(relative_display(base_dir, &p), body));
+        }
+    }
+    Ok(sources)
+}
+
+fn run_doctor(args: &DoctorArgs) -> Result<ExitCode, String> {
+    let explicit_cfg = args.config.as_ref().or(args.config_flag.as_ref());
+    let config_path = if let Some(p) = explicit_cfg {
+        p.clone()
+    } else {
+        discover_codegen_config(&args.dir).ok_or_else(|| {
+            format!(
+                "no codegen configuration file (`codegen.ts`/`codegen.yml`/`codegen.json`) found in {}; pass a path or run `graphql-codegen-rs init`",
+                args.dir.display()
+            )
+        })?
+    };
+
+    let raw = fs::read_to_string(&config_path)
+        .map_err(|e| format!("failed to read config {}: {e}", config_path.display()))?;
+    let root = if ts_config::is_ts_or_js_config(&config_path) {
+        ts_config::load_ts_or_js_config(&config_path, &raw)?
+    } else {
+        yaml::parse_yaml_or_json(&raw)
+            .map_err(|e| format!("failed to parse config {}: {e}", config_path.display()))?
+    };
+    let obj = root.as_object().ok_or_else(|| {
+        format!(
+            "config {} must be a YAML/JSON/JS/TS object",
+            config_path.display()
+        )
+    })?;
+
+    let base_dir = config_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf();
+
+    let tsconfig = if let Some(explicit_ts) = &args.tsconfig {
+        Some(load_tsconfig_with_extends(explicit_ts, 0)?)
+    } else if let Some(found_ts) = discover_tsconfig(&base_dir, &args.dir) {
+        Some(load_tsconfig_with_extends(&found_ts, 0)?)
+    } else {
+        None
+    };
+
+    let global_schema_patterns = if let Some(s) = obj.get("schema") {
+        value_to_schema_entries(s, &[])?
+            .into_iter()
+            .filter_map(|e| match e {
+                SchemaEntry::Pattern(p) => Some(p),
+                SchemaEntry::Http { .. } => None,
+            })
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
+    let global_doc_patterns = if let Some(d) = obj.get("documents") {
+        value_to_string_list(d, "documents")?
+    } else {
+        Vec::new()
+    };
+    let mut global_cfg = CodegenConfig::default();
+    if let Some(cfg_val) = obj.get("config") {
+        global_cfg = merge_config_value(&global_cfg, cfg_val)?;
+    }
+
+    let empty_gen_args = GenerateArgs::default();
+    let mut targets: Vec<DoctorTargetInput> = Vec::new();
+    let mut declared_output_paths: BTreeSet<String> = BTreeSet::new();
+
+    if let Some(generates) = obj.get("generates").and_then(|v| v.as_object()) {
+        for out_key in generates.keys() {
+            declared_output_paths.insert(
+                out_key
+                    .replace('\\', "/")
+                    .trim_start_matches("./")
+                    .to_string(),
+            );
+        }
+        let sorted: BTreeMap<&String, &Value> = generates.iter().collect();
+        for (out_key, spec) in sorted {
+            let Some(spec_obj) = spec.as_object() else {
+                continue;
+            };
+            let mut target_cfg = global_cfg.clone();
+            if let Some(tc) = spec_obj.get("config") {
+                target_cfg = merge_config_value(&target_cfg, tc)?;
+            }
+
+            let mut preset_name: Option<String> = None;
+            let mut near_op_config: Option<NearOperationFileConfig> = None;
+            let mut client_preset_import_extension: Option<String> = None;
+            let mut plugins: Vec<Plugin> = Vec::new();
+
+            if let Some(p_val) = spec_obj.get("preset").and_then(|v| v.as_str()) {
+                let kind = parse_preset_name(p_val, spec_obj.get("presetConfig"), &empty_gen_args)?;
+                match kind {
+                    TargetKind::ClientPreset(cp) => {
+                        preset_name = Some("client".to_string());
+                        if !cp.import_extension.is_empty() {
+                            client_preset_import_extension = Some(cp.import_extension);
+                        }
+                    }
+                    TargetKind::NearOperationFile(mut nof) => {
+                        preset_name = Some("near-operation-file".to_string());
+                        if let Some(pl_val) = spec_obj.get("plugins") {
+                            if let Ok(parsed) = parse_plugins_from_value(pl_val, &mut target_cfg) {
+                                nof.plugins = parsed.clone();
+                                plugins = parsed;
+                            }
+                        }
+                        near_op_config = Some(nof);
+                    }
+                    TargetKind::Plugins(_) => {}
+                }
+            } else if let Some(pl_val) = spec_obj.get("plugins") {
+                if let Ok(parsed) = parse_plugins_from_value(pl_val, &mut target_cfg) {
+                    plugins = parsed;
+                }
+            }
+
+            let schema_patterns = if let Some(s) = spec_obj.get("schema") {
+                value_to_schema_entries(s, &[])?
+                    .into_iter()
+                    .filter_map(|e| match e {
+                        SchemaEntry::Pattern(p) => Some(p),
+                        SchemaEntry::Http { .. } => None,
+                    })
+                    .collect::<Vec<_>>()
+            } else {
+                global_schema_patterns.clone()
+            };
+            let document_patterns = if let Some(d) = spec_obj.get("documents") {
+                value_to_string_list(d, "documents")?
+            } else {
+                global_doc_patterns.clone()
+            };
+
+            let schema_sources = load_sources_lenient(
+                &base_dir,
+                &schema_patterns,
+                args.allow_unsafe_paths,
+                "schema pattern",
+            )?;
+            let document_sources = load_sources_lenient(
+                &base_dir,
+                &document_patterns,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )?;
+
+            let base_types_exists = if let Some(ref nof) = near_op_config {
+                if nof.base_types_path.is_empty() || nof.base_types_path.starts_with('~') {
+                    true
+                } else {
+                    let base_out = out_key.trim_end_matches('/');
+                    let joined = if base_out.is_empty() || base_out == "." {
+                        nof.base_types_path.clone()
+                    } else {
+                        format!("{base_out}/{}", nof.base_types_path)
+                    };
+                    let norm_joined = joined
+                        .replace('\\', "/")
+                        .trim_start_matches("./")
+                        .to_string();
+                    let norm_raw = nof
+                        .base_types_path
+                        .replace('\\', "/")
+                        .trim_start_matches("./")
+                        .to_string();
+                    declared_output_paths.contains(&norm_joined)
+                        || declared_output_paths.contains(&norm_raw)
+                        || base_dir.join(&joined).exists()
+                        || base_dir.join(&nof.base_types_path).exists()
+                }
+            } else {
+                true
+            };
+
+            targets.push(DoctorTargetInput {
+                output_path: out_key.replace('\\', "/"),
+                preset: preset_name,
+                plugins,
+                config: target_cfg,
+                near_op_config,
+                client_preset_import_extension,
+                schema_patterns,
+                document_patterns,
+                schema_sources,
+                document_sources,
+                base_types_exists,
+            });
+        }
+    }
+
+    let workspace = DoctorWorkspaceInput {
+        config_path: Some(relative_display(&args.dir, &config_path)),
+        tsconfig: tsconfig.map(|mut ts| {
+            if let Some(p) = ts.path {
+                ts.path = Some(relative_display(&args.dir, Path::new(&p)));
+            }
+            ts
+        }),
+        targets,
+    };
+
+    let report = diagnose_workspace(&workspace);
+    if args.json {
+        let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+        println!("{json}");
+    } else if !args.silent {
+        if report.is_clean() {
+            println!(
+                "Workspace doctor passed: 0 issues ({} target(s), {} schema(s), {} document(s) checked).",
+                report.targets_checked, report.schemas_checked, report.documents_checked
+            );
+        } else {
+            for finding in &report.findings {
+                println!("{finding}");
+            }
+            println!(
+                "Doctor summary: {} total ({} error(s), {} warning(s), {} info).",
+                report.summary.total,
+                report.summary.errors,
+                report.summary.warnings,
+                report.summary.info
+            );
+        }
+    }
+
+    if report.has_errors() || (args.strict && !report.is_clean()) {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -3242,7 +3622,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, typescript-apollo-client-helpers, typescript-document-nodes, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], doctor [--json], --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -3284,18 +3664,32 @@ fn main() -> ExitCode {
         };
     }
 
+    if let Some(Command::Doctor(args)) = &cli.command {
+        return match run_doctor(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
         Some(Command::Validate(args)) => (args.silent, run_validate(args)),
         Some(Command::Init(args)) => (args.silent, run_init(args)),
         Some(Command::Manifest(args)) => (args.silent, run_manifest(args)),
-        Some(Command::Diff(_) | Command::Fmt(_) | Command::Audit(_)) => unreachable!(),
+        Some(Command::Diff(_) | Command::Fmt(_) | Command::Audit(_) | Command::Doctor(_)) => {
+            unreachable!()
+        }
         None if has_direct_generate_args(&cli.direct) => {
             (cli.direct.silent, run_generate(&cli.direct))
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs doctor --json`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;

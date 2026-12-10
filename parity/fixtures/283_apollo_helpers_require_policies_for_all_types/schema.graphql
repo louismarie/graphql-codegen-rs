@@ -1,0 +1,32 @@
+schema {
+  query: AppQuery
+  mutation: AppMutation
+  subscription: AppSubscription
+}
+
+interface Identifiable {
+  id: ID!
+}
+
+type Workspace implements Identifiable {
+  id: ID!
+  name: String!
+}
+
+type Project implements Identifiable {
+  id: ID!
+  key: String!
+  workspace: Workspace!
+}
+
+type AppQuery {
+  workspace(id: ID!): Workspace
+}
+
+type AppMutation {
+  archiveProject(id: ID!): Project!
+}
+
+type AppSubscription {
+  projectChanged(id: ID!): Project!
+}

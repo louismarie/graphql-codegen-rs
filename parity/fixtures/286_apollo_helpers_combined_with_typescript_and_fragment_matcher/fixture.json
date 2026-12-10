@@ -1,0 +1,13 @@
+{
+  "mode": "apollo-client-helpers",
+  "add": [
+    {
+      "content": "/* eslint-disable */"
+    }
+  ],
+  "apolloHelpersPlugins": [
+    "typescript",
+    "fragment-matcher",
+    "typescript-apollo-client-helpers"
+  ]
+}

@@ -1,0 +1,19 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable", "@tag"])
+
+directive @retention(days: Int!) on OBJECT | FIELD_DEFINITION
+
+scalar DateTime
+
+enum DeviceState {
+  ONLINE
+  DEGRADED
+  OFFLINE
+}
+
+type Device @key(fields: "serial") @retention(days: 90) {
+  serial: String!
+  firmware: String! @shareable
+  state: DeviceState!
+  lastSeenAt: DateTime!
+}

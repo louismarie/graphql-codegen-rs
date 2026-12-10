@@ -1,0 +1,8 @@
+type Health {
+  ok: Boolean!
+  version: String!
+}
+
+type Query {
+  health: Health!
+}

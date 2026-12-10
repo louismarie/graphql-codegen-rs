@@ -1,0 +1,42 @@
+type Organization implements Node @key(fields: "id") @auth(role: MEMBER) {
+  id: ID!
+  slug: String!
+  balance: Money!
+  createdAt: DateTime! @cacheControl(maxAge: 60)
+  auditTrail: [AuditEvent!]!
+}
+
+type AuditEvent implements Node @key(fields: "id") {
+  id: ID!
+  action: String!
+  occurredAt: DateTime!
+}
+
+type OrganizationEdge {
+  cursor: String!
+  node: Organization!
+}
+
+type OrganizationConnection {
+  edges: [OrganizationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+input OrgLookup @oneOf {
+  id: ID
+  slug: String
+}
+
+type Query {
+  organization(lookup: OrgLookup!): Organization
+  organizations(first: Int!, after: String): OrganizationConnection!
+}
+
+type Mutation {
+  creditOrganization(id: ID!, amount: Money!): Organization! @auth(role: ADMIN)
+}
+
+type Subscription {
+  auditEventLogged(orgId: ID!): AuditEvent!
+}

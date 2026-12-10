@@ -1,0 +1,5 @@
+fragment CourseBrief on Course {
+  id
+  title
+  credits
+}

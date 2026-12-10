@@ -1,0 +1,30 @@
+fragment AuthorBrief on Author {
+  id
+  name
+}
+
+fragment ArticleCard on Article {
+  id
+  title
+  author {
+    ...AuthorBrief
+  }
+}
+
+query FetchArticle($id: ID!) {
+  article(id: $id) {
+    ...ArticleCard
+  }
+}
+
+mutation PublishArticle($input: PublishArticleInput!) {
+  publishArticle(input: $input) {
+    ...ArticleCard
+  }
+}
+
+subscription OnArticlePublished {
+  articlePublished {
+    ...ArticleCard
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "extensionsType": "unknown",
+  "documentMode": "documentNode",
+  "avoidOptionals": {
+    "field": true,
+    "inputValue": false,
+    "object": true
+  },
+  "strictScalars": true,
+  "scalars": {
+    "Decimal": {
+      "input": "string | number",
+      "output": "string"
+    }
+  }
+}

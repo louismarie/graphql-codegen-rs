@@ -1,0 +1,41 @@
+directive @retention(days: Int!) on FIELD_DEFINITION | OBJECT
+
+input AlertThreshold @oneOf {
+  maxTempC: Float
+  minBatteryPct: Int
+}
+
+scalar DateTime
+
+type Device {
+  firmware: String!
+  lastSeenAt: DateTime!
+  serial: String!
+  state: DeviceState!
+}
+
+enum DeviceState {
+  DEGRADED
+  OFFLINE
+  ONLINE
+}
+
+type Mutation {
+  configureAlert(rule: AlertThreshold!, serial: String!): Device!
+}
+
+type Query {
+  device(serial: String!): Device
+  readings(limit: Int = 50, serial: String!): [Reading!]!
+}
+
+type Reading {
+  batteryPct: Int!
+  id: ID!
+  recordedAt: DateTime!
+  tempC: Float!
+}
+
+type Subscription {
+  readingReceived(serial: String!): Reading!
+}

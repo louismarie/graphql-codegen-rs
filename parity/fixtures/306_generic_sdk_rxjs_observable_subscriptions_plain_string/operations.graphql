@@ -1,0 +1,25 @@
+fragment PointFields on MetricPoint {
+  ts
+  value
+}
+
+query GetSeries($id: ID!) {
+  series(id: $id) {
+    id
+    points {
+      ...PointFields
+    }
+  }
+}
+
+mutation PushPoint($seriesId: ID!, $value: Float!) {
+  pushPoint(seriesId: $seriesId, value: $value) {
+    ...PointFields
+  }
+}
+
+subscription StreamPoints($seriesId: ID!) {
+  onPoint(seriesId: $seriesId) {
+    ...PointFields
+  }
+}

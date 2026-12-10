@@ -1,0 +1,44 @@
+scalar DateTime
+scalar Decimal
+
+enum SettlementStatus {
+  QUEUED
+  CLEARED
+  REJECTED
+}
+
+type ClearingAccount {
+  id: ID!
+  bic: String!
+  balance: Decimal!
+}
+
+type LedgerEntry {
+  id: ID!
+  amount: Decimal!
+  bookedAt: DateTime!
+}
+
+type SettlementBatch {
+  id: ID!
+  status: SettlementStatus!
+  account: ClearingAccount!
+  entries: [LedgerEntry!]!
+}
+
+type ComplianceCheck {
+  id: ID!
+  passed: Boolean!
+  batch: SettlementBatch!
+}
+
+type Query {
+  account(id: ID!): ClearingAccount
+  batch(id: ID!): SettlementBatch
+  complianceChecks(batchId: ID!): [ComplianceCheck!]!
+  ledgerEntries(accountId: ID!): [LedgerEntry!]!
+}
+
+type Mutation {
+  submitBatch(accountId: ID!): SettlementBatch!
+}

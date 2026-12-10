@@ -1,0 +1,9 @@
+{
+  "mode": "document-nodes",
+  "documentNodesPlugins": [
+    "typescript",
+    "typescript-operations",
+    "named-operations-object",
+    "typescript-document-nodes"
+  ]
+}

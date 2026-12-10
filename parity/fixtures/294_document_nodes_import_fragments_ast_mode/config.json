@@ -1,0 +1,8 @@
+{
+  "documentMode": "documentNodeImportFragments",
+  "documentNodeImport": "graphql#DocumentNode",
+  "useTypeImports": true,
+  "optimizeDocumentNode": false,
+  "namePrefix": "Ast",
+  "fragmentPrefix": "Frag"
+}

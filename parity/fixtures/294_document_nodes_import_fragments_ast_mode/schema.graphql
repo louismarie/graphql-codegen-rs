@@ -1,0 +1,14 @@
+type Build {
+  id: ID!
+  sha: String!
+  passed: Boolean!
+}
+
+type Pipeline {
+  id: ID!
+  builds: [Build!]!
+}
+
+type Query {
+  pipeline(id: ID!): Pipeline
+}

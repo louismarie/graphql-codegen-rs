@@ -1,0 +1,23 @@
+fragment ProductTile on Product {
+  sku
+  title
+  listPrice
+  discountedPrice
+}
+
+query CatalogDetail($sku: String!) {
+  product(sku: $sku) {
+    ...ProductTile
+  }
+}
+
+query FeedReviews($limit: Int) {
+  recentReviews(limit: $limit) {
+    id
+    rating
+    body
+    product {
+      ...ProductTile
+    }
+  }
+}

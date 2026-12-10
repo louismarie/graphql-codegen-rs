@@ -1,0 +1,5 @@
+fragment AlertBadge on Alert {
+  id
+  level
+  message
+}

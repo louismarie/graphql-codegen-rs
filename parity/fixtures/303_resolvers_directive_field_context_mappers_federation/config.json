@@ -1,0 +1,21 @@
+{
+  "federation": true,
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "contextType": "./context#BaseContext",
+  "fieldContextTypes": [
+    "Account.secretAudit#./context#AdminContext"
+  ],
+  "directiveContextTypes": [
+    "auth#./context#AuthContext"
+  ],
+  "mappers": {
+    "Account": "./models#Account"
+  },
+  "mapperTypeSuffix": "Model",
+  "defaultMapper": "Partial<{T}>",
+  "optionalResolveType": true,
+  "optionalInfoArgument": true,
+  "allowParentTypeOverride": true,
+  "resolversNonOptionalTypename": true
+}

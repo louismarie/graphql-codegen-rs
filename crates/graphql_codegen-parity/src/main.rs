@@ -99,6 +99,10 @@ struct FixtureMeta {
     #[serde(default)]
     named_ops_plugins: Vec<String>,
     #[serde(default)]
+    apollo_helpers_plugins: Vec<String>,
+    #[serde(default)]
+    document_nodes_plugins: Vec<String>,
+    #[serde(default)]
     resolvers_config: Option<serde_json::Value>,
     #[serde(default)]
     introspection_config: Option<serde_json::Value>,
@@ -109,6 +113,10 @@ struct FixtureMeta {
     #[serde(default)]
     named_operations_config: Option<serde_json::Value>,
     #[serde(default)]
+    apollo_client_helpers_config: Option<serde_json::Value>,
+    #[serde(default)]
+    document_nodes_config: Option<serde_json::Value>,
+    #[serde(default)]
     include_fragment_matcher: bool,
     #[serde(default)]
     include_sdk: bool,
@@ -116,6 +124,10 @@ struct FixtureMeta {
     include_graphql_request_sdk: bool,
     #[serde(default)]
     include_named_operations: bool,
+    #[serde(default)]
+    include_apollo_client_helpers: bool,
+    #[serde(default)]
+    include_document_nodes: bool,
     #[serde(default)]
     verify_cache_noop: bool,
     #[serde(default)]
@@ -242,6 +254,8 @@ enum FixtureMode {
     Introspection,
     IntrospectionRoundtrip,
     NamedOperationsObject,
+    ApolloClientHelpers,
+    DocumentNodes,
     MultiTarget,
     Fullstack,
 }
@@ -263,6 +277,8 @@ impl FixtureMode {
             FixtureMode::Introspection => "introspection",
             FixtureMode::IntrospectionRoundtrip => "introspection-roundtrip",
             FixtureMode::NamedOperationsObject => "named-operations-object",
+            FixtureMode::ApolloClientHelpers => "apollo-client-helpers",
+            FixtureMode::DocumentNodes => "document-nodes",
             FixtureMode::MultiTarget => "multi-target",
             FixtureMode::Fullstack => "fullstack",
         }
@@ -283,15 +299,21 @@ struct FixtureInputs {
     near_op_plugins: Vec<Plugin>,
     near_op_base_plugins: Vec<Plugin>,
     named_ops_plugins: Vec<Plugin>,
+    apollo_helpers_plugins: Vec<Plugin>,
+    document_nodes_plugins: Vec<Plugin>,
     resolvers_config: Option<CodegenConfig>,
     introspection_config: Option<CodegenConfig>,
     sdk_config: Option<CodegenConfig>,
     graphql_request_config: Option<CodegenConfig>,
     named_operations_config: Option<CodegenConfig>,
+    apollo_client_helpers_config: Option<CodegenConfig>,
+    document_nodes_config: Option<CodegenConfig>,
     include_fragment_matcher: bool,
     include_sdk: bool,
     include_graphql_request_sdk: bool,
     include_named_operations: bool,
+    include_apollo_client_helpers: bool,
+    include_document_nodes: bool,
     schema: Vec<Source>,
     documents: Vec<Source>,
     config: CodegenConfig,
@@ -369,6 +391,8 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "introspection" => FixtureMode::Introspection,
         "introspection-roundtrip" => FixtureMode::IntrospectionRoundtrip,
         "named-operations-object" => FixtureMode::NamedOperationsObject,
+        "apollo-client-helpers" => FixtureMode::ApolloClientHelpers,
+        "document-nodes" => FixtureMode::DocumentNodes,
         "multi-target" => FixtureMode::MultiTarget,
         "fullstack" => FixtureMode::Fullstack,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
@@ -398,6 +422,14 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     for name in &meta.named_ops_plugins {
         named_ops_plugins.push(Plugin::from_name(name)?);
     }
+    let mut apollo_helpers_plugins = Vec::with_capacity(meta.apollo_helpers_plugins.len());
+    for name in &meta.apollo_helpers_plugins {
+        apollo_helpers_plugins.push(Plugin::from_name(name)?);
+    }
+    let mut document_nodes_plugins = Vec::with_capacity(meta.document_nodes_plugins.len());
+    for name in &meta.document_nodes_plugins {
+        document_nodes_plugins.push(Plugin::from_name(name)?);
+    }
     let resolvers_config = match meta.resolvers_config {
         Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
         None => None,
@@ -418,10 +450,20 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
         None => None,
     };
+    let apollo_client_helpers_config = match meta.apollo_client_helpers_config {
+        Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
+        None => None,
+    };
+    let document_nodes_config = match meta.document_nodes_config {
+        Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
+        None => None,
+    };
     let include_fragment_matcher = meta.include_fragment_matcher;
     let include_sdk = meta.include_sdk;
     let include_graphql_request_sdk = meta.include_graphql_request_sdk;
     let include_named_operations = meta.include_named_operations;
+    let include_apollo_client_helpers = meta.include_apollo_client_helpers;
+    let include_document_nodes = meta.include_document_nodes;
 
     let docs_dir = dir.join("documents");
     let ops_path = dir.join("operations.graphql");
@@ -485,15 +527,21 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         near_op_plugins,
         near_op_base_plugins,
         named_ops_plugins,
+        apollo_helpers_plugins,
+        document_nodes_plugins,
         resolvers_config,
         introspection_config,
         sdk_config,
         graphql_request_config,
         named_operations_config,
+        apollo_client_helpers_config,
+        document_nodes_config,
         include_fragment_matcher,
         include_sdk,
         include_graphql_request_sdk,
         include_named_operations,
+        include_apollo_client_helpers,
+        include_document_nodes,
         schema,
         documents,
         config,
@@ -755,6 +803,46 @@ fn generate_fixture(
             )?;
             let mut out = BTreeMap::new();
             out.insert("named-operations.ts".to_string(), ts);
+            Ok(out)
+        }
+        FixtureMode::ApolloClientHelpers => {
+            let documents = parse_documents(&inputs.documents)?;
+            let mut plugins = inputs.add_plugins.clone();
+            if inputs.apollo_helpers_plugins.is_empty() {
+                plugins.push(Plugin::TypescriptApolloClientHelpers);
+            } else {
+                plugins.extend(inputs.apollo_helpers_plugins.iter().cloned());
+            }
+            plugins.extend(inputs.add_after_plugins.iter().cloned());
+            let ts = generate_with_output_path(
+                &schema,
+                &documents,
+                &plugins,
+                &inputs.config,
+                Some("apollo-helpers.ts"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("apollo-helpers.ts".to_string(), ts);
+            Ok(out)
+        }
+        FixtureMode::DocumentNodes => {
+            let documents = parse_documents(&inputs.documents)?;
+            let mut plugins = inputs.add_plugins.clone();
+            if inputs.document_nodes_plugins.is_empty() {
+                plugins.push(Plugin::TypescriptDocumentNodes);
+            } else {
+                plugins.extend(inputs.document_nodes_plugins.iter().cloned());
+            }
+            plugins.extend(inputs.add_after_plugins.iter().cloned());
+            let ts = generate_with_output_path(
+                &schema,
+                &documents,
+                &plugins,
+                &inputs.config,
+                Some("document-nodes.ts"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("document-nodes.ts".to_string(), ts);
             Ok(out)
         }
         FixtureMode::TypedDocumentNode => {
@@ -1059,6 +1147,39 @@ fn generate_fixture(
                     Some("named-operations.ts"),
                 )?;
                 out.insert("named-operations.ts".to_string(), named_ts);
+            }
+            if inputs.include_apollo_client_helpers {
+                let apollo_cfg = inputs
+                    .apollo_client_helpers_config
+                    .as_ref()
+                    .unwrap_or(&inputs.config);
+                let mut apollo_plugins = inputs.add_plugins.clone();
+                apollo_plugins.push(Plugin::TypescriptApolloClientHelpers);
+                let apollo_ts = generate_with_output_path(
+                    &schema,
+                    &[],
+                    &apollo_plugins,
+                    apollo_cfg,
+                    Some("apollo-helpers.ts"),
+                )?;
+                out.insert("apollo-helpers.ts".to_string(), apollo_ts);
+            }
+            if inputs.include_document_nodes {
+                let documents = parse_documents(&inputs.documents)?;
+                let dn_cfg = inputs
+                    .document_nodes_config
+                    .as_ref()
+                    .unwrap_or(&inputs.config);
+                let mut dn_plugins = inputs.add_plugins.clone();
+                dn_plugins.push(Plugin::TypescriptDocumentNodes);
+                let dn_ts = generate_with_output_path(
+                    &schema,
+                    &documents,
+                    &dn_plugins,
+                    dn_cfg,
+                    Some("document-nodes.ts"),
+                )?;
+                out.insert("document-nodes.ts".to_string(), dn_ts);
             }
             Ok(out)
         }
@@ -1809,7 +1930,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `named-operations-object`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `named-operations-object`, `typescript-apollo-client-helpers`, `typescript-document-nodes`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 

@@ -10,12 +10,15 @@
 //! The library never panics on any input: every failure is a typed [`CodegenError`], all
 //! recursion is depth-bounded and selection-set resolution is work-bounded.
 
+pub mod apollo_client_helpers;
 pub mod ast;
 pub mod audit;
 pub mod cache;
 pub mod client_preset;
 pub mod config;
 pub mod diff;
+pub mod doctor;
+pub mod document_nodes;
 pub mod emit;
 pub mod extract;
 pub mod format;
@@ -62,6 +65,10 @@ pub use config::{
 pub use diff::{
     diff_schemas, is_input_type_change_breaking, is_output_type_change_breaking, ChangeType,
     Criticality, SchemaChange, SchemaDiffReport,
+};
+pub use doctor::{
+    diagnose_workspace, strip_jsonc, DoctorFinding, DoctorReport, DoctorSeverity, DoctorSummary,
+    DoctorTargetInput, DoctorWorkspaceInput, TsConfigOptions,
 };
 pub use extract::{
     extract_documents, extract_from_js_ts, extract_from_vue, is_extractable_code_file, is_vue_file,
@@ -175,6 +182,12 @@ pub enum Plugin {
     /// `@graphql-codegen/named-operations-object` (typed map of named operations & fragments)
     #[serde(rename = "named-operations-object")]
     NamedOperationsObject,
+    /// `@graphql-codegen/typescript-apollo-client-helpers` (Apollo Client 3+ `TypedTypePolicies`)
+    #[serde(rename = "typescript-apollo-client-helpers")]
+    TypescriptApolloClientHelpers,
+    /// `@graphql-codegen/typescript-document-nodes` (`gql`-tagged `DocumentNode` constants)
+    #[serde(rename = "typescript-document-nodes")]
+    TypescriptDocumentNodes,
     /// `@graphql-codegen/add`
     #[serde(rename = "add")]
     Add(AddPluginConfig),
@@ -211,12 +224,19 @@ impl Plugin {
             "named-operations-object" | "@graphql-codegen/named-operations-object" => {
                 Ok(Plugin::NamedOperationsObject)
             }
+            "typescript-apollo-client-helpers"
+            | "@graphql-codegen/typescript-apollo-client-helpers" => {
+                Ok(Plugin::TypescriptApolloClientHelpers)
+            }
+            "typescript-document-nodes" | "@graphql-codegen/typescript-document-nodes" => {
+                Ok(Plugin::TypescriptDocumentNodes)
+            }
             "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
                 "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, named-operations-object, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, named-operations-object, typescript-apollo-client-helpers, typescript-document-nodes, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -245,6 +265,8 @@ impl Plugin {
             Plugin::SchemaAst => "schema-ast",
             Plugin::Introspection => "introspection",
             Plugin::NamedOperationsObject => "named-operations-object",
+            Plugin::TypescriptApolloClientHelpers => "typescript-apollo-client-helpers",
+            Plugin::TypescriptDocumentNodes => "typescript-document-nodes",
             Plugin::Add(_) => "add",
         }
     }
@@ -597,6 +619,19 @@ pub fn generate_with_output_path(
             Plugin::NamedOperationsObject => {
                 named_operations_object::named_operations_object_plugin(documents, config)?
             }
+            Plugin::TypescriptApolloClientHelpers => {
+                apollo_client_helpers::apollo_client_helpers_plugin(
+                    effective_schema,
+                    config,
+                    output_path,
+                )?
+            }
+            Plugin::TypescriptDocumentNodes => document_nodes::document_nodes_plugin(
+                effective_schema,
+                documents,
+                config,
+                output_path,
+            )?,
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });
     }

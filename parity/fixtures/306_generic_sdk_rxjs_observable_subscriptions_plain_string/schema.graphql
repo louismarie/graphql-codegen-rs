@@ -1,0 +1,21 @@
+type MetricPoint {
+  ts: Int!
+  value: Float!
+}
+
+type Series {
+  id: ID!
+  points: [MetricPoint!]!
+}
+
+type Query {
+  series(id: ID!): Series
+}
+
+type Mutation {
+  pushPoint(seriesId: ID!, value: Float!): MetricPoint!
+}
+
+type Subscription {
+  onPoint(seriesId: ID!): MetricPoint!
+}

@@ -1,0 +1,13 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "extension": ".generated.ts",
+    "baseTypesPath": "types.ts",
+    "importAllFragmentsFrom": "./all-fragments"
+  },
+  "nearOpPlugins": [
+    "typescript-operations",
+    "typescript-graphql-request",
+    "named-operations-object"
+  ]
+}

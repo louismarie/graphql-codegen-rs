@@ -1,0 +1,34 @@
+fragment PrincipalDetails on Principal {
+  id
+  name
+  ... on HumanUser {
+    email
+  }
+  ... on ServiceAccount {
+    clientId
+    rotatedAt
+  }
+}
+
+query ListBindings($first: Int!, $after: String) {
+  bindings(first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      cursor
+      node {
+        id
+        effect
+        principal {
+          ...PrincipalDetails
+        }
+      }
+    }
+  }
+}
+
+mutation RevokeBinding($id: ID!) {
+  revokeBinding(id: $id)
+}

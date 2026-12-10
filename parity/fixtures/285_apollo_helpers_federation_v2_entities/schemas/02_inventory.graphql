@@ -1,0 +1,17 @@
+type Warehouse @key(fields: "code region") {
+  code: String!
+  region: String!
+  capacity: Int!
+}
+
+type StockItem @key(fields: "sku") @interfaceObject {
+  sku: String!
+  onHand: Int! @tag(name: "ops")
+  unitCost: Money! @override(from: "pricing")
+  warehouse: Warehouse!
+}
+
+type Query {
+  warehouse(code: String!, region: String!): Warehouse
+  stockItem(sku: String!): StockItem
+}

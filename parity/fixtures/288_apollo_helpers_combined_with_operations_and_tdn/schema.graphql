@@ -1,0 +1,14 @@
+type Task {
+  id: ID!
+  title: String!
+  done: Boolean!
+}
+
+type Query {
+  task(id: ID!): Task
+  tasks: [Task!]!
+}
+
+type Mutation {
+  toggleTask(id: ID!): Task!
+}

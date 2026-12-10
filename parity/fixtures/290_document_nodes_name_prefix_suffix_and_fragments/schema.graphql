@@ -1,0 +1,12 @@
+type Customer {
+  id: ID!
+  email: String!
+}
+
+type Query {
+  customer(id: ID!): Customer
+}
+
+type Mutation {
+  deactivateCustomer(id: ID!): Boolean!
+}

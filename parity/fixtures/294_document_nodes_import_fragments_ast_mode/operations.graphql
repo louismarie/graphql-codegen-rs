@@ -1,0 +1,18 @@
+fragment BuildInfo on Build {
+  id
+  sha
+  passed
+}
+
+fragment PipelineSummary on Pipeline {
+  id
+  builds {
+    ...BuildInfo
+  }
+}
+
+query GetPipeline($id: ID!) {
+  pipeline(id: $id) {
+    ...PipelineSummary
+  }
+}

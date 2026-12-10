@@ -1,0 +1,38 @@
+scalar Timestamp
+
+interface Entity {
+  id: ID!
+}
+
+interface Timestamped implements Entity {
+  id: ID!
+  createdAt: Timestamp!
+  updatedAt: Timestamp!
+}
+
+type Metric10 implements Entity & Timestamped {
+  id: ID!
+  createdAt: Timestamp!
+  updatedAt: Timestamp!
+  p99: Float!
+}
+
+type Metric2 implements Entity & Timestamped {
+  id: ID!
+  createdAt: Timestamp!
+  updatedAt: Timestamp!
+  p95: Float!
+}
+
+type Metric1 implements Entity & Timestamped {
+  id: ID!
+  createdAt: Timestamp!
+  updatedAt: Timestamp!
+  p50: Float!
+}
+
+type Query {
+  m1: Metric1
+  m2: Metric2
+  m10: Metric10
+}

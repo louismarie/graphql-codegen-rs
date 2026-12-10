@@ -1,0 +1,16 @@
+enum DeploymentState {
+  QUEUED
+  LIVE
+  FAILED
+}
+
+type Deployment {
+  id: ID!
+  commitSha: String!
+  state: DeploymentState!
+}
+
+type Query {
+  deployment(id: ID!): Deployment
+  recentDeployments: [Deployment!]!
+}

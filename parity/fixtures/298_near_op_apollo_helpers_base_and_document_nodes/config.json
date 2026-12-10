@@ -1,0 +1,8 @@
+{
+  "useTypeImports": true,
+  "enumsAsTypes": true,
+  "requireKeyFields": true,
+  "useConsts": true,
+  "fragmentSuffix": "FragmentDoc",
+  "nameSuffix": "Document"
+}

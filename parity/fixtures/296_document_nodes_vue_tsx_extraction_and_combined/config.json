@@ -1,0 +1,6 @@
+{
+  "useTypeImports": true,
+  "useConsts": true,
+  "nameSuffix": "Gql",
+  "fragmentSuffix": "Frag"
+}

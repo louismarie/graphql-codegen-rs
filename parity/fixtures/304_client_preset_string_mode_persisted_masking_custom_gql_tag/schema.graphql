@@ -1,0 +1,17 @@
+scalar UUID
+
+enum AlertLevel {
+  INFO
+  WARN
+  CRITICAL
+}
+
+type Alert {
+  id: UUID!
+  level: AlertLevel!
+  message: String!
+}
+
+type Query {
+  alerts(level: AlertLevel): [Alert!]!
+}

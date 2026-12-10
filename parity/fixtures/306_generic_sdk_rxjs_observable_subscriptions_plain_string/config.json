@@ -1,0 +1,6 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "documentMode": "plainString",
+  "usingObservableFrom": "import type { Observable } from './observable';"
+}

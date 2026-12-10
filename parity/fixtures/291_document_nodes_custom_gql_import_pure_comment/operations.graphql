@@ -1,0 +1,10 @@
+fragment SessionFields on Session {
+  id
+  active
+}
+
+query GetCurrentSession {
+  currentSession {
+    ...SessionFields
+  }
+}

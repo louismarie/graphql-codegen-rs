@@ -1,0 +1,16 @@
+fragment VideoTranscript on Video {
+  transcript
+}
+
+query WatchVideo($lookup: MediaLookupInput!) {
+  video(lookup: $lookup) {
+    id
+    slug
+    quality
+    ...VideoTranscript @defer(label: "transcript")
+    chapters @stream(initialCount: 2, label: "chapters") {
+      index
+      title
+    }
+  }
+}

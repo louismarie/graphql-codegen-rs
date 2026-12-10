@@ -1,0 +1,39 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "resolversConfig": {
+    "federation": true,
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#CommerceCtx",
+    "mappers": {
+      "Product": "./models#ProductRecord"
+    },
+    "scalars": {
+      "Money": "number"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "Money": "number"
+    }
+  },
+  "namedOperationsConfig": {
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "documentMode": "documentNode",
+    "useTypeImports": true
+  }
+}

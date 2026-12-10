@@ -1,0 +1,6 @@
+{
+  "sha256:30cf6824bdd452cf46b95469a832d01592061ccd6363c15f5c96d60faa2eac5f": "fragment AuditLine on AuditEvent { action id occurredAt } fragment OrgCard on Organization { balance createdAt id slug } query LoadOrganization($lookup: OrgLookup!) { organization(lookup: $lookup) { auditTrail @stream(initialCount: 3) { ...AuditLine } ...OrgCard } }",
+  "sha256:7549ec9362801a0dcdb06e3c97b80dcae165a4e6206ce07524b2c9e003e7a463": "fragment OrgCard on Organization { balance createdAt id slug } query ListOrganizations($after: String, $first: Int!) { organizations(first: $first, after: $after) { edges { cursor node { ...OrgCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:7265a07359f158b423f27af9bcd40bbeed6a137e88e46567410a64d5b3b958f1": "fragment OrgCard on Organization { balance createdAt id slug } mutation CreditOrg($amount: Money!, $id: ID!) { creditOrganization(id: $id, amount: $amount) { ...OrgCard } }",
+  "sha256:047c705c6452b8993d20dd1e2d0158c3172ccbd700ea4093ab6332b2a5149a79": "fragment AuditLine on AuditEvent { action id occurredAt } subscription WatchOrgAudit($orgId: ID!) { auditEventLogged(orgId: $orgId) { ...AuditLine } }"
+}

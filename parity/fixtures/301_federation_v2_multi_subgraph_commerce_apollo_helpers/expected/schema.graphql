@@ -1,0 +1,26 @@
+scalar Money
+
+type Product implements Sellable {
+  discountedPrice: Money!
+  internalCost: Money!
+  listPrice: Money!
+  sku: String!
+  title: String!
+  upc: String!
+}
+
+type Query {
+  product(sku: String!): Product
+  recentReviews(limit: Int = 10): [Review!]!
+}
+
+type Review {
+  body: String!
+  id: ID!
+  product: Product!
+  rating: Int!
+}
+
+interface Sellable {
+  sku: String!
+}

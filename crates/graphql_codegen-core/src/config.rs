@@ -1023,6 +1023,30 @@ pub struct CodegenConfig {
     /// `named-operations-object`: throw an error when duplicate operation names are encountered (default: `false`).
     #[serde(default)]
     pub throw_on_duplicate: bool,
+    // -------------------------------------------------------------------------
+    // `typescript-apollo-client-helpers` plugin options
+    // -------------------------------------------------------------------------
+    /// `typescript-apollo-client-helpers`: remove `?` optional marker from `keyFields` (default: `false`).
+    #[serde(default)]
+    pub require_key_fields: bool,
+    /// `typescript-apollo-client-helpers`: remove `?` optional marker from non-root keys in `StrictTypedTypePolicies` (default: `false`).
+    #[serde(default)]
+    pub require_policies_for_all_types: bool,
+    // -------------------------------------------------------------------------
+    // `typescript-document-nodes` plugin options
+    // -------------------------------------------------------------------------
+    /// `typescript-document-nodes`: prefix added to generated operation constant names (default: `""`).
+    #[serde(default)]
+    pub name_prefix: Option<String>,
+    /// `typescript-document-nodes`: suffix added to generated operation constant names (default: `""`).
+    #[serde(default)]
+    pub name_suffix: Option<String>,
+    /// `typescript-document-nodes`: prefix added to generated fragment constant names (default: `""`).
+    #[serde(default)]
+    pub fragment_prefix: Option<String>,
+    /// `typescript-document-nodes`: suffix added to generated fragment constant names (default: `""`).
+    #[serde(default)]
+    pub fragment_suffix: Option<String>,
 }
 
 impl CodegenConfig {
@@ -1041,6 +1065,10 @@ impl CodegenConfig {
 
     pub fn graphql_request_document_mode(&self) -> DocumentMode {
         self.generic_sdk_document_mode()
+    }
+
+    pub fn document_nodes_mode(&self) -> DocumentMode {
+        self.document_mode.unwrap_or(DocumentMode::GraphQLTag)
     }
 
     pub fn extensions_type_str(&self) -> &str {

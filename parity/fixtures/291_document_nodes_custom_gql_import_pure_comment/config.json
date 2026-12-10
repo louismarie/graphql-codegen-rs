@@ -1,0 +1,6 @@
+{
+  "gqlImport": "@apollo/client#gql",
+  "pureMagicComment": true,
+  "nameSuffix": "Doc",
+  "fragmentSuffix": "Fragment"
+}

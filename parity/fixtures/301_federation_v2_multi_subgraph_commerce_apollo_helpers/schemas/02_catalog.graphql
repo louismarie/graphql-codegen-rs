@@ -1,0 +1,10 @@
+interface Sellable {
+  sku: String!
+}
+
+type Product implements Sellable @key(fields: "sku") @key(fields: "upc") {
+  sku: String!
+  upc: String!
+  title: String! @shareable
+  internalCost: Money! @inaccessible
+}

@@ -1,0 +1,10 @@
+fragment HealthFields on Health {
+  ok
+  version
+}
+
+query Ping {
+  health {
+    ...HealthFields
+  }
+}

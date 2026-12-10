@@ -1,0 +1,10 @@
+query ListComplianceChecks($batchId: ID!) {
+  complianceChecks(batchId: $batchId) {
+    id
+    passed
+    batch {
+      id
+      status
+    }
+  }
+}

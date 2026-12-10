@@ -1,0 +1,5 @@
+fragment TicketCore on Ticket {
+  id
+  title
+  priority
+}

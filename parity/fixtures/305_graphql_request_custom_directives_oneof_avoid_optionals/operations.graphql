@@ -1,0 +1,17 @@
+fragment PayoutCore on Payout {
+  id
+  amount
+  reference
+}
+
+query GetPayout($id: ID!) {
+  payout(id: $id) {
+    ...PayoutCore
+  }
+}
+
+mutation InitiatePayout($amount: Decimal!, $destination: PayoutDestination!) {
+  initiatePayout(amount: $amount, destination: $destination) {
+    ...PayoutCore
+  }
+}

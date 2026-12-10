@@ -1,0 +1,44 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "IamOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "documentMode": "documentNodeImportFragments",
+    "useTypeImports": true,
+    "nameSuffix": "Ast"
+  }
+}

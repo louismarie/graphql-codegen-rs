@@ -1,0 +1,26 @@
+fragment TagLeaf on Tag {
+  id
+  label
+}
+
+fragment CommentMid on Comment {
+  id
+  body
+  tags {
+    ...TagLeaf
+  }
+}
+
+fragment ThreadTop on Thread {
+  id
+  subject
+  comments {
+    ...CommentMid
+  }
+}
+
+query LoadThread($id: ID!) {
+  thread(id: $id) {
+    ...ThreadTop
+  }
+}

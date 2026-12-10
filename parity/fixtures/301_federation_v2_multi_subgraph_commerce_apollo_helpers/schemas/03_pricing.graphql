@@ -1,0 +1,4 @@
+extend type Product {
+  listPrice: Money! @override(from: "legacy-pricing")
+  discountedPrice: Money! @requires(fields: "listPrice")
+}

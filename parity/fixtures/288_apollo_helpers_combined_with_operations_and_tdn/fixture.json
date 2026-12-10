@@ -1,0 +1,9 @@
+{
+  "mode": "apollo-client-helpers",
+  "apolloHelpersPlugins": [
+    "typescript",
+    "typescript-operations",
+    "typed-document-node",
+    "typescript-apollo-client-helpers"
+  ]
+}

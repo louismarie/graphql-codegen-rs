@@ -1,0 +1,18 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "extension": ".generated.ts",
+    "baseTypesPath": "types.ts",
+    "folder": "__generated__",
+    "importTypesNamespace": "ClearingTypes"
+  },
+  "nearOpBasePlugins": [
+    "typescript",
+    "typescript-apollo-client-helpers"
+  ],
+  "nearOpPlugins": [
+    "typescript-operations",
+    "typed-document-node",
+    "named-operations-object"
+  ]
+}

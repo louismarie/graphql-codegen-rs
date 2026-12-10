@@ -1,0 +1,32 @@
+fragment DeviceHeader on Device {
+  serial
+  firmware
+  state
+  lastSeenAt
+}
+
+query InspectDevice($serial: String!) {
+  device(serial: $serial) {
+    ...DeviceHeader
+  }
+  readings(serial: $serial, limit: 10) {
+    id
+    tempC
+    batteryPct
+    recordedAt
+  }
+}
+
+mutation ConfigureDeviceAlert($serial: String!, $rule: AlertThreshold!) {
+  configureAlert(serial: $serial, rule: $rule) {
+    ...DeviceHeader
+  }
+}
+
+subscription WatchReadings($serial: String!) {
+  readingReceived(serial: $serial) {
+    id
+    tempC
+    recordedAt
+  }
+}

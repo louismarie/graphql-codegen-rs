@@ -1,0 +1,42 @@
+interface Node {
+  id: ID!
+}
+
+enum AccountTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+type Account implements Node {
+  id: ID!
+  slug: String!
+  tier: AccountTier!
+  members: [Member!]!
+}
+
+type Member implements Node {
+  id: ID!
+  email: String!
+  displayName: String
+}
+
+union SearchHit = Account | Member
+
+input UpdateAccountInput {
+  slug: String
+  tier: AccountTier
+}
+
+type Query {
+  account(id: ID!): Account
+  search(term: String!): [SearchHit!]!
+}
+
+type Mutation {
+  updateAccount(id: ID!, input: UpdateAccountInput!): Account!
+}
+
+type Subscription {
+  accountUpdated(id: ID!): Account!
+}

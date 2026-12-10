@@ -1,0 +1,30 @@
+"""Pass 14 Grand Federated Monorepo Schema"""
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable", "@external", "@requires", "@provides", "@override", "@inaccessible", "@tag", "@interfaceObject"])
+
+directive @auth(role: OrgRole = MEMBER) on FIELD_DEFINITION | OBJECT
+directive @cacheControl(maxAge: Int!) on FIELD_DEFINITION
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+scalar Money
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo @shareable {
+  hasNextPage: Boolean!
+  endCursor: String
+}

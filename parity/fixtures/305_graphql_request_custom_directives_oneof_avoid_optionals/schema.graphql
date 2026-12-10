@@ -1,0 +1,22 @@
+directive @audit(action: String!) on FIELD_DEFINITION
+
+scalar Decimal
+
+input PayoutDestination @oneOf {
+  iban: String
+  routingAccount: String
+}
+
+type Payout {
+  id: ID!
+  amount: Decimal!
+  reference: String
+}
+
+type Query {
+  payout(id: ID!): Payout
+}
+
+type Mutation {
+  initiatePayout(amount: Decimal!, destination: PayoutDestination!): Payout! @audit(action: "payout.create")
+}

@@ -1,0 +1,14 @@
+fragment customer_core on Customer {
+  id
+  email
+}
+
+query fetch_customer($id: ID!) {
+  customer(id: $id) {
+    ...customer_core
+  }
+}
+
+mutation deactivateCustomer($id: ID!) {
+  deactivateCustomer(id: $id)
+}

@@ -1,0 +1,24 @@
+input AlertThreshold @oneOf {
+  maxTempC: Float
+  minBatteryPct: Int
+}
+
+type Reading {
+  id: ID!
+  tempC: Float!
+  batteryPct: Int!
+  recordedAt: DateTime!
+}
+
+type Query {
+  device(serial: String!): Device
+  readings(serial: String!, limit: Int = 50): [Reading!]!
+}
+
+type Mutation {
+  configureAlert(serial: String!, rule: AlertThreshold!): Device!
+}
+
+type Subscription {
+  readingReceived(serial: String!): Reading!
+}

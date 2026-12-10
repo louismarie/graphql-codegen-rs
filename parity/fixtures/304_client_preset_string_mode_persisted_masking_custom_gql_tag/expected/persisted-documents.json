@@ -1,0 +1,4 @@
+{
+  "sha256:cfc09dc7126c88d4fd3f93cf66138868564c57e076f4e980ec7469a4880431bc": "fragment AlertBadge on Alert { id level message } query ActiveAlerts($level: AlertLevel) { alerts(level: $level) { ...AlertBadge } }",
+  "sha256:66d08d254287ea23a9db74efca4dea0625e2fb80b7a826d2793b5fdb0dff066b": "fragment AlertBadge on Alert { id level message } query CriticalAlerts { alerts(level: CRITICAL) { ...AlertBadge } }"
+}

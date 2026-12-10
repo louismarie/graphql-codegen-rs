@@ -1,0 +1,6 @@
+{
+  "useTypeImports": true,
+  "enumsAsTypes": true,
+  "deterministic": true,
+  "requireKeyFields": false
+}

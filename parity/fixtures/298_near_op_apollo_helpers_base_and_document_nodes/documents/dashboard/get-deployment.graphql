@@ -1,0 +1,5 @@
+query GetDeployment($id: ID!) {
+  deployment(id: $id) {
+    ...DeploymentRow
+  }
+}

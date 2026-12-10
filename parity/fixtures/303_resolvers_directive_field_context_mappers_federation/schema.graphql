@@ -1,0 +1,23 @@
+directive @auth(scope: String!) on FIELD_DEFINITION
+
+interface Actor {
+  id: ID!
+}
+
+type Account implements Actor @key(fields: "id") {
+  id: ID!
+  handle: String!
+  secretAudit: String! @auth(scope: "admin")
+}
+
+type Bot implements Actor {
+  id: ID!
+  webhookUrl: String!
+}
+
+union Principal = Account | Bot
+
+type Query {
+  principal(id: ID!): Principal
+  account(id: ID!): Account @auth(scope: "read")
+}

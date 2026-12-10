@@ -1,0 +1,5 @@
+fragment InvoiceSummary on Invoice {
+  id
+  number
+  amountCents
+}

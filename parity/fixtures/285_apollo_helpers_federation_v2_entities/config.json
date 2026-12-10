@@ -1,0 +1,5 @@
+{
+  "useTypeImports": true,
+  "requireKeyFields": true,
+  "federation": true
+}

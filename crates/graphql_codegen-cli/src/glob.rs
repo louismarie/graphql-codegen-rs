@@ -29,6 +29,29 @@ pub fn expand_patterns(base_dir: &Path, patterns: &[String]) -> Result<Vec<PathB
     Ok(results.difference(&excludes).cloned().collect())
 }
 
+/// Lenient variant of [`expand_patterns`] used by `doctor` so non-matching globs or missing
+/// paths yield an empty list rather than aborting workspace analysis.
+pub fn expand_patterns_lenient(base_dir: &Path, patterns: &[String]) -> Vec<PathBuf> {
+    let mut results = BTreeSet::new();
+    let mut excludes = BTreeSet::new();
+    for pat in patterns {
+        if let Some(neg) = pat.strip_prefix('!') {
+            if let Ok(matched) = expand_one(base_dir, neg) {
+                for p in matched {
+                    excludes.insert(p);
+                }
+            }
+            continue;
+        }
+        if let Ok(matched) = expand_one(base_dir, pat) {
+            for p in matched {
+                results.insert(p);
+            }
+        }
+    }
+    results.difference(&excludes).cloned().collect()
+}
+
 fn has_glob_meta(s: &str) -> bool {
     s.contains('*') || s.contains('?')
 }

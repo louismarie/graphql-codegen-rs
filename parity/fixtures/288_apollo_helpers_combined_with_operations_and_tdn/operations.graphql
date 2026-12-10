@@ -1,0 +1,17 @@
+fragment TaskFields on Task {
+  id
+  title
+  done
+}
+
+query GetTask($id: ID!) {
+  task(id: $id) {
+    ...TaskFields
+  }
+}
+
+mutation ToggleTask($id: ID!) {
+  toggleTask(id: $id) {
+    ...TaskFields
+  }
+}

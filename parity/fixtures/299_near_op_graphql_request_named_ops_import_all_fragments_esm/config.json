@@ -1,0 +1,7 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "documentMode": "plainString",
+  "importExtension": ".js",
+  "useConsts": true
+}

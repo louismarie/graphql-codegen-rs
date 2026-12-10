@@ -1682,6 +1682,186 @@
       "category": "ecosystem",
       "description": "Pass 13 grand monorepo showcase: Federation v2 (@link/@key/@interfaceObject/@shareable/@override/@inaccessible/@tag), custom directives, @oneOf, @defer/@stream, Relay connections, split input/output scalars, .vue/.tsx/.graphql, client-preset (masking + persistedDocuments), resolvers (mappers/contextType/federation), schema-ast, introspection, fragment-matcher, generic-sdk, graphql-request-sdk, and named-operations-object.",
       "fixture": "fixtures/280_pass13_grand_monorepo_named_ops_near_op_federation_oneof_all_targets"
+    },
+    {
+      "id": "281_apollo_helpers_basic_policies",
+      "category": "apollo-client-helpers",
+      "description": "typescript-apollo-client-helpers basic schema with objects, interfaces, unions, enums, inputs, Query/Mutation/Subscription and strict TypedTypePolicies consumer.",
+      "fixture": "fixtures/281_apollo_helpers_basic_policies"
+    },
+    {
+      "id": "282_apollo_helpers_require_key_fields",
+      "category": "apollo-client-helpers",
+      "description": "typescript-apollo-client-helpers with requireKeyFields: true and useTypeImports: true enforcing explicit keyFields on every configured type policy.",
+      "fixture": "fixtures/282_apollo_helpers_require_key_fields"
+    },
+    {
+      "id": "283_apollo_helpers_require_policies_for_all_types",
+      "category": "apollo-client-helpers",
+      "description": "typescript-apollo-client-helpers with requirePoliciesForAllTypes: true and custom root type names (AppQuery/AppMutation/AppSubscription) keeping roots optional.",
+      "fixture": "fixtures/283_apollo_helpers_require_policies_for_all_types"
+    },
+    {
+      "id": "284_apollo_helpers_require_all_and_key_fields_relay",
+      "category": "apollo-client-helpers",
+      "description": "typescript-apollo-client-helpers with both requireKeyFields: true and requirePoliciesForAllTypes: true on a Relay cursor pagination schema.",
+      "fixture": "fixtures/284_apollo_helpers_require_all_and_key_fields_relay"
+    },
+    {
+      "id": "285_apollo_helpers_federation_v2_entities",
+      "category": "apollo-client-helpers",
+      "description": "Multi-file Apollo Federation v2 subgraph (@link, @key, @shareable, @external, @requires, @override, @interfaceObject) with typescript-apollo-client-helpers.",
+      "fixture": "fixtures/285_apollo_helpers_federation_v2_entities"
+    },
+    {
+      "id": "286_apollo_helpers_combined_with_typescript_and_fragment_matcher",
+      "category": "apollo-client-helpers",
+      "description": "Combined single output file running add banner + typescript + fragment-matcher + typescript-apollo-client-helpers with useTypeImports, enumsAsTypes, and deterministic possibleTypes.",
+      "fixture": "fixtures/286_apollo_helpers_combined_with_typescript_and_fragment_matcher"
+    },
+    {
+      "id": "287_apollo_helpers_natural_sort_and_interface_hierarchy",
+      "category": "apollo-client-helpers",
+      "description": "typescript-apollo-client-helpers verifying natural-sort type ordering (Metric1, Metric2, Metric10) and multi-level interface inheritance.",
+      "fixture": "fixtures/287_apollo_helpers_natural_sort_and_interface_hierarchy"
+    },
+    {
+      "id": "288_apollo_helpers_combined_with_operations_and_tdn",
+      "category": "apollo-client-helpers",
+      "description": "Combined output running typescript + typescript-operations + typed-document-node + typescript-apollo-client-helpers with useTypeImports and requireKeyFields.",
+      "fixture": "fixtures/288_apollo_helpers_combined_with_operations_and_tdn"
+    },
+    {
+      "id": "289_document_nodes_basic_gql_tag",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes default graphql-tag mode emitting gql-tagged DocumentNode constants for queries, mutations, subscriptions, and nested transitive fragments.",
+      "fixture": "fixtures/289_document_nodes_basic_gql_tag"
+    },
+    {
+      "id": "290_document_nodes_name_prefix_suffix_and_fragments",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with namePrefix, nameSuffix, fragmentPrefix, fragmentSuffix, and namingConvention: keep across snake_case and camelCase definitions.",
+      "fixture": "fixtures/290_document_nodes_name_prefix_suffix_and_fragments"
+    },
+    {
+      "id": "291_document_nodes_custom_gql_import_pure_comment",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with gqlImport: @apollo/client#gql, pureMagicComment: true, nameSuffix: QueryDoc, and fragmentSuffix: Fragment.",
+      "fixture": "fixtures/291_document_nodes_custom_gql_import_pure_comment"
+    },
+    {
+      "id": "292_document_nodes_inline_referenced_fragments",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with inlineReferencedFragmentsInFragmentDocuments: true verifying 3-level fragment interpolation chain.",
+      "fixture": "fixtures/292_document_nodes_inline_referenced_fragments"
+    },
+    {
+      "id": "293_document_nodes_document_node_ast_mode",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with documentMode: documentNode, useTypeImports: true, optimizeDocumentNode: true, and pureMagicComment: true.",
+      "fixture": "fixtures/293_document_nodes_document_node_ast_mode"
+    },
+    {
+      "id": "294_document_nodes_import_fragments_ast_mode",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with documentMode: documentNodeImportFragments, optimizeDocumentNode: false, and explicit graphql#DocumentNode type import.",
+      "fixture": "fixtures/294_document_nodes_import_fragments_ast_mode"
+    },
+    {
+      "id": "295_document_nodes_plain_string_and_no_export",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with documentMode: plainString, noExport: true, add header banner, and addAfter re-export verifying raw GraphQL string constants.",
+      "fixture": "fixtures/295_document_nodes_plain_string_and_no_export"
+    },
+    {
+      "id": "296_document_nodes_vue_tsx_extraction_and_combined",
+      "category": "document-nodes",
+      "description": "Multi-file .vue SFC + .tsx + .graphql extraction combining typescript, typescript-operations, named-operations-object, and typescript-document-nodes.",
+      "fixture": "fixtures/296_document_nodes_vue_tsx_extraction_and_combined"
+    },
+    {
+      "id": "297_document_nodes_near_op_colocated_fragments",
+      "category": "document-nodes",
+      "description": "near-operation-file preset running typescript-operations + typescript-document-nodes across .vue, .tsx, and .graphql with cross-directory fragment imports.",
+      "fixture": "fixtures/297_document_nodes_near_op_colocated_fragments"
+    },
+    {
+      "id": "298_near_op_apollo_helpers_base_and_document_nodes",
+      "category": "near-operation-file",
+      "description": "near-operation-file combining baseTypesPath with typescript + typescript-apollo-client-helpers and per-file typescript-operations + typescript-document-nodes + named-operations-object.",
+      "fixture": "fixtures/298_near_op_apollo_helpers_base_and_document_nodes"
+    },
+    {
+      "id": "299_near_op_graphql_request_named_ops_import_all_fragments_esm",
+      "category": "near-operation-file",
+      "description": "near-operation-file with typescript-operations + typescript-graphql-request + named-operations-object, importAllFragmentsFrom package, importExtension: .js, and rawRequest: true.",
+      "fixture": "fixtures/299_near_op_graphql_request_named_ops_import_all_fragments_esm"
+    },
+    {
+      "id": "300_relay_connections_apollo_helpers_document_nodes_multi_target",
+      "category": "relay",
+      "description": "Milestone #300: Relay cursor connections + custom directives (@auth/@cacheControl) multi-target emitting all 15 artifacts including apollo-helpers.ts, document-nodes.ts, client-preset, resolvers, fragment-matcher, generic-sdk, graphql-request-sdk, and named-operations-object.",
+      "fixture": "fixtures/300_relay_connections_apollo_helpers_document_nodes_multi_target"
+    },
+    {
+      "id": "301_federation_v2_multi_subgraph_commerce_apollo_helpers",
+      "category": "federation",
+      "description": "Multi-file Federation v2 commerce subgraph (base/catalog/pricing/reviews) emitting apollo-helpers.ts, document-nodes.ts, resolvers.ts, client-preset, graphql-request-sdk, and named-operations-object.",
+      "fixture": "fixtures/301_federation_v2_multi_subgraph_commerce_apollo_helpers"
+    },
+    {
+      "id": "302_federation_v2_oneof_defer_stream_all_plugins",
+      "category": "incremental-delivery",
+      "description": "Federation v2 + @oneOf polymorphic input union + @defer/@stream + enumsAsConst + allowEnumStringTypes across all 15 multi-target outputs.",
+      "fixture": "fixtures/302_federation_v2_oneof_defer_stream_all_plugins"
+    },
+    {
+      "id": "303_resolvers_directive_field_context_mappers_federation",
+      "category": "resolvers",
+      "description": "Deep typescript-resolvers matrix combining federation, useIndexSignature, contextType, fieldContextTypes, directiveContextTypes, mappers, mapperTypeSuffix, defaultMapper, optionalResolveType, optionalInfoArgument, allowParentTypeOverride, and resolversNonOptionalTypename.",
+      "fixture": "fixtures/303_resolvers_directive_field_context_mappers_federation"
+    },
+    {
+      "id": "304_client_preset_string_mode_persisted_masking_custom_gql_tag",
+      "category": "client-preset",
+      "description": "client-preset with documentMode: string, custom gqlTagName, custom unmaskFunctionName, replaceDocumentWithHash persistedDocuments, useTypeImports, enumsAsTypes, and .vue/.tsx/.graphql extraction.",
+      "fixture": "fixtures/304_client_preset_string_mode_persisted_masking_custom_gql_tag"
+    },
+    {
+      "id": "305_graphql_request_custom_directives_oneof_avoid_optionals",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with rawRequest: true, custom extensionsType, documentMode: documentNode, granular avoidOptionals, @oneOf input union, custom directives, and split scalars.",
+      "fixture": "fixtures/305_graphql_request_custom_directives_oneof_avoid_optionals"
+    },
+    {
+      "id": "306_generic_sdk_rxjs_observable_subscriptions_plain_string",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with custom usingObservableFrom, rawRequest: true, documentMode: plainString, queries/mutations/subscriptions, and transitive fragments.",
+      "fixture": "fixtures/306_generic_sdk_rxjs_observable_subscriptions_plain_string"
+    },
+    {
+      "id": "307_monorepo_fintech_clearing_near_op_6_domains",
+      "category": "ecosystem",
+      "description": "6-domain fintech clearinghouse monorepo (accounts/clearing/compliance/ledger/settlement/shared) across .vue/.tsx/.ts/.graphql using near-operation-file + typescript-apollo-client-helpers base + typed-document-node + named-operations-object.",
+      "fixture": "fixtures/307_monorepo_fintech_clearing_near_op_6_domains"
+    },
+    {
+      "id": "308_monorepo_iot_telemetry_federation_subscriptions_all_plugins",
+      "category": "ecosystem",
+      "description": "Multi-file IoT telemetry Federation v2 + subscriptions + @oneOf alert rules + custom directives emitting all 15 multi-target outputs including apollo-helpers.ts and document-nodes.ts.",
+      "fixture": "fixtures/308_monorepo_iot_telemetry_federation_subscriptions_all_plugins"
+    },
+    {
+      "id": "309_monorepo_cloud_iam_rbac_relay_apollo_helpers_all_plugins",
+      "category": "ecosystem",
+      "description": "Cloud IAM / RBAC Relay connections + interface hierarchy + custom root types + strict apollo-helpers (requireKeyFields & requirePoliciesForAllTypes) across all 15 multi-target outputs.",
+      "fixture": "fixtures/309_monorepo_cloud_iam_rbac_relay_apollo_helpers_all_plugins"
+    },
+    {
+      "id": "310_pass14_grand_monorepo_all_plugins_apollo_helpers_doc_nodes_federation",
+      "category": "ecosystem",
+      "description": "Pass 14 grand monorepo showcase: multi-file Federation v2 + Relay connections + @oneOf + @defer/@stream + custom directives + split scalars + .vue/.tsx/.ts/.graphql emitting ALL 15 targets (client-preset with masking & persistedDocuments, resolvers with federation/mappers/contextType, schema-ast, introspection, fragment-matcher, generic-sdk, graphql-request-sdk, named-operations-object, typescript-apollo-client-helpers with requireKeyFields & requirePoliciesForAllTypes, and typescript-document-nodes).",
+      "fixture": "fixtures/310_pass14_grand_monorepo_all_plugins_apollo_helpers_doc_nodes_federation"
     }
   ]
 }

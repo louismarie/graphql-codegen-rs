@@ -1,0 +1,7 @@
+{
+  "useTypeImports": true,
+  "enumsAsTypes": true,
+  "scalars": {
+    "Money": "number"
+  }
+}

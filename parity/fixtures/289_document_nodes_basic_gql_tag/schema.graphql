@@ -1,0 +1,27 @@
+type Author {
+  id: ID!
+  name: String!
+}
+
+type Article {
+  id: ID!
+  title: String!
+  author: Author!
+}
+
+input PublishArticleInput {
+  title: String!
+  authorId: ID!
+}
+
+type Query {
+  article(id: ID!): Article
+}
+
+type Mutation {
+  publishArticle(input: PublishArticleInput!): Article!
+}
+
+type Subscription {
+  articlePublished: Article!
+}

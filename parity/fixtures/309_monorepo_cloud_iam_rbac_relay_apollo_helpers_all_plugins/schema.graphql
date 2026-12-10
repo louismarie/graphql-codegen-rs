@@ -1,0 +1,58 @@
+schema {
+  query: IamQuery
+  mutation: IamMutation
+}
+
+scalar DateTime
+
+enum Effect {
+  ALLOW
+  DENY
+}
+
+interface Principal {
+  id: ID!
+  name: String!
+}
+
+type HumanUser implements Principal {
+  id: ID!
+  name: String!
+  email: String!
+}
+
+type ServiceAccount implements Principal {
+  id: ID!
+  name: String!
+  clientId: String!
+  rotatedAt: DateTime!
+}
+
+type PolicyBinding {
+  id: ID!
+  effect: Effect!
+  principal: Principal!
+}
+
+type PolicyBindingEdge {
+  cursor: String!
+  node: PolicyBinding!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type PolicyBindingConnection {
+  edges: [PolicyBindingEdge!]!
+  pageInfo: PageInfo!
+}
+
+type IamQuery {
+  bindings(first: Int!, after: String): PolicyBindingConnection!
+}
+
+type IamMutation {
+  revokeBinding(id: ID!): Boolean!
+}

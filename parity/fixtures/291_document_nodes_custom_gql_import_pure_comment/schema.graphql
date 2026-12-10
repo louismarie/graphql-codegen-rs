@@ -1,0 +1,8 @@
+type Session {
+  id: ID!
+  active: Boolean!
+}
+
+type Query {
+  currentSession: Session
+}

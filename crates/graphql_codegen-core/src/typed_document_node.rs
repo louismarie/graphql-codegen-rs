@@ -196,7 +196,7 @@ pub(crate) fn clear_extension<'a>(path: &'a str, import_ext: &str) -> &'a str {
     path
 }
 
-fn parse_import_spec(spec: &str) -> (Option<&str>, Option<&str>) {
+pub(crate) fn parse_import_spec(spec: &str) -> (Option<&str>, Option<&str>) {
     if spec == "gql" {
         return (None, Some("gql"));
     }
@@ -220,7 +220,7 @@ fn parse_import_spec(spec: &str) -> (Option<&str>, Option<&str>) {
     }
 }
 
-fn generate_import_line(
+pub(crate) fn generate_import_line(
     module_name: Option<&str>,
     prop_name: Option<&str>,
     var_name: &str,
@@ -247,13 +247,13 @@ fn generate_import_line(
     }
 }
 
-fn gql_tag_ident(cfg: &CodegenConfig) -> &str {
+pub(crate) fn gql_tag_ident(cfg: &CodegenConfig) -> &str {
     let spec = cfg.gql_import.as_deref().unwrap_or("graphql-tag");
     let (_, prop) = parse_import_spec(spec);
     prop.unwrap_or("gql")
 }
 
-fn escape_gql_backslashes(s: &str) -> String {
+pub(crate) fn escape_gql_backslashes(s: &str) -> String {
     s.replace('\\', "\\\\")
 }
 
@@ -573,7 +573,7 @@ pub(crate) fn find_deferred_fields(
     out
 }
 
-fn deferred_to_json_value(deferred: &[(String, Vec<String>)]) -> JsonValue {
+pub(crate) fn deferred_to_json_value(deferred: &[(String, Vec<String>)]) -> JsonValue {
     let mut map = JsonMap::new();
     for (k, v) in deferred {
         map.insert(k.clone(), json!(v));
@@ -1060,6 +1060,9 @@ fn join_json_array<T>(items: &[T], f: impl Fn(&T) -> String) -> String {
 }
 
 pub(crate) fn operation_to_json_str(op: &OperationDefinition, optimize: bool) -> String {
+    // `graphql@17`'s `parse()` omits empty `variableDefinitions`, `directives`, and `arguments`
+    // arrays directly (regardless of `optimizeDocumentNode`).
+    let _ = optimize;
     let mut fields = vec![
         "\"kind\":\"OperationDefinition\"".to_string(),
         format!("\"operation\":{}", jstr(op.kind.as_str())),
@@ -1067,7 +1070,7 @@ pub(crate) fn operation_to_json_str(op: &OperationDefinition, optimize: bool) ->
     if let Some(name) = &op.name {
         fields.push(format!("\"name\":{}", name_json_str(name)));
     }
-    if !optimize || !op.variable_definitions.is_empty() {
+    if !op.variable_definitions.is_empty() {
         fields.push(format!(
             "\"variableDefinitions\":{}",
             join_json_array(&op.variable_definitions, |v| variable_def_to_json_str(
@@ -1075,7 +1078,7 @@ pub(crate) fn operation_to_json_str(op: &OperationDefinition, optimize: bool) ->
             ))
         ));
     }
-    if !optimize || !op.directives.is_empty() {
+    if !op.directives.is_empty() {
         fields.push(format!(
             "\"directives\":{}",
             join_json_array(&op.directives, |d| directive_to_json_str(d, optimize))
@@ -1097,7 +1100,7 @@ pub(crate) fn fragment_to_json_str(frag: &FragmentDefinition, optimize: bool) ->
             name_json_str(&frag.type_condition)
         ),
     ];
-    if !optimize || !frag.directives.is_empty() {
+    if !frag.directives.is_empty() {
         fields.push(format!(
             "\"directives\":{}",
             join_json_array(&frag.directives, |d| directive_to_json_str(d, optimize))
@@ -1122,7 +1125,7 @@ fn variable_def_to_json_str(v: &VariableDefinition, optimize: bool) -> String {
     if let Some(def) = &v.default_value {
         fields.push(format!("\"defaultValue\":{}", value_to_json_str(def)));
     }
-    if !optimize || !v.directives.is_empty() {
+    if !v.directives.is_empty() {
         fields.push(format!(
             "\"directives\":{}",
             join_json_array(&v.directives, |d| directive_to_json_str(d, optimize))
@@ -1166,13 +1169,13 @@ fn field_to_json_str(f: &Field, optimize: bool) -> String {
         fields.push(format!("\"alias\":{}", name_json_str(alias)));
     }
     fields.push(format!("\"name\":{}", name_json_str(&f.name)));
-    if !optimize || !f.arguments.is_empty() {
+    if !f.arguments.is_empty() {
         fields.push(format!(
             "\"arguments\":{}",
             join_json_array(&f.arguments, argument_to_json_str)
         ));
     }
-    if !optimize || !f.directives.is_empty() {
+    if !f.directives.is_empty() {
         fields.push(format!(
             "\"directives\":{}",
             join_json_array(&f.directives, |d| directive_to_json_str(d, optimize))
@@ -1192,7 +1195,7 @@ fn spread_to_json_str(s: &FragmentSpread, optimize: bool) -> String {
         "\"kind\":\"FragmentSpread\"".to_string(),
         format!("\"name\":{}", name_json_str(&s.name)),
     ];
-    if !optimize || !s.directives.is_empty() {
+    if !s.directives.is_empty() {
         fields.push(format!(
             "\"directives\":{}",
             join_json_array(&s.directives, |d| directive_to_json_str(d, optimize))
@@ -1209,7 +1212,7 @@ fn inline_fragment_to_json_str(i: &InlineFragment, optimize: bool) -> String {
             name_json_str(tc)
         ));
     }
-    if !optimize || !i.directives.is_empty() {
+    if !i.directives.is_empty() {
         fields.push(format!(
             "\"directives\":{}",
             join_json_array(&i.directives, |d| directive_to_json_str(d, optimize))
@@ -1230,12 +1233,12 @@ fn argument_to_json_str(a: &Argument) -> String {
     )
 }
 
-fn directive_to_json_str(d: &Directive, optimize: bool) -> String {
+fn directive_to_json_str(d: &Directive, _optimize: bool) -> String {
     let mut fields = vec![
         "\"kind\":\"Directive\"".to_string(),
         format!("\"name\":{}", name_json_str(&d.name)),
     ];
-    if !optimize || !d.arguments.is_empty() {
+    if !d.arguments.is_empty() {
         fields.push(format!(
             "\"arguments\":{}",
             join_json_array(&d.arguments, argument_to_json_str)

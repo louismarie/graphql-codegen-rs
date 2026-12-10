@@ -1,0 +1,9 @@
+mutation SubmitSettlementBatch($accountId: ID!) {
+  submitBatch(accountId: $accountId) {
+    id
+    status
+    account {
+      ...AccountBrief
+    }
+  }
+}

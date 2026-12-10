@@ -1,0 +1,16 @@
+type Organization {
+  id: ID!
+  region: String!
+  name: String!
+}
+
+type ApiKey {
+  prefix: String!
+  hash: String!
+  revoked: Boolean!
+}
+
+type Query {
+  org(id: ID!): Organization
+  apiKeys: [ApiKey!]!
+}

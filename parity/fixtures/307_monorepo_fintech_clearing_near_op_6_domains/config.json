@@ -1,0 +1,11 @@
+{
+  "useTypeImports": true,
+  "enumsAsTypes": true,
+  "strictScalars": true,
+  "useConsts": true,
+  "requireKeyFields": true,
+  "scalars": {
+    "DateTime": "string",
+    "Decimal": "string"
+  }
+}

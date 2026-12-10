@@ -1,0 +1,41 @@
+directive @auth(requires: Role = MEMBER) on FIELD_DEFINITION | OBJECT
+directive @cacheControl(maxAge: Int!) on FIELD_DEFINITION
+
+scalar DateTime
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type Repository implements Node @auth(requires: VIEWER) {
+  id: ID!
+  name: String!
+  createdAt: DateTime! @cacheControl(maxAge: 300)
+}
+
+type RepositoryEdge {
+  cursor: String!
+  node: Repository!
+}
+
+type RepositoryConnection {
+  edges: [RepositoryEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type Query {
+  node(id: ID!): Node
+  repositories(first: Int!, after: String): RepositoryConnection!
+}

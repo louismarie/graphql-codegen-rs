@@ -1,0 +1,7 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable", "@external", "@requires", "@override", "@interfaceObject", "@tag"])
+
+type Money @shareable {
+  amount: Int!
+  currency: String!
+}

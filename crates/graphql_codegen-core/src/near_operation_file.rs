@@ -501,6 +501,22 @@ fn emit_single_near_operation_file_at(
                     )?,
                 );
             }
+            Plugin::TypescriptDocumentNodes => {
+                let mut out = crate::document_nodes::document_nodes_plugin_for_preset(
+                    schema,
+                    file_docs,
+                    &preset_fragments,
+                    Some(src_path),
+                    &effective_cfg,
+                    Some(out_path),
+                )?;
+                if effective_cfg.document_nodes_mode() == DocumentMode::GraphQLTag
+                    && !frag_doc_imports.is_empty()
+                {
+                    out.prepend.extend(frag_doc_imports.iter().cloned());
+                }
+                outputs.push(out);
+            }
             Plugin::Add(add_cfg) => {
                 outputs.push(crate::add_plugin(add_cfg)?);
             }

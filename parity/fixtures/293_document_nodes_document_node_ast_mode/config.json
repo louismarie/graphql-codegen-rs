@@ -1,0 +1,6 @@
+{
+  "documentMode": "documentNode",
+  "useTypeImports": true,
+  "optimizeDocumentNode": true,
+  "pureMagicComment": true
+}

@@ -1,0 +1,14 @@
+{
+  "mode": "document-nodes",
+  "add": [
+    {
+      "content": "/* generated plainString document nodes */"
+    }
+  ],
+  "addAfter": [
+    {
+      "content": "export const exportedQuery: string = PingQuery;",
+      "placement": "append"
+    }
+  ]
+}

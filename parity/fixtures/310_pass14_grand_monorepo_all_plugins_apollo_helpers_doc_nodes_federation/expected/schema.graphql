@@ -1,0 +1,72 @@
+"""Pass 14 Grand Federated Monorepo Schema"""
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+directive @auth(role: OrgRole = MEMBER) on FIELD_DEFINITION | OBJECT
+
+directive @cacheControl(maxAge: Int!) on FIELD_DEFINITION
+
+type AuditEvent implements Node {
+  action: String!
+  id: ID!
+  occurredAt: DateTime!
+}
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+scalar Money
+
+type Mutation {
+  creditOrganization(amount: Money!, id: ID!): Organization!
+}
+
+interface Node {
+  id: ID!
+}
+
+input OrgLookup @oneOf {
+  id: ID
+  slug: String
+}
+
+enum OrgRole {
+  ADMIN
+  MEMBER
+  OWNER
+}
+
+type Organization implements Node {
+  auditTrail: [AuditEvent!]!
+  balance: Money!
+  createdAt: DateTime!
+  id: ID!
+  slug: String!
+}
+
+type OrganizationConnection {
+  edges: [OrganizationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type OrganizationEdge {
+  cursor: String!
+  node: Organization!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  organization(lookup: OrgLookup!): Organization
+  organizations(after: String, first: Int!): OrganizationConnection!
+}
+
+type Subscription {
+  auditEventLogged(orgId: ID!): AuditEvent!
+}

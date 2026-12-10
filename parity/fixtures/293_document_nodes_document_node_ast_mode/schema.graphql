@@ -1,0 +1,9 @@
+type Repo {
+  id: ID!
+  fullName: String!
+  stars: Int!
+}
+
+type Query {
+  repo(owner: String!, name: String!): Repo
+}
