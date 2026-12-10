@@ -1,0 +1,17 @@
+query OrgBillingStatus($id: ID!) {
+  organization(id: $id) {
+    id
+    slug
+    plan
+    seatLimit
+    activeSeats
+    overageSeats
+    invoices(limit: 6) {
+      id
+      number
+      state
+      total
+      issuedAt
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "possibleTypes": {
+    "BookableSegment": [
+      "FlightSegment",
+      "HotelStay"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "documentMode": "plainString",
+  "inlineReferencedFragmentsInFragmentDocuments": true,
+  "nameSuffix": "Gql",
+  "fragmentSuffix": "Frag"
+}

@@ -1,0 +1,6 @@
+fragment SharedProductFields on Product {
+  sku
+  title
+  listPrice
+  shippingFee
+}

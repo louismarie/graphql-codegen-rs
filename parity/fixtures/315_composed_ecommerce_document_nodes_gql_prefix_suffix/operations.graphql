@@ -1,0 +1,13 @@
+fragment ReviewRow on Review {
+  id
+  rating
+  body
+  author { id displayName }
+}
+
+query LatestReviews($limit: Int = 5) {
+  recentReviews(limit: $limit) {
+    ...ReviewRow
+    product { sku title listPrice }
+  }
+}

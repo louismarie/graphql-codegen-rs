@@ -1,0 +1,7 @@
+fragment SharedRun on PipelineRun {
+  id
+  commitSha
+  status
+  environment
+  eligibleForProduction
+}

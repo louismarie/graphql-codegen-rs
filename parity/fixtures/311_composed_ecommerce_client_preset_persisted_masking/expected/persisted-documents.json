@@ -1,0 +1,5 @@
+{
+  "sha256:141046c1baa22f631e6bdf87a8afe69a91dae9a2e0a8e5e0469ee78e642687fa": "query CustomerOverview($id: ID!) { customer(id: $id) { defaultAddress { city countryCode } displayName email id tier } }",
+  "sha256:cdbacdf6734785e3795ca08a31bfcf798222c8b79f68d33f9d45c9301181ec8f": "fragment ProductCard on Product { averageRating inStock listPrice shippingFee sku title } query GetProductPage($sku: String!) { product(sku: $sku) { reviews { author { displayName id } body id rating } warehouse { code region } ...ProductCard } }",
+  "sha256:34c33e4ffe5adf90a30af585a46bb749d5b1547304ac78b63403bd0cb029b663": "mutation ReserveInventory($input: ReserveStockInput!) { reserveStock(input: $input) { availableQty inStock sku } }"
+}

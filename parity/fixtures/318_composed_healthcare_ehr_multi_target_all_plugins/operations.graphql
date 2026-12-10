@@ -1,0 +1,31 @@
+fragment PatientChart on Patient {
+  mrn
+  fullName
+  birthYear
+  pediatricDosingEligible
+}
+
+query LoadPatientChart($mrn: ID!) {
+  patient(mrn: $mrn) {
+    ...PatientChart
+    encounters { id triage admittedAt copayDue }
+    prescriptions { rxNumber medication dosageMg }
+  }
+}
+
+mutation WritePrescription($input: IssueRxInput!) {
+  issuePrescription(input: $input) {
+    rxNumber
+    medication
+    dosageMg
+    issuedAt
+  }
+}
+
+subscription WatchPatientEncounters($mrn: ID!) {
+  encounterStatusChanged(mrn: $mrn) {
+    id
+    triage
+    copayDue
+  }
+}

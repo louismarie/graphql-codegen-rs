@@ -1,0 +1,49 @@
+enum BuildStatus {
+  FAILED
+  PASSED
+  QUEUED
+  RUNNING
+}
+
+scalar DateTime
+
+type Incident {
+  id: ID!
+  openedAt: DateTime!
+  severity: Severity!
+  summary: String!
+}
+
+type PipelineRun {
+  commitSha: String!
+  eligibleForProduction: Boolean!
+  environment: String!
+  id: ID!
+  repository: Repository!
+  startedAt: DateTime!
+  status: BuildStatus!
+}
+
+type Query {
+  pipelineRun(id: ID!): PipelineRun
+  repository(fullName: ID!): Repository
+}
+
+type Repository {
+  archived: Boolean!
+  createdAt: DateTime!
+  defaultBranch: String!
+  fullName: ID!
+  latestRuns(limit: Int = 5): [PipelineRun!]!
+  openIncidents: [Incident!]!
+}
+
+enum Severity {
+  SEV1
+  SEV2
+  SEV3
+}
+
+type Subscription {
+  incidentOpened(fullName: ID!): Incident!
+}

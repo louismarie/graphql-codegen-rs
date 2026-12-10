@@ -1,0 +1,7 @@
+mutation ReserveInventory($input: ReserveStockInput!) {
+  reserveStock(input: $input) {
+    sku
+    inStock
+    availableQty
+  }
+}

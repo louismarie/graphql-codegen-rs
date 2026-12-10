@@ -1,0 +1,24 @@
+fragment MediaPlayback on Media {
+  id
+  title
+  streamUrl
+  hdr10Supported
+  matchScore
+  watchCount
+}
+
+query WatchCatalog($limit: Int = 5) {
+  featuredCatalog(limit: $limit) {
+    ...MediaPlayback
+    ... on Film { runtimeMinutes }
+    ... on Series { seasons }
+  }
+}
+
+query ViewerWatchlist($id: ID!) {
+  viewer(id: $id) {
+    id
+    username
+    watchlist { ...MediaPlayback }
+  }
+}

@@ -1,0 +1,54 @@
+directive @auth(role: String!) on FIELD_DEFINITION | OBJECT
+
+type AccountHolder {
+  accounts: [BankAccount!]!
+  dailyWireLimitUsd: Int!
+  id: ID!
+  kycVerified: Boolean!
+  legalName: String!
+}
+
+type BankAccount {
+  balance: Decimal! @auth(role: "ACCOUNT_READ")
+  cards: [PaymentCard!]!
+  currency: Currency!
+  holder: AccountHolder!
+  iban: ID!
+}
+
+enum Currency {
+  EUR
+  GBP
+  USD
+}
+
+scalar DateTime
+
+scalar Decimal
+
+type Mutation {
+  initiateWire(amount: Decimal!, sourceIban: ID!, target: TransferTargetInput!): WireTransfer!
+}
+
+type PaymentCard {
+  frozen: Boolean!
+  id: ID!
+  last4: String!
+}
+
+type Query {
+  accountHolder(id: ID!): AccountHolder @auth(role: "BANKER")
+  bankAccount(iban: ID!): BankAccount
+}
+
+input TransferTargetInput @oneOf {
+  bicAccount: String
+  iban: ID
+}
+
+type WireTransfer {
+  amount: Decimal!
+  currency: Currency!
+  executedAt: DateTime!
+  reference: ID!
+}

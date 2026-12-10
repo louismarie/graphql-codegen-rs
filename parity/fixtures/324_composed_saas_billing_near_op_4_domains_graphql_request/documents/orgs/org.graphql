@@ -1,0 +1,3 @@
+query FetchOrg($id: ID!) {
+  organization(id: $id) { id slug name plan }
+}

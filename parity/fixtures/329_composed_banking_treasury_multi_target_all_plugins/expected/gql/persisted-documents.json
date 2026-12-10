@@ -1,0 +1,4 @@
+{
+  "sha256:5dbc5db0322b672eb7d2dd1505841ed2aa3d8303676141651311c8233bbd3ecf": "query TreasuryOverview($id: ID!) { accountHolder(id: $id) { accounts { balance cards { frozen id last4 } currency iban } dailyWireLimitUsd id legalName } }",
+  "sha256:5ae72bf364469ac581ff95df3d27181a8b6cbffce5733e9ea1810214703839e0": "mutation ExecuteWire($amt: Decimal!, $src: ID!, $target: TransferTargetInput!) { initiateWire(sourceIban: $src, target: $target, amount: $amt) { amount currency reference } }"
+}

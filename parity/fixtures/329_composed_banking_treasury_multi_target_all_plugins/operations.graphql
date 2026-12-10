@@ -1,0 +1,21 @@
+query TreasuryOverview($id: ID!) {
+  accountHolder(id: $id) {
+    id
+    legalName
+    dailyWireLimitUsd
+    accounts {
+      iban
+      currency
+      balance
+      cards { id last4 frozen }
+    }
+  }
+}
+
+mutation ExecuteWire($src: ID!, $target: TransferTargetInput!, $amt: Decimal!) {
+  initiateWire(sourceIban: $src, target: $target, amount: $amt) {
+    reference
+    amount
+    currency
+  }
+}

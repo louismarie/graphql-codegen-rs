@@ -1,0 +1,3 @@
+query FetchAccount($iban: ID!) {
+  bankAccount(iban: $iban) { iban currency balance cards { id last4 frozen } }
+}

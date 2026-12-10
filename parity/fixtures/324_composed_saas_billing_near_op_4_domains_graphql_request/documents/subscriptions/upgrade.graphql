@@ -1,0 +1,3 @@
+mutation ChangePlan($input: UpgradePlanInput!) {
+  upgradePlan(input: $input) { id plan seatLimit }
+}

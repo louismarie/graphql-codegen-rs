@@ -1,0 +1,19 @@
+fragment CustomerCore on Customer {
+  id
+  displayName
+  tier
+}
+
+query FetchCustomer($id: ID!) {
+  customer(id: $id) {
+    ...CustomerCore
+    reviews { id rating }
+  }
+}
+
+mutation ReserveItem($input: ReserveStockInput!) {
+  reserveStock(input: $input) {
+    sku
+    availableQty
+  }
+}

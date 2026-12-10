@@ -1,0 +1,41 @@
+type Carrier {
+  active: Boolean!
+  name: String!
+  scac: String!
+}
+
+type Checkpoint {
+  location: String!
+  recordedAt: DateTime!
+  status: String!
+}
+
+scalar DateTime
+
+enum FreightMode {
+  AIR
+  OCEAN
+  RAIL
+  ROAD
+}
+
+type Query {
+  carrier(scac: String!): Carrier
+  shipment(trackingId: ID!): Shipment
+}
+
+type Shipment {
+  carrier: Carrier!
+  checkpoints: [Checkpoint!]!
+  createdAt: DateTime!
+  delivered: Boolean!
+  estimatedDutyUsd: Float!
+  hsCode: String!
+  mode: FreightMode!
+  trackingId: ID!
+  weightKg: Float!
+}
+
+type Subscription {
+  shipmentCheckpoints(trackingId: ID!): Checkpoint!
+}

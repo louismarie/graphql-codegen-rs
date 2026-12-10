@@ -1,0 +1,8 @@
+{
+  "namePrefix": "Shop",
+  "nameSuffix": "Doc",
+  "fragmentPrefix": "Part",
+  "fragmentSuffix": "Frag",
+  "gqlImport": "@apollo/client#gql",
+  "pureMagicComment": true
+}

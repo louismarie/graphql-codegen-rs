@@ -1,0 +1,50 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "presetConfig": {
+    "persistedDocuments": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#TravelContext",
+    "scalars": {
+      "UUID": "string",
+      "DateTime": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "UUID": "string",
+      "DateTime": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "UUID": "string",
+      "DateTime": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "gqlImport": "@apollo/client#gql",
+    "pureMagicComment": true
+  }
+}

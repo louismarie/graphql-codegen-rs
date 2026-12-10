@@ -1,0 +1,3 @@
+subscription AlertStream($fullName: ID!) {
+  incidentOpened(fullName: $fullName) { id severity summary }
+}

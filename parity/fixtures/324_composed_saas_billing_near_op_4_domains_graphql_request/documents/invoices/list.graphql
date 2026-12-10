@@ -1,0 +1,3 @@
+query FetchInvoice($id: ID!) {
+  invoice(id: $id) { id number state total issuedAt }
+}

@@ -1,0 +1,24 @@
+fragment CheckpointRow on Checkpoint {
+  location
+  recordedAt
+  status
+}
+
+query TrackShipment($trackingId: ID!) {
+  shipment(trackingId: $trackingId) {
+    trackingId
+    mode
+    weightKg
+    hsCode
+    estimatedDutyUsd
+    delivered
+    carrier { scac name }
+    checkpoints { ...CheckpointRow }
+  }
+}
+
+subscription LiveCheckpoints($trackingId: ID!) {
+  shipmentCheckpoints(trackingId: $trackingId) {
+    ...CheckpointRow
+  }
+}

@@ -1862,6 +1862,150 @@
       "category": "ecosystem",
       "description": "Pass 14 grand monorepo showcase: multi-file Federation v2 + Relay connections + @oneOf + @defer/@stream + custom directives + split scalars + .vue/.tsx/.ts/.graphql emitting ALL 15 targets (client-preset with masking & persistedDocuments, resolvers with federation/mappers/contextType, schema-ast, introspection, fragment-matcher, generic-sdk, graphql-request-sdk, named-operations-object, typescript-apollo-client-helpers with requireKeyFields & requirePoliciesForAllTypes, and typescript-document-nodes).",
       "fixture": "fixtures/310_pass14_grand_monorepo_all_plugins_apollo_helpers_doc_nodes_federation"
+    },
+    {
+      "id": "311_composed_ecommerce_client_preset_persisted_masking",
+      "category": "federation",
+      "description": "5-subgraph composed E-Commerce supergraph API schema feeding client-preset with fragment masking, persistedDocuments, and .tsx/.vue/.graphql extraction.",
+      "fixture": "fixtures/311_composed_ecommerce_client_preset_persisted_masking"
+    },
+    {
+      "id": "312_composed_ecommerce_resolvers_mappers_context",
+      "category": "resolvers",
+      "description": "5-subgraph composed E-Commerce supergraph API schema feeding typescript-resolvers with contextType, fieldContextTypes, mappers, useIndexSignature, and split scalars.",
+      "fixture": "fixtures/312_composed_ecommerce_resolvers_mappers_context"
+    },
+    {
+      "id": "313_composed_ecommerce_apollo_client_helpers_strict",
+      "category": "apollo-client-helpers",
+      "description": "5-subgraph composed E-Commerce supergraph API schema feeding typescript-apollo-client-helpers with requireKeyFields, requirePoliciesForAllTypes, and useTypeImports.",
+      "fixture": "fixtures/313_composed_ecommerce_apollo_client_helpers_strict"
+    },
+    {
+      "id": "314_composed_ecommerce_graphql_request_raw_extensions",
+      "category": "graphql-request",
+      "description": "5-subgraph composed E-Commerce supergraph API schema feeding typescript-graphql-request with rawRequest: true, custom extensionsType, and plainString documentMode.",
+      "fixture": "fixtures/314_composed_ecommerce_graphql_request_raw_extensions"
+    },
+    {
+      "id": "315_composed_ecommerce_document_nodes_gql_prefix_suffix",
+      "category": "document-nodes",
+      "description": "5-subgraph composed E-Commerce supergraph API schema feeding typescript-document-nodes with custom namePrefix/nameSuffix/fragmentPrefix/fragmentSuffix, @apollo/client#gql, and pureMagicComment.",
+      "fixture": "fixtures/315_composed_ecommerce_document_nodes_gql_prefix_suffix"
+    },
+    {
+      "id": "316_composed_ecommerce_named_operations_object_consts",
+      "category": "named-operations-object",
+      "description": "5-subgraph composed E-Commerce supergraph API schema feeding named-operations-object with useConsts: true, custom identifierName, and combined typescript + typescript-operations.",
+      "fixture": "fixtures/316_composed_ecommerce_named_operations_object_consts"
+    },
+    {
+      "id": "317_composed_ecommerce_near_op_5_domains_apollo_helpers",
+      "category": "near-operation-file",
+      "description": "5-subgraph composed E-Commerce supergraph feeding 5-domain near-operation-file monorepo (.tsx/.vue/.ts/.graphql) with typescript-apollo-client-helpers base + typed-document-node + named-operations-object.",
+      "fixture": "fixtures/317_composed_ecommerce_near_op_5_domains_apollo_helpers"
+    },
+    {
+      "id": "318_composed_healthcare_ehr_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "4-subgraph composed Healthcare EHR supergraph emitting all 15 multi-target outputs (client-preset, resolvers, apollo-helpers, document-nodes, graphql-request-sdk, generic-sdk, named-operations, fragment-matcher, schema-ast, introspection).",
+      "fixture": "fixtures/318_composed_healthcare_ehr_multi_target_all_plugins"
+    },
+    {
+      "id": "319_composed_healthcare_near_op_document_nodes_file_per_op",
+      "category": "near-operation-file",
+      "description": "4-subgraph composed Healthcare EHR supergraph feeding near-operation-file with filePerOperation: true and typescript-document-nodes + named-operations-object.",
+      "fixture": "fixtures/319_composed_healthcare_near_op_document_nodes_file_per_op"
+    },
+    {
+      "id": "320_composed_travel_airline_client_preset_string_mode_apq",
+      "category": "client-preset",
+      "description": "5-subgraph composed Travel/Airline supergraph feeding client-preset in documentMode: string with replaceDocumentWithHash persistedDocuments, custom gqlTagName, and .vue/.tsx extraction.",
+      "fixture": "fixtures/320_composed_travel_airline_client_preset_string_mode_apq"
+    },
+    {
+      "id": "321_composed_travel_airline_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "5-subgraph composed Travel/Airline supergraph emitting all 15 multi-target outputs including apollo-helpers, document-nodes, graphql-request-sdk, resolvers, and client-preset.",
+      "fixture": "fixtures/321_composed_travel_airline_multi_target_all_plugins"
+    },
+    {
+      "id": "322_composed_saas_billing_apollo_helpers_combined_ops",
+      "category": "apollo-client-helpers",
+      "description": "4-subgraph composed SaaS Billing supergraph feeding combined typescript + typescript-operations + typescript-apollo-client-helpers with requireKeyFields and immutableTypes.",
+      "fixture": "fixtures/322_composed_saas_billing_apollo_helpers_combined_ops"
+    },
+    {
+      "id": "323_composed_saas_billing_graphql_request_document_node",
+      "category": "graphql-request",
+      "description": "4-subgraph composed SaaS Billing supergraph feeding typescript-graphql-request with documentMode: documentNode, useTypeImports, and rawRequest: false.",
+      "fixture": "fixtures/323_composed_saas_billing_graphql_request_document_node"
+    },
+    {
+      "id": "324_composed_saas_billing_near_op_4_domains_graphql_request",
+      "category": "near-operation-file",
+      "description": "4-subgraph composed SaaS Billing supergraph feeding 4-domain near-operation-file monorepo with typescript-operations + typescript-graphql-request + named-operations-object.",
+      "fixture": "fixtures/324_composed_saas_billing_near_op_4_domains_graphql_request"
+    },
+    {
+      "id": "325_composed_logistics_freight_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "4-subgraph composed Global Logistics supergraph emitting all 15 multi-target outputs (client-preset, resolvers, apollo-helpers, document-nodes, graphql-request-sdk, generic-sdk, named-operations, fragment-matcher, schema-ast, introspection).",
+      "fixture": "fixtures/325_composed_logistics_freight_multi_target_all_plugins"
+    },
+    {
+      "id": "326_composed_logistics_freight_document_nodes_plain_string",
+      "category": "document-nodes",
+      "description": "4-subgraph composed Logistics supergraph feeding typescript-document-nodes with documentMode: plainString and inlineReferencedFragmentsInFragmentDocuments: true.",
+      "fixture": "fixtures/326_composed_logistics_freight_document_nodes_plain_string"
+    },
+    {
+      "id": "327_composed_banking_treasury_resolvers_directive_context",
+      "category": "resolvers",
+      "description": "5-subgraph composed Digital Banking supergraph (@oneOf + @auth directive) feeding typescript-resolvers with directiveContextTypes, mappers, defaultMapper, optionalResolveType, and optionalInfoArgument.",
+      "fixture": "fixtures/327_composed_banking_treasury_resolvers_directive_context"
+    },
+    {
+      "id": "328_composed_banking_treasury_near_op_file_name_merge",
+      "category": "near-operation-file",
+      "description": "5-subgraph composed Digital Banking supergraph feeding 5-domain near-operation-file monorepo with fileName directory merging, apollo-helpers base, document-nodes, and named-operations-object.",
+      "fixture": "fixtures/328_composed_banking_treasury_near_op_file_name_merge"
+    },
+    {
+      "id": "329_composed_banking_treasury_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "5-subgraph composed Digital Banking supergraph (@oneOf + @auth) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/329_composed_banking_treasury_multi_target_all_plugins"
+    },
+    {
+      "id": "330_composed_streaming_media_interface_object_multi_target",
+      "category": "federation",
+      "description": "Milestone #330: 4-subgraph composed Streaming Media supergraph using Federation v2.3+ @interfaceObject propagation (streamUrl/hdr10Supported/matchScore/watchCount on Media, Film, and Series) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/330_composed_streaming_media_interface_object_multi_target"
+    },
+    {
+      "id": "331_composed_streaming_media_client_preset_vue_tsx_masking",
+      "category": "client-preset",
+      "description": "4-subgraph composed Streaming Media (@interfaceObject) supergraph feeding client-preset with fragment masking, persistedDocuments, and .vue/.tsx/.graphql extraction.",
+      "fixture": "fixtures/331_composed_streaming_media_client_preset_vue_tsx_masking"
+    },
+    {
+      "id": "332_composed_devops_cicd_named_operations_and_doc_nodes",
+      "category": "document-nodes",
+      "description": "4-subgraph composed DevOps CI/CD supergraph feeding combined typescript + typescript-operations + typescript-document-nodes (documentNodeImportFragments) + named-operations-object.",
+      "fixture": "fixtures/332_composed_devops_cicd_named_operations_and_doc_nodes"
+    },
+    {
+      "id": "333_composed_devops_cicd_near_op_6_domains_all_helpers",
+      "category": "near-operation-file",
+      "description": "4-subgraph composed DevOps CI/CD supergraph feeding 6-domain near-operation-file monorepo (.tsx/.vue/.ts/.graphql) with apollo-helpers base + typed-document-node + named-operations-object.",
+      "fixture": "fixtures/333_composed_devops_cicd_near_op_6_domains_all_helpers"
+    },
+    {
+      "id": "334_pass15_grand_composed_supergraph_all_plugins_showcase",
+      "category": "ecosystem",
+      "description": "Pass 15 Grand Composed Supergraph Showcase: 4-subgraph Federation v2 composed API schema with Relay cursor connections + @oneOf + @defer/@stream + split scalars + .vue/.tsx/.ts/.graphql emitting ALL 15 targets.",
+      "fixture": "fixtures/334_pass15_grand_composed_supergraph_all_plugins_showcase"
     }
   ]
 }

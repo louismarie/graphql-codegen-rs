@@ -1,0 +1,10 @@
+{
+  "documentMode": "string",
+  "useTypeImports": true,
+  "enumsAsTypes": true,
+  "strictScalars": true,
+  "scalars": {
+    "UUID": "string",
+    "DateTime": "string"
+  }
+}

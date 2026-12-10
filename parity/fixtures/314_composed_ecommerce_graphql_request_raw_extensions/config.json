@@ -1,0 +1,11 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "extensionsType": "unknown",
+  "documentMode": "plainString",
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Money": "number"
+  }
+}

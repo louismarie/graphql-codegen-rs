@@ -1,0 +1,7 @@
+query FetchPatient($mrn: ID!) {
+  patient(mrn: $mrn) { mrn fullName pediatricDosingEligible }
+}
+
+query FetchEncounter($id: ID!) {
+  encounter(id: $id) { id triage notes copayDue }
+}

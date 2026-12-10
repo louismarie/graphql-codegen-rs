@@ -1,0 +1,25 @@
+fragment RunFields on PipelineRun {
+  id
+  commitSha
+  status
+  environment
+  eligibleForProduction
+}
+
+query RepoDashboard($fullName: ID!) {
+  repository(fullName: $fullName) {
+    fullName
+    defaultBranch
+    archived
+    latestRuns(limit: 5) { ...RunFields }
+    openIncidents { id severity summary openedAt }
+  }
+}
+
+subscription WatchIncidents($fullName: ID!) {
+  incidentOpened(fullName: $fullName) {
+    id
+    severity
+    summary
+  }
+}

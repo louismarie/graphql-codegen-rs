@@ -1,0 +1,9 @@
+{
+  "identifierName": "ShopNamedOps",
+  "useConsts": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Money": "number"
+  }
+}

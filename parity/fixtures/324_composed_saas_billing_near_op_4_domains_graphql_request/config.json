@@ -1,0 +1,9 @@
+{
+  "useTypeImports": true,
+  "documentMode": "plainString",
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Decimal": "string"
+  }
+}

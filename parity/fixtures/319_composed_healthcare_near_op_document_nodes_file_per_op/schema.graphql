@@ -1,0 +1,54 @@
+scalar DateTime
+
+type Encounter {
+  admittedAt: DateTime!
+  copayDue: Money!
+  id: ID!
+  insuranceClaimId: String
+  notes: String!
+  patient: Patient!
+  triage: TriageLevel!
+}
+
+input IssueRxInput {
+  dosageMg: Int!
+  medication: String!
+  mrn: ID!
+}
+
+scalar Money
+
+type Mutation {
+  issuePrescription(input: IssueRxInput!): Prescription!
+}
+
+type Patient {
+  birthYear: Int!
+  encounters: [Encounter!]!
+  fullName: String!
+  mrn: ID!
+  pediatricDosingEligible: Boolean!
+  prescriptions: [Prescription!]!
+}
+
+type Prescription {
+  dosageMg: Int!
+  issuedAt: DateTime!
+  medication: String!
+  rxNumber: ID!
+}
+
+type Query {
+  encounter(id: ID!): Encounter
+  patient(mrn: ID!): Patient
+}
+
+type Subscription {
+  encounterStatusChanged(mrn: ID!): Encounter!
+}
+
+enum TriageLevel {
+  EMERGENT
+  ROUTINE
+  URGENT
+}

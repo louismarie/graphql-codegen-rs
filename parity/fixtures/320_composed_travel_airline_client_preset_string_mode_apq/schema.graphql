@@ -1,0 +1,56 @@
+interface BookableSegment {
+  confirmationCode: String!
+  startsAt: DateTime!
+}
+
+enum CabinClass {
+  BUSINESS
+  ECONOMY
+  FIRST
+  PREMIUM_ECONOMY
+}
+
+scalar DateTime
+
+type FlightSegment implements BookableSegment {
+  baseFareCents: Int!
+  cabin: CabinClass!
+  carrierCode: String!
+  confirmationCode: String!
+  destination: String!
+  flightNumber: String!
+  origin: String!
+  startsAt: DateTime!
+  totalWithTaxesCents: Int!
+}
+
+type HotelStay implements BookableSegment {
+  city: String!
+  confirmationCode: String!
+  nights: Int!
+  propertyName: String!
+  startsAt: DateTime!
+}
+
+type Itinerary {
+  id: UUID!
+  segments: [BookableSegment!]!
+  traveler: Traveler!
+}
+
+type Query {
+  flight(confirmationCode: String!): FlightSegment
+  hotelStay(confirmationCode: String!): HotelStay
+  itinerary(id: UUID!): Itinerary
+  traveler(id: UUID!): Traveler
+}
+
+type Traveler {
+  fullName: String!
+  id: UUID!
+  itineraries: [Itinerary!]!
+  milesBalance: Int!
+  passportCountry: String!
+}
+
+scalar UUID

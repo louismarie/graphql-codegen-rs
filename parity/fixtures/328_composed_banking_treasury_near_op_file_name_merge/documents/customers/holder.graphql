@@ -1,0 +1,3 @@
+query FetchHolder($id: ID!) {
+  accountHolder(id: $id) { id legalName kycVerified dailyWireLimitUsd }
+}

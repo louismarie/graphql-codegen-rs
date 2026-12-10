@@ -1,0 +1,52 @@
+scalar DateTime
+
+scalar Decimal
+
+type Invoice {
+  id: ID!
+  issuedAt: DateTime!
+  number: String!
+  organization: Organization!
+  state: InvoiceState!
+  total: Decimal!
+}
+
+enum InvoiceState {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+}
+
+type Mutation {
+  upgradePlan(input: UpgradePlanInput!): Organization!
+}
+
+type Organization {
+  activeSeats: Int!
+  createdAt: DateTime!
+  id: ID!
+  invoices(limit: Int = 12): [Invoice!]!
+  name: String!
+  overageSeats: Int!
+  plan: PlanTier!
+  seatLimit: Int!
+  slug: String!
+}
+
+enum PlanTier {
+  ENTERPRISE
+  FREE
+  PRO
+}
+
+type Query {
+  invoice(id: ID!): Invoice
+  organization(id: ID!): Organization
+}
+
+input UpgradePlanInput {
+  organizationId: ID!
+  plan: PlanTier!
+  seatLimit: Int!
+}

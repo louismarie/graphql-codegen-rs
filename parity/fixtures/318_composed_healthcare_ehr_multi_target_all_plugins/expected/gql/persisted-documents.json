@@ -1,0 +1,5 @@
+{
+  "sha256:d3a68006514c2a301bcbb0f1a2046e212671e23bd78382468ffa7275df7d4e59": "fragment PatientChart on Patient { birthYear fullName mrn pediatricDosingEligible } query LoadPatientChart($mrn: ID!) { patient(mrn: $mrn) { encounters { admittedAt copayDue id triage } prescriptions { dosageMg medication rxNumber } ...PatientChart } }",
+  "sha256:ec579efc9904de428a745317d9b94c862c58aa3b26f52b3abd166c61967d567b": "mutation WritePrescription($input: IssueRxInput!) { issuePrescription(input: $input) { dosageMg issuedAt medication rxNumber } }",
+  "sha256:f3d8afa0964030fd4807938251b33d08a1717f1756614293dd6c99b6330a2844": "subscription WatchPatientEncounters($mrn: ID!) { encounterStatusChanged(mrn: $mrn) { copayDue id triage } }"
+}

@@ -1,0 +1,6 @@
+{
+  "sha256:1fc3ec92c3d227b06ae930f3c7c586e6a739076c404688a347a0a7df62ad544a": "fragment WorkspaceCard on Workspace { id monthlySpend name plan slug } query ListWorkspaces($after: String, $first: Int = 20) { workspaces(first: $first, after: $after) { edges { cursor node { ...WorkspaceCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:52401176cfdfaf70afadd20a7e6f238c180056ac9a4e99069c19fdaa1a983f8f": "mutation ApplyWorkspaceCredit($amount: Money!, $target: CreditTargetInput!) { applyCredit(target: $target, amount: $amount) { id monthlySpend slug } }",
+  "sha256:862426faf343e4b6080c1244d19d5bc40a6779b2cf7fbf1068022bca6e596d59": "subscription WatchWorkspaceEvents($workspaceId: ID!) { workspaceEvents(workspaceId: $workspaceId) { action actor id occurredAt } }",
+  "sha256:1fd2874f2da3d958c73570a2a4d72f63dbfe0ded56dc3628da52ca89f7b9d618": "fragment WorkspaceCard on Workspace { id monthlySpend name plan slug } query LoadWorkspace($id: ID!) { workspace(id: $id) { recentEvents(limit: 5) @stream(initialCount: 2) { action actor id occurredAt } ...WorkspaceCard ... @defer(label: \"projects\") { projects { id key title } } } }"
+}

@@ -1,0 +1,4 @@
+{
+  "sha256:d06e16311ff67bfa2cec212857f52c30d4a2da40a3f1e1a3fdf82608a8f4d1aa": "fragment MediaPlayback on Media { hdr10Supported id matchScore streamUrl title watchCount } query WatchCatalog($limit: Int = 5) { featuredCatalog(limit: $limit) { ...MediaPlayback ... on Film { runtimeMinutes } ... on Series { seasons } } }",
+  "sha256:4a939a2929c20fc6539dec11fb5f80ef9cba40765fe2292850c4b50996dfd80e": "fragment MediaPlayback on Media { hdr10Supported id matchScore streamUrl title watchCount } query ViewerWatchlist($id: ID!) { viewer(id: $id) { id username watchlist { ...MediaPlayback } } }"
+}

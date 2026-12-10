@@ -1,0 +1,17 @@
+fragment CarrierBadge on Carrier {
+  scac
+  name
+}
+
+fragment ShipmentDetail on Shipment {
+  trackingId
+  mode
+  estimatedDutyUsd
+  carrier { ...CarrierBadge }
+}
+
+query InspectShipment($id: ID!) {
+  shipment(trackingId: $id) {
+    ...ShipmentDetail
+  }
+}

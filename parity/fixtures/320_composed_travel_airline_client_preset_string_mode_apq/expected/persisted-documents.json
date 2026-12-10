@@ -1,0 +1,4 @@
+{
+  "sha256:66e9997a1b60fd81cdb1e98b8943bfacf2342e004b907c51733667bb6503afb3": "query FetchTraveler($id: UUID!) { traveler(id: $id) { fullName id milesBalance passportCountry } }",
+  "sha256:dbe13fc7173254e64daf7b32e792352a656554a3b7c0f2cf5a2e3975b73c1f7e": "fragment FlightSegmentDetails on FlightSegment { cabin carrierCode confirmationCode destination flightNumber origin totalWithTaxesCents } query LoadItinerary($id: UUID!) { itinerary(id: $id) { id segments { confirmationCode startsAt ... on FlightSegment { ...FlightSegmentDetails } ... on HotelStay { city nights propertyName } } traveler { fullName id milesBalance } } }"
+}

@@ -1,0 +1,10 @@
+{
+  "useTypeImports": true,
+  "rawRequest": false,
+  "documentMode": "documentNode",
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Decimal": "string"
+  }
+}

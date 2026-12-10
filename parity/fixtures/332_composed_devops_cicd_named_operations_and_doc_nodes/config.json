@@ -1,0 +1,10 @@
+{
+  "useTypeImports": true,
+  "documentMode": "documentNodeImportFragments",
+  "useConsts": true,
+  "identifierName": "DevOpsNamed",
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

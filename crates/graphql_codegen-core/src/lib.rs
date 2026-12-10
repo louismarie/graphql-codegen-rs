@@ -15,6 +15,7 @@ pub mod ast;
 pub mod audit;
 pub mod cache;
 pub mod client_preset;
+pub mod compose;
 pub mod config;
 pub mod diff;
 pub mod doctor;
@@ -42,6 +43,7 @@ pub mod schema_ast;
 pub mod typed_document_node;
 pub mod typescript;
 pub mod validate;
+pub mod verify_query;
 pub mod vue_apollo;
 pub mod watch_graph;
 
@@ -54,6 +56,10 @@ pub use client_preset::{
     generate_client_preset, generate_document_hash, generate_persisted_query_manifest,
     normalize_and_print_document_node, ClientPresetConfig, ClientPresetOutput,
     PersistedDocumentsConfig, PersistedDocumentsMode,
+};
+pub use compose::{
+    compose_subgraphs, ComposeOptions, ComposedEntitySummary, CompositionDiagnostic,
+    CompositionReport, CompositionSeverity, CompositionSummary, SubgraphInput,
 };
 pub use config::{
     AddPlacement, AddPluginConfig, AvoidOptionals, AvoidOptionalsObject, CodegenConfig,
@@ -84,17 +90,23 @@ pub use near_operation_file::{
     generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
 };
 pub use sarif::{
-    audit_report_to_sarif, diff_report_to_sarif, diff_report_to_sarif_with_sources,
-    normalize_sarif_uri, SarifArtifactLocation, SarifDriver, SarifLocation, SarifLog,
-    SarifLogicalLocation, SarifMessage, SarifPhysicalLocation, SarifRegion,
-    SarifReportingConfiguration, SarifResult, SarifRule, SarifRun, SarifTool, SARIF_SCHEMA_URI,
-    SARIF_TOOL_INFORMATION_URI, SARIF_TOOL_NAME, SARIF_VERSION,
+    audit_report_to_sarif, compose_report_to_sarif, diff_report_to_sarif,
+    diff_report_to_sarif_with_sources, normalize_sarif_uri, SarifArtifactLocation, SarifDriver,
+    SarifLocation, SarifLog, SarifLogicalLocation, SarifMessage, SarifPhysicalLocation,
+    SarifRegion, SarifReportingConfiguration, SarifResult, SarifRule, SarifRun, SarifTool,
+    SARIF_SCHEMA_URI, SARIF_TOOL_INFORMATION_URI, SARIF_TOOL_NAME, SARIF_VERSION,
 };
 pub use schema::Schema;
 pub use validate::{
     validate_documents, validate_documents_with_options, validate_project, validate_schema_sources,
     validate_sourced_documents, DiagnosticLocation, DiagnosticSeverity, SourcedDocument,
     ValidationDiagnostic, ValidationOptions, ValidationReport,
+};
+pub use verify_query::{
+    verify_query, AllowlistEntry, PersistedAllowlist, QueryBudgets, QueryMetrics,
+    VerifyDenialReason, VerifyQueryOptions, VerifyQueryReport, VerifyQueryRequest,
+    DEFAULT_LIST_MULTIPLIER, DEFAULT_MAX_LIST_MULTIPLIER, DEFAULT_VERIFY_MAX_COMPLEXITY,
+    DEFAULT_VERIFY_MAX_DEPTH,
 };
 pub use watch_graph::{IncrementalGraph, InvalidationResult};
 

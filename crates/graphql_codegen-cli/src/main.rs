@@ -7,17 +7,19 @@ mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    audit_project, audit_report_to_sarif, build_schema, diagnose_workspace,
-    diff_report_to_sarif_with_sources, diff_schemas, fetch_introspection_json, format_graphql,
-    generate_client_preset, generate_near_operation_files, generate_persisted_query_manifest,
-    generate_with_output_path, is_http_url, parse_sourced_documents_with_warnings,
-    validate_project, validate_sourced_documents, write_if_changed, AddPluginConfig, AuditOptions,
-    AuditReport, AvoidOptionals, ClientPresetConfig, CodegenConfig, DoctorTargetInput,
-    DoctorWorkspaceInput, DocumentMode, IncrementalGraph, NamingConvention,
-    NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode, Plugin,
-    ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
-    TsConfigOptions, ValidationOptions, ValidationReport, WriteOutcome, WriteStats,
-    DEFAULT_MAX_SELECTION_DEPTH,
+    audit_project, audit_report_to_sarif, build_schema, compose_report_to_sarif, compose_subgraphs,
+    diagnose_workspace, diff_report_to_sarif_with_sources, diff_schemas, fetch_introspection_json,
+    format_graphql, generate_client_preset, generate_near_operation_files,
+    generate_persisted_query_manifest, generate_with_output_path, is_http_url,
+    parse_sourced_documents_with_warnings, validate_project, validate_sourced_documents,
+    verify_query, write_if_changed, AddPluginConfig, AuditOptions, AuditReport, AvoidOptionals,
+    ClientPresetConfig, CodegenConfig, ComposeOptions, DoctorTargetInput, DoctorWorkspaceInput,
+    DocumentMode, IncrementalGraph, NamingConvention, NearOperationFileConfig, PersistedAllowlist,
+    PersistedDocumentsConfig, PersistedDocumentsMode, Plugin, ScalarMapping, SchemaDiffReport,
+    SkipDocumentsValidation, Source, SourcedDocument, SubgraphInput, TsConfigOptions,
+    ValidationOptions, ValidationReport, VerifyQueryOptions, VerifyQueryRequest, WriteOutcome,
+    WriteStats, DEFAULT_LIST_MULTIPLIER, DEFAULT_MAX_SELECTION_DEPTH,
+    DEFAULT_VERIFY_MAX_COMPLEXITY, DEFAULT_VERIFY_MAX_DEPTH,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,6 +65,129 @@ enum Command {
     Audit(AuditArgs),
     /// Inspect codegen.ts/codegen.yml, tsconfig.json, and schema/document globs for migration and production pitfalls
     Doctor(DoctorArgs),
+    /// Compose multiple Apollo Federation v2 subgraph SDLs into a unified deterministic supergraph/API schema with conflict validation
+    Compose(ComposeArgs),
+    /// Verify an incoming GraphQL operation or SHA-256 hash against a persisted-operations manifest allowlist with depth & complexity budgets
+    #[command(name = "verify-query")]
+    VerifyQuery(VerifyQueryArgs),
+}
+
+#[derive(Debug, Clone, Args)]
+struct ComposeArgs {
+    /// Subgraph SDL file path(s), glob pattern(s), or `name=path` mappings (e.g. `users=subgraphs/users.graphql`)
+    #[arg(required = true)]
+    subgraphs: Vec<String>,
+
+    /// Optional output path for the composed SDL (`-` writes to stdout; defaults to stdout for `--format sdl`)
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+
+    /// Emit machine-readable JSON composition report to stdout (shorthand for `--format json`)
+    #[arg(long)]
+    json: bool,
+
+    /// Output format (`sdl`, `json`, or `sarif` for OASIS SARIF 2.1.0 CI code-scanning)
+    #[arg(long, default_value = "sdl")]
+    format: String,
+
+    /// Emit Federation supergraph SDL with `@join__graph`/`@join__type`/`@join__field` directives instead of stripped public API SDL
+    #[arg(long)]
+    supergraph: bool,
+
+    /// Retain `@inaccessible` types, fields, arguments, input fields, and enum values in the composed SDL
+    #[arg(long)]
+    keep_inaccessible: bool,
+
+    /// Retain Federation v2 internal directives (`@key`, `@shareable`, etc.) in the composed public API SDL
+    #[arg(long)]
+    keep_federation_directives: bool,
+
+    /// Exit with non-zero status on composition warnings as well as errors
+    #[arg(long)]
+    strict: bool,
+
+    /// Allow subgraph or output paths outside the current working directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress human-readable status messages (exit code and stdout output still apply)
+    #[arg(long)]
+    silent: bool,
+}
+
+#[derive(Debug, Clone, Args)]
+struct VerifyQueryArgs {
+    /// Path to a persisted-operations / APQ JSON manifest (`manifest.json` or `persisted-documents.json`)
+    #[arg(short, long)]
+    manifest: PathBuf,
+
+    /// Incoming GraphQL operation document string
+    #[arg(short, long, conflicts_with_all = ["query_file", "stdin"])]
+    query: Option<String>,
+
+    /// Path to a GraphQL file containing the incoming operation document
+    #[arg(short = 'f', long = "query-file", conflicts_with_all = ["query", "stdin"])]
+    query_file: Option<PathBuf>,
+
+    /// Read incoming GraphQL operation document from stdin
+    #[arg(long, conflicts_with_all = ["query", "query_file"])]
+    stdin: bool,
+
+    /// Incoming SHA-256 (or SHA-1) persisted query hash (`sha256:<hex>` or bare hex digest)
+    #[arg(long)]
+    hash: Option<String>,
+
+    /// Target operation name when the GraphQL document contains multiple operations
+    #[arg(long)]
+    operation_name: Option<String>,
+
+    /// Optional GraphQL schema file path(s) or glob pattern(s) for schema-aware list complexity & validation
+    #[arg(short, long = "schema")]
+    schema: Vec<String>,
+
+    /// Also validate the incoming operation against `--schema`
+    #[arg(long)]
+    validate: bool,
+
+    /// Maximum allowed selection nesting depth (`0` disables depth cap)
+    #[arg(long, default_value_t = DEFAULT_VERIFY_MAX_DEPTH)]
+    max_depth: usize,
+
+    /// Maximum allowed query complexity budget (`0` disables complexity cap)
+    #[arg(long, default_value_t = DEFAULT_VERIFY_MAX_COMPLEXITY)]
+    max_complexity: usize,
+
+    /// Optional maximum allowed field alias count budget
+    #[arg(long)]
+    max_aliases: Option<usize>,
+
+    /// Base complexity cost per scalar/leaf field
+    #[arg(long, default_value_t = 1)]
+    scalar_cost: usize,
+
+    /// Base complexity cost per composite/object field
+    #[arg(long, default_value_t = 1)]
+    object_cost: usize,
+
+    /// Default multiplier applied to schema list fields without an explicit pagination argument
+    #[arg(long, default_value_t = DEFAULT_LIST_MULTIPLIER)]
+    default_list_multiplier: usize,
+
+    /// Custom per-field base cost override (`Type.field=COST` or `field=COST`, repeatable)
+    #[arg(long = "field-cost", value_name = "FIELD=COST")]
+    field_costs: Vec<String>,
+
+    /// Emit machine-readable JSON verdict (`VerifyQueryReport`) to stdout
+    #[arg(long)]
+    json: bool,
+
+    /// Allow manifest, query, or schema paths outside the current working directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress human-readable output (exit code and `--json` stdout still apply)
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Default, Args)]
@@ -3613,6 +3738,333 @@ fn run_doctor(args: &DoctorArgs) -> Result<ExitCode, String> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ComposeOutputFormat {
+    Sdl,
+    Json,
+    Sarif,
+}
+
+fn resolve_compose_format(json_flag: bool, format: &str) -> Result<ComposeOutputFormat, String> {
+    match format.trim().to_ascii_lowercase().as_str() {
+        "" | "sdl" => Ok(if json_flag {
+            ComposeOutputFormat::Json
+        } else {
+            ComposeOutputFormat::Sdl
+        }),
+        "json" => Ok(ComposeOutputFormat::Json),
+        "sarif" => {
+            if json_flag {
+                Err("cannot combine `--json` with `--format sarif`".to_string())
+            } else {
+                Ok(ComposeOutputFormat::Sarif)
+            }
+        }
+        other => Err(format!(
+            "unsupported --format \"{other}\" (supported: sdl, json, sarif)"
+        )),
+    }
+}
+
+fn derive_subgraph_name(path: &Path) -> String {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .map(ToString::to_string)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "subgraph".to_string())
+}
+
+fn parse_subgraph_spec(raw: &str) -> (Option<String>, &str) {
+    if let Some((lhs, rhs)) = raw.split_once('=') {
+        let name = lhs.trim();
+        let target = rhs.trim();
+        if !name.is_empty()
+            && !target.is_empty()
+            && !name.contains('/')
+            && !name.contains('\\')
+            && !name.contains('*')
+        {
+            return (Some(name.to_string()), target);
+        }
+    }
+    (None, raw)
+}
+
+fn run_compose(args: &ComposeArgs) -> Result<ExitCode, String> {
+    let fmt = resolve_compose_format(args.json, &args.format)?;
+    let base_dir = Path::new(".");
+    let mut inputs: Vec<SubgraphInput> = Vec::new();
+    let mut seen_paths: BTreeSet<PathBuf> = BTreeSet::new();
+
+    for spec in &args.subgraphs {
+        let (explicit_name, target) = parse_subgraph_spec(spec);
+        let p = Path::new(target);
+        let matched_paths: Vec<PathBuf> = if p.is_file() {
+            ensure_within_root(base_dir, p, "subgraph SDL", args.allow_unsafe_paths)?;
+            vec![p.to_path_buf()]
+        } else {
+            let expanded = glob::expand_patterns(base_dir, &[target.to_string()])?;
+            if expanded.is_empty() {
+                return Err(format!("subgraph SDL not found: \"{target}\""));
+            }
+            for ep in &expanded {
+                ensure_within_root(base_dir, ep, "subgraph SDL", args.allow_unsafe_paths)?;
+            }
+            expanded
+        };
+
+        if explicit_name.is_some() && matched_paths.len() > 1 {
+            return Err(format!(
+                "explicit subgraph name in \"{spec}\" matched {} files; pass individual files or omit `name=` for globs",
+                matched_paths.len()
+            ));
+        }
+
+        for path in matched_paths {
+            if !seen_paths.insert(path.clone()) {
+                continue;
+            }
+            let sdl = fs::read_to_string(&path)
+                .map_err(|e| format!("failed to read subgraph {}: {e}", path.display()))?;
+            let name = explicit_name
+                .clone()
+                .unwrap_or_else(|| derive_subgraph_name(&path));
+            let source_name = path.to_string_lossy().replace('\\', "/");
+            inputs.push(SubgraphInput::new(name, source_name, sdl));
+        }
+    }
+
+    let options = ComposeOptions {
+        strip_inaccessible: !args.keep_inaccessible,
+        strip_federation_directives: !args.keep_federation_directives,
+        emit_supergraph: args.supergraph || matches!(fmt, ComposeOutputFormat::Json),
+    };
+
+    let report = compose_subgraphs(&inputs, &options);
+    let selected_sdl = if args.supergraph {
+        report.supergraph_sdl.as_deref()
+    } else {
+        report.api_sdl.as_deref()
+    };
+
+    // Write composed SDL file if `--output <path>` was requested and composition succeeded
+    if let (Some(out_path), Some(sdl)) = (&args.output, selected_sdl) {
+        if out_path != Path::new("-") {
+            ensure_within_root(
+                base_dir,
+                out_path,
+                "compose output",
+                args.allow_unsafe_paths,
+            )?;
+            if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("failed to create directory {}: {e}", parent.display()))?;
+            }
+            fs::write(out_path, sdl)
+                .map_err(|e| format!("failed to write {}: {e}", out_path.display()))?;
+        }
+    }
+
+    match fmt {
+        ComposeOutputFormat::Json => {
+            let json = serde_json::to_string_pretty(&report)
+                .map_err(|e| format!("failed to serialize composition JSON report: {e}"))?;
+            println!("{json}");
+        }
+        ComposeOutputFormat::Sarif => {
+            let sarif = compose_report_to_sarif(&report);
+            let json = sarif
+                .to_json_pretty()
+                .map_err(|e| format!("failed to serialize SARIF composition report: {e}"))?;
+            println!("{json}");
+        }
+        ComposeOutputFormat::Sdl => {
+            if !report.diagnostics.is_empty() && !args.silent {
+                for diag in &report.diagnostics {
+                    eprintln!("{diag}");
+                }
+            }
+            if let Some(sdl) = selected_sdl {
+                match &args.output {
+                    None => print!("{sdl}"),
+                    Some(p) if p == Path::new("-") => print!("{sdl}"),
+                    Some(p) => {
+                        if !args.silent {
+                            eprintln!(
+                                "Composed {} subgraph(s) ({} type(s), {} entit(y/ies), {} @inaccessible stripped) -> {}.",
+                                report.summary.subgraphs,
+                                report.summary.types,
+                                report.summary.entities,
+                                report.summary.inaccessible_stripped,
+                                p.display()
+                            );
+                        }
+                    }
+                }
+            } else if !args.silent {
+                eprintln!(
+                    "Federation v2 composition failed: {} error(s), {} warning(s).",
+                    report.summary.errors, report.summary.warnings
+                );
+            }
+        }
+    }
+
+    if report.has_errors() || (args.strict && report.has_warnings()) {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
+fn parse_field_cost_arg(raw: &str) -> Result<(String, usize), String> {
+    let Some((k, v)) = raw.split_once('=') else {
+        return Err(format!(
+            "invalid --field-cost \"{raw}\" (expected `Type.field=COST` or `field=COST`)"
+        ));
+    };
+    let key = k.trim();
+    if key.is_empty() {
+        return Err(format!("invalid --field-cost \"{raw}\": empty field name"));
+    }
+    let cost = v.trim().parse::<usize>().map_err(|_| {
+        format!("invalid --field-cost \"{raw}\": cost must be a non-negative integer")
+    })?;
+    Ok((key.to_string(), cost))
+}
+
+fn run_verify_query(args: &VerifyQueryArgs) -> Result<ExitCode, String> {
+    let base_dir = Path::new(".");
+    ensure_within_root(
+        base_dir,
+        &args.manifest,
+        "persisted manifest",
+        args.allow_unsafe_paths,
+    )?;
+    let manifest_raw = fs::read_to_string(&args.manifest)
+        .map_err(|e| format!("failed to read manifest {}: {e}", args.manifest.display()))?;
+    let allowlist = PersistedAllowlist::from_json(&manifest_raw).map_err(|e| e.to_string())?;
+
+    let loaded_query: Option<String> = if let Some(inline) = &args.query {
+        Some(inline.clone())
+    } else if let Some(qpath) = &args.query_file {
+        ensure_within_root(base_dir, qpath, "query file", args.allow_unsafe_paths)?;
+        Some(
+            fs::read_to_string(qpath)
+                .map_err(|e| format!("failed to read query file {}: {e}", qpath.display()))?,
+        )
+    } else if args.stdin {
+        use std::io::Read;
+        let mut buf = String::new();
+        std::io::stdin()
+            .read_to_string(&mut buf)
+            .map_err(|e| format!("failed to read query from stdin: {e}"))?;
+        Some(buf)
+    } else {
+        None
+    };
+
+    if loaded_query.is_none() && args.hash.is_none() {
+        return Err(
+            "missing query or hash: pass `--query <GQL>`, `--query-file <PATH>`, `--stdin`, and/or `--hash <SHA256>`."
+                .to_string(),
+        );
+    }
+
+    let schema = if args.schema.is_empty() {
+        if args.validate {
+            return Err("`--validate` requires at least one `--schema <PATH>`.".to_string());
+        }
+        None
+    } else {
+        let entries = schema_entries_from_cli(&args.schema, &[]);
+        let sources = load_schema_sources(base_dir, &entries, false, args.allow_unsafe_paths)?;
+        Some(build_schema(&sources).map_err(|e| e.to_string())?)
+    };
+
+    let mut field_costs = BTreeMap::new();
+    for raw in &args.field_costs {
+        let (k, cost) = parse_field_cost_arg(raw)?;
+        field_costs.insert(k, cost);
+    }
+
+    let options = VerifyQueryOptions {
+        max_depth: if args.max_depth == 0 {
+            None
+        } else {
+            Some(args.max_depth)
+        },
+        max_complexity: if args.max_complexity == 0 {
+            None
+        } else {
+            Some(args.max_complexity)
+        },
+        max_aliases: args.max_aliases,
+        scalar_cost: args.scalar_cost,
+        object_cost: args.object_cost,
+        default_list_multiplier: args.default_list_multiplier,
+        field_costs,
+        validate_against_schema: args.validate,
+        ..VerifyQueryOptions::default()
+    };
+
+    let request = VerifyQueryRequest {
+        query: loaded_query.as_deref(),
+        hash: args.hash.as_deref(),
+        operation_name: args.operation_name.as_deref(),
+    };
+
+    let report = verify_query(&allowlist, &request, schema.as_ref(), &options);
+
+    if args.json {
+        let json = serde_json::to_string_pretty(&report)
+            .map_err(|e| format!("failed to serialize verify-query JSON report: {e}"))?;
+        println!("{json}");
+    } else if !args.silent {
+        if report.allowed {
+            let hash_info = report.matched_hash.as_deref().unwrap_or("<matched>");
+            if let Some(m) = &report.metrics {
+                let op_label = m.operation_name.as_deref().unwrap_or("<anonymous>");
+                println!(
+                    "ALLOW: {} \"{}\" matched {} (depth: {}, complexity: {}, fields: {}, aliases: {}).",
+                    m.operation_kind,
+                    op_label,
+                    hash_info,
+                    m.depth,
+                    m.complexity,
+                    m.field_count,
+                    m.alias_count
+                );
+            } else {
+                println!("ALLOW: matched {hash_info}.");
+            }
+        } else {
+            if let Some(m) = &report.metrics {
+                eprintln!(
+                    "DENY: {} (depth: {}, complexity: {}, fields: {}, aliases: {}, in_allowlist: {}):",
+                    m.operation_name.as_deref().unwrap_or("<anonymous>"),
+                    m.depth,
+                    m.complexity,
+                    m.field_count,
+                    m.alias_count,
+                    report.in_allowlist
+                );
+            } else {
+                eprintln!("DENY (in_allowlist: {}):", report.in_allowlist);
+            }
+            for r in &report.reasons {
+                eprintln!("  - {r}");
+            }
+        }
+    }
+
+    if report.allowed {
+        Ok(ExitCode::SUCCESS)
+    } else {
+        Ok(ExitCode::FAILURE)
+    }
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -3622,7 +4074,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, typescript-apollo-client-helpers, typescript-document-nodes, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], doctor [--json], --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, typescript-apollo-client-helpers, typescript-document-nodes, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2 compose [--format sarif], verify-query APQ allowlist gate, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], doctor [--json], --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -3676,12 +4128,43 @@ fn main() -> ExitCode {
         };
     }
 
+    if let Some(Command::Compose(args)) = &cli.command {
+        return match run_compose(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
+    if let Some(Command::VerifyQuery(args)) = &cli.command {
+        return match run_verify_query(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
         Some(Command::Validate(args)) => (args.silent, run_validate(args)),
         Some(Command::Init(args)) => (args.silent, run_init(args)),
         Some(Command::Manifest(args)) => (args.silent, run_manifest(args)),
-        Some(Command::Diff(_) | Command::Fmt(_) | Command::Audit(_) | Command::Doctor(_)) => {
+        Some(
+            Command::Diff(_)
+            | Command::Fmt(_)
+            | Command::Audit(_)
+            | Command::Doctor(_)
+            | Command::Compose(_)
+            | Command::VerifyQuery(_),
+        ) => {
             unreachable!()
         }
         None if has_direct_generate_args(&cli.direct) => {
@@ -3689,7 +4172,7 @@ fn main() -> ExitCode {
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs doctor --json`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs compose`, `graphql-codegen-rs verify-query`, `graphql-codegen-rs doctor --json`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;

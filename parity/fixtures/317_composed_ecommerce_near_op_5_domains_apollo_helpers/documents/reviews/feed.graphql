@@ -1,0 +1,8 @@
+query LoadRecentReviews($limit: Int = 5) {
+  recentReviews(limit: $limit) {
+    id
+    rating
+    body
+    product { ...SharedProductFields }
+  }
+}

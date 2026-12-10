@@ -1,0 +1,6 @@
+query OpenIncidents($fullName: ID!) {
+  repository(fullName: $fullName) {
+    fullName
+    openIncidents { id severity summary openedAt }
+  }
+}

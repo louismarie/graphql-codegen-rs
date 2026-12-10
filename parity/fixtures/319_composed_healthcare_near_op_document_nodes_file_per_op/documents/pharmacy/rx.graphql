@@ -1,0 +1,7 @@
+mutation PrescribeMed($input: IssueRxInput!) {
+  issuePrescription(input: $input) { rxNumber medication dosageMg }
+}
+
+subscription StreamEncounter($mrn: ID!) {
+  encounterStatusChanged(mrn: $mrn) { id triage }
+}

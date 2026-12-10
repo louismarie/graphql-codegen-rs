@@ -1,0 +1,3 @@
+query FetchSeatUsage($id: ID!) {
+  organization(id: $id) { id seatLimit activeSeats overageSeats }
+}

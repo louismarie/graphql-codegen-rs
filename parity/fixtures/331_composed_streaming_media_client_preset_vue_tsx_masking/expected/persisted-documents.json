@@ -1,0 +1,4 @@
+{
+  "sha256:96e79ec5b9f213244c9a190870d3c4ebde69709907afaab69b21cbaf3aaaa3c6": "fragment MediaTile on Media { id matchScore streamUrl title watchCount } query GetMediaItem($id: ID!) { media(id: $id) { ...MediaTile ... on Film { runtimeMinutes } ... on Series { seasons } } }",
+  "sha256:91647604006a43d24d182dd85d3701275729b006f38889cade7b8b200ddc8b16": "fragment MediaTile on Media { id matchScore streamUrl title watchCount } query LoadWatchlist($id: ID!) { viewer(id: $id) { id username watchlist { ...MediaTile } } }"
+}

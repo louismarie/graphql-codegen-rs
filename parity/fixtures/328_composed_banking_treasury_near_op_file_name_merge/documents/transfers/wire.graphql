@@ -1,0 +1,8 @@
+mutation SendWire($sourceIban: ID!, $target: TransferTargetInput!, $amount: Decimal!) {
+  initiateWire(sourceIban: $sourceIban, target: $target, amount: $amount) {
+    reference
+    amount
+    currency
+    executedAt
+  }
+}

@@ -1,0 +1,29 @@
+fragment ProductPrices on Product {
+  sku
+  title
+  listPrice
+  shippingFee
+  discountPercent
+}
+
+query SearchShop($q: String!, $limit: Int = 10) {
+  searchCatalog(query: $q, limit: $limit) {
+    __typename
+    ... on Product {
+      ...ProductPrices
+      inStock
+    }
+    ... on Bundle {
+      sku
+      title
+      items { sku title }
+    }
+  }
+}
+
+mutation HoldInventory($input: ReserveStockInput!) {
+  reserveStock(input: $input) {
+    sku
+    availableQty
+  }
+}

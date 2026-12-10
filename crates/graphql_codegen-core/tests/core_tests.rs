@@ -2061,4 +2061,287 @@ proptest! {
         let r2 = graphql_codegen_core::diagnose_workspace(&workspace);
         prop_assert_eq!(r1, r2);
     }
+
+    #[test]
+    fn pass15_compose_subgraphs_never_panics_and_is_order_independent(
+        sdl_a in "[a-zA-Z0-9_ \n\"'{}():!@\\[\\]=,]{0,160}",
+        sdl_b in "[a-zA-Z0-9_ \n\"'{}():!@\\[\\]=,]{0,160}",
+        strip_inaccessible in any::<bool>(),
+        strip_fed in any::<bool>(),
+    ) {
+        let sub_a = graphql_codegen_core::SubgraphInput::new("alpha", "subgraphs/alpha.graphql", sdl_a);
+        let sub_b = graphql_codegen_core::SubgraphInput::new("beta", "subgraphs/beta.graphql", sdl_b);
+        let opts = graphql_codegen_core::ComposeOptions {
+            strip_inaccessible,
+            strip_federation_directives: strip_fed,
+            emit_supergraph: true,
+        };
+        let r_ab = graphql_codegen_core::compose_subgraphs(&[sub_a.clone(), sub_b.clone()], &opts);
+        let r_ba = graphql_codegen_core::compose_subgraphs(&[sub_b, sub_a], &opts);
+        prop_assert_eq!(r_ab.ok, r_ba.ok);
+        prop_assert_eq!(&r_ab.api_sdl, &r_ba.api_sdl);
+        prop_assert_eq!(&r_ab.supergraph_sdl, &r_ba.supergraph_sdl);
+        prop_assert_eq!(&r_ab.diagnostics, &r_ba.diagnostics);
+
+        let sarif = r_ab.to_sarif();
+        prop_assert_eq!(sarif.version, graphql_codegen_core::SARIF_VERSION);
+        prop_assert_eq!(sarif.runs.len(), 1);
+        for res in &sarif.runs[0].results {
+            prop_assert!(res.rule_index < sarif.runs[0].tool.driver.rules.len());
+            prop_assert_eq!(&sarif.runs[0].tool.driver.rules[res.rule_index].id, &res.rule_id);
+            prop_assert!(!res.locations.is_empty());
+            prop_assert!(res.locations[0].physical_location.region.start_line >= 1);
+            prop_assert!(res.locations[0].physical_location.region.start_column >= 1);
+        }
+    }
+
+    #[test]
+    fn pass15_verify_query_never_panics_and_canonicalizes_comments_whitespace(
+        manifest_raw in ".*",
+        query_raw in "[a-zA-Z0-9_ \n\"'{}():!@$\\.\\[\\]#]{0,160}",
+        hash_raw in "[a-zA-Z0-9:_-]{0,80}",
+        max_depth in 0usize..12,
+        max_complexity in 0usize..200,
+    ) {
+        let _ = graphql_codegen_core::PersistedAllowlist::from_json(&manifest_raw);
+
+        let mut map = std::collections::BTreeMap::new();
+        map.insert(
+            "sha256:fixed".to_string(),
+            "query Ping { ping }".to_string(),
+        );
+        let allowlist = graphql_codegen_core::PersistedAllowlist::from_map(&map);
+        let opts = graphql_codegen_core::VerifyQueryOptions {
+            max_depth: if max_depth == 0 { None } else { Some(max_depth) },
+            max_complexity: if max_complexity == 0 { None } else { Some(max_complexity) },
+            ..graphql_codegen_core::VerifyQueryOptions::default()
+        };
+        let r1 = graphql_codegen_core::verify_query(
+            &allowlist,
+            &graphql_codegen_core::VerifyQueryRequest {
+                query: Some(&query_raw),
+                hash: if hash_raw.is_empty() { None } else { Some(&hash_raw) },
+                operation_name: None,
+            },
+            None,
+            &opts,
+        );
+        let r2 = graphql_codegen_core::verify_query(
+            &allowlist,
+            &graphql_codegen_core::VerifyQueryRequest {
+                query: Some(&query_raw),
+                hash: if hash_raw.is_empty() { None } else { Some(&hash_raw) },
+                operation_name: None,
+            },
+            None,
+            &opts,
+        );
+        prop_assert_eq!(r1, r2);
+    }
+}
+
+#[test]
+fn pass15_compose_advanced_federation_v2_features_and_conflicts() {
+    use graphql_codegen_core::{compose_subgraphs, ComposeOptions, SubgraphInput};
+    use std::collections::BTreeSet;
+
+    // 1. Custom @link alias, composite nested @key, @interfaceObject, @override transfer, enum merging
+    let media_core = SubgraphInput::new(
+        "media",
+        "media.graphql",
+        r#"
+extend schema @link(
+  url: "https://specs.apollo.dev/federation/v2.5",
+  import: [{ name: "@key", as: "@entityKey" }, "@shareable", "@inaccessible"]
+)
+
+enum ContentRating {
+  G
+  PG
+  R
+  INTERNAL_UNRATED @inaccessible
+}
+
+interface Media @entityKey(fields: "id") {
+  id: ID!
+  title: String!
+}
+
+type TenantRef @shareable {
+  slug: String!
+}
+
+type Movie implements Media @entityKey(fields: "id tenant { slug }") {
+  id: ID!
+  tenant: TenantRef!
+  title: String!
+  rating: ContentRating!
+  legacyScore: Int!
+}
+
+type Query {
+  media(id: ID!): Media
+}
+"#,
+    );
+    let media_reviews = SubgraphInput::new(
+        "reviews",
+        "reviews.graphql",
+        r#"
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.5", import: ["@key", "@interfaceObject", "@override", "@shareable"])
+
+type Media @key(fields: "id") @interfaceObject {
+  id: ID!
+  reviewCount: Int!
+}
+
+type TenantRef @shareable {
+  slug: String!
+}
+
+type Movie @key(fields: "id tenant { slug }") {
+  id: ID!
+  tenant: TenantRef!
+  legacyScore: Int! @override(from: "media")
+}
+"#,
+    );
+
+    let ok_report = compose_subgraphs(&[media_core, media_reviews], &ComposeOptions::default());
+    assert!(
+        ok_report.ok,
+        "expected clean advanced Federation v2 composition, got {:?}",
+        ok_report.diagnostics
+    );
+    let api = ok_report.api_sdl.as_deref().expect("api_sdl");
+    assert!(api.contains("interface Media"));
+    assert!(api.contains("reviewCount: Int!"));
+    assert!(!api.contains("INTERNAL_UNRATED"));
+    let schema = ok_report.build_schema().expect("composed schema builds");
+    // `@interfaceObject` field `reviewCount` must be propagated to implementing type `Movie`!
+    assert!(schema.field("Media", "reviewCount").is_some());
+    assert!(schema.field("Movie", "reviewCount").is_some());
+
+    // 2. Conflict suite: override cycle, override collision, inaccessible required arg & input field,
+    //    requires non-external field, invalid nested key field, and type kind mismatch.
+    let bad_a = SubgraphInput::new(
+        "subA",
+        "a.graphql",
+        r#"
+input CreateInput {
+  requiredHidden: String! @inaccessible
+  title: String!
+}
+type Widget @key(fields: "id") {
+  id: ID!
+  price: Int! @override(from: "subB")
+  localWeight: Int!
+  badReq: Int! @requires(fields: "localWeight")
+  search(secretFilter: String! @inaccessible): [String!]!
+}
+type Clash { id: ID! }
+"#,
+    );
+    let bad_b = SubgraphInput::new(
+        "subB",
+        "b.graphql",
+        r#"
+type Widget @key(fields: "nonexistent") {
+  id: ID!
+  price: Int! @override(from: "subA")
+}
+enum Clash { A B }
+"#,
+    );
+    let bad_report = compose_subgraphs(&[bad_a, bad_b], &ComposeOptions::default());
+    assert!(!bad_report.ok);
+    let codes: BTreeSet<&str> = bad_report.diagnostics.iter().map(|d| d.code).collect();
+    assert!(codes.contains("OVERRIDE_CYCLE"), "{codes:?}");
+    assert!(codes.contains("REQUIRES_NOT_EXTERNAL"), "{codes:?}");
+    assert!(codes.contains("KEY_UNKNOWN_FIELD"), "{codes:?}");
+    assert!(codes.contains("TYPE_KIND_MISMATCH"), "{codes:?}");
+    assert!(
+        codes.contains("INACCESSIBLE_REQUIRED_ARGUMENT"),
+        "{codes:?}"
+    );
+    assert!(
+        codes.contains("INACCESSIBLE_REQUIRED_INPUT_FIELD"),
+        "{codes:?}"
+    );
+}
+
+#[test]
+fn pass15_verify_query_apollo_v1_manifest_aliases_field_costs_and_fragment_bomb() {
+    use graphql_codegen_core::{
+        verify_query, PersistedAllowlist, VerifyQueryOptions, VerifyQueryRequest,
+    };
+
+    // 1. Apollo Persisted Query Manifest v1 format + custom field costs + alias cap
+    let apollo_manifest = r#"{
+  "format": "apollo-persisted-query-manifest",
+  "version": 1,
+  "operations": [
+    {
+      "id": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+      "name": "SearchCatalog",
+      "type": "query",
+      "body": "query SearchCatalog { a: search(limit: 4) { id title } b: search(limit: 4) { id } }"
+    }
+  ]
+}"#;
+    let allowlist = PersistedAllowlist::from_json(apollo_manifest).expect("apollo v1 manifest");
+    assert_eq!(allowlist.len(), 1);
+
+    let mut opts = VerifyQueryOptions {
+        max_depth: Some(5),
+        max_complexity: Some(50),
+        max_aliases: Some(1),
+        ..VerifyQueryOptions::default()
+    };
+    opts.field_costs.insert("search".to_string(), 10);
+
+    let res = verify_query(
+        &allowlist,
+        &VerifyQueryRequest {
+            query: None,
+            hash: Some("abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"),
+            operation_name: None,
+        },
+        None,
+        &opts,
+    );
+    assert!(!res.allowed);
+    assert!(res.in_allowlist);
+    assert!(res.reasons.iter().any(|r| r.code == "MAX_ALIASES_EXCEEDED"));
+    let metrics = res.metrics.expect("metrics");
+    // a: search = 10 + 4 * 2 = 18; b: search = 10 + 4 * 1 = 14 => total 32
+    assert_eq!(metrics.complexity, 32);
+    assert_eq!(metrics.alias_count, 2);
+    assert_eq!(metrics.depth, 2);
+
+    // 2. Diamond-DAG fragment bomb must terminate instantaneously and DENY cleanly!
+    let mut bomb = String::from("query Bomb { root { ...F0 } }\n");
+    for i in 0..24 {
+        let next = i + 1;
+        bomb.push_str(&format!(
+            "fragment F{i} on Node {{ ...F{next} ...F{next} }}\n"
+        ));
+    }
+    bomb.push_str("fragment F24 on Node { id }\n");
+
+    let bomb_report = verify_query(
+        &allowlist,
+        &VerifyQueryRequest {
+            query: Some(&bomb),
+            hash: None,
+            operation_name: None,
+        },
+        None,
+        &VerifyQueryOptions::default(),
+    );
+    assert!(!bomb_report.allowed);
+    assert!(bomb_report
+        .reasons
+        .iter()
+        .any(|r| r.code == "WORK_BUDGET_EXCEEDED"));
 }

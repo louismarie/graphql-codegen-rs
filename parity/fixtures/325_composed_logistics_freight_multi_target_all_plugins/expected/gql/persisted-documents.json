@@ -1,0 +1,4 @@
+{
+  "sha256:2bfa76c08c45efd746c3f0d9515c01151ac810ea4ed654e9c4151edc6ebc66ed": "fragment CheckpointRow on Checkpoint { location recordedAt status } query TrackShipment($trackingId: ID!) { shipment(trackingId: $trackingId) { carrier { name scac } checkpoints { ...CheckpointRow } delivered estimatedDutyUsd hsCode mode trackingId weightKg } }",
+  "sha256:9517767ac5fa6681dfa848105d26c99661afe1292883d3d2d67b44367c728915": "fragment CheckpointRow on Checkpoint { location recordedAt status } subscription LiveCheckpoints($trackingId: ID!) { shipmentCheckpoints(trackingId: $trackingId) { ...CheckpointRow } }"
+}

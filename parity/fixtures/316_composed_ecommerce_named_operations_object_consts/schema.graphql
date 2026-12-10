@@ -1,0 +1,83 @@
+type Address {
+  city: String!
+  countryCode: String!
+  postalCode: String!
+}
+
+type Bundle implements Merchandisable {
+  items: [Product!]!
+  sku: String!
+  title: String!
+}
+
+union CatalogEntry = Bundle | Product
+
+type Customer {
+  createdAt: DateTime!
+  defaultAddress: Address
+  displayName: String!
+  email: String!
+  id: ID!
+  reviews: [Review!]!
+  tier: CustomerTier!
+}
+
+enum CustomerTier {
+  PLUS
+  STANDARD
+  VIP
+}
+
+scalar DateTime
+
+interface Merchandisable {
+  sku: String!
+  title: String!
+}
+
+scalar Money
+
+type Mutation {
+  reserveStock(input: ReserveStockInput!): Product!
+}
+
+type Product implements Merchandisable {
+  availableQty: Int!
+  averageRating: Float!
+  category: String!
+  discountPercent: Int!
+  inStock: Boolean!
+  listPrice: Money!
+  reviews: [Review!]!
+  shippingFee: Money!
+  sku: String!
+  title: String!
+  warehouse: Warehouse!
+  weightGrams: Int!
+}
+
+type Query {
+  customer(id: ID!): Customer
+  product(sku: String!): Product
+  recentReviews(limit: Int = 10): [Review!]!
+  searchCatalog(limit: Int = 20, query: String!): [CatalogEntry!]!
+}
+
+input ReserveStockInput {
+  quantity: Int!
+  sku: String!
+}
+
+type Review {
+  author: Customer!
+  body: String!
+  createdAt: DateTime!
+  id: ID!
+  product: Product!
+  rating: Int!
+}
+
+type Warehouse {
+  code: String!
+  region: String!
+}

@@ -1,0 +1,72 @@
+type AuditEvent {
+  action: String!
+  actor: String!
+  id: ID!
+  occurredAt: DateTime!
+}
+
+input CreditTargetInput @oneOf {
+  slug: String
+  workspaceId: ID
+}
+
+scalar DateTime
+
+scalar Money
+
+type Mutation {
+  applyCredit(amount: Money!, target: CreditTargetInput!): Workspace!
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Project implements Node {
+  id: ID!
+  key: String!
+  title: String!
+  workspace: Workspace!
+}
+
+type Query {
+  workspace(id: ID!): Workspace
+  workspaces(after: String, first: Int = 20): WorkspaceConnection!
+}
+
+type Subscription {
+  workspaceEvents(workspaceId: ID!): AuditEvent!
+}
+
+type Workspace implements Node {
+  createdAt: DateTime!
+  id: ID!
+  monthlySpend: Money!
+  name: String!
+  plan: WorkspacePlan!
+  projects: [Project!]!
+  recentEvents(limit: Int = 10): [AuditEvent!]!
+  slug: String!
+}
+
+type WorkspaceConnection {
+  edges: [WorkspaceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type WorkspaceEdge {
+  cursor: String!
+  node: Workspace!
+}
+
+enum WorkspacePlan {
+  ENTERPRISE
+  SCALE
+  STARTER
+}

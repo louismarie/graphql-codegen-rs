@@ -1,0 +1,23 @@
+fragment InvoiceLine on Invoice {
+  id
+  number
+  state
+  total
+  issuedAt
+}
+
+query GetInvoice($id: ID!) {
+  invoice(id: $id) {
+    ...InvoiceLine
+    organization { id slug }
+  }
+}
+
+mutation UpgradeOrgPlan($input: UpgradePlanInput!) {
+  upgradePlan(input: $input) {
+    id
+    plan
+    seatLimit
+    overageSeats
+  }
+}

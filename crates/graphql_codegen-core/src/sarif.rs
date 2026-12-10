@@ -1,4 +1,4 @@
-//! OASIS SARIF 2.1.0 report emitter for `audit` and `diff` CI code-scanning integrations.
+//! OASIS SARIF 2.1.0 report emitter for `audit`, `diff`, and `compose` CI code-scanning integrations.
 //!
 //! Produces deterministic, schema-valid SARIF 2.1.0 JSON ready for direct upload to GitHub
 //! Code Scanning (`github/codeql-action/upload-sarif`) and GitLab SAST / Security dashboards.
@@ -6,6 +6,7 @@
 use crate::ast::{Definition, TypeDefinition};
 use crate::audit::{AuditReport, AuditSeverity};
 use crate::cache::sha256_hex;
+use crate::compose::{CompositionReport, CompositionSeverity};
 use crate::diff::{ChangeType, Criticality, SchemaDiffReport};
 use crate::{introspection, is_blank, parser, Source};
 use serde::Serialize;
@@ -674,6 +675,145 @@ pub fn diff_report_to_sarif_with_sources(
     }
 }
 
+fn compose_severity_to_sarif_level(severity: CompositionSeverity) -> &'static str {
+    match severity {
+        CompositionSeverity::Error => "error",
+        CompositionSeverity::Warning => "warning",
+    }
+}
+
+fn compose_code_pascal_name(code: &str) -> String {
+    let mut out = String::with_capacity(code.len());
+    for part in code.split('_') {
+        let mut chars = part.chars();
+        if let Some(first) = chars.next() {
+            out.push(first.to_ascii_uppercase());
+            for ch in chars {
+                out.push(ch.to_ascii_lowercase());
+            }
+        }
+    }
+    out
+}
+
+fn compose_code_description(code: &str) -> String {
+    let words = code.to_ascii_lowercase().replace('_', " ");
+    format!("Apollo Federation v2 composition rule: {words}.")
+}
+
+/// Converts a Federation v2 [`CompositionReport`] into a schema-valid OASIS SARIF 2.1.0 [`SarifLog`].
+pub fn compose_report_to_sarif(report: &CompositionReport) -> SarifLog {
+    let mut rule_meta: BTreeMap<&'static str, CompositionSeverity> = BTreeMap::new();
+    for diag in &report.diagnostics {
+        rule_meta
+            .entry(diag.code)
+            .and_modify(|sev| {
+                if diag.severity < *sev {
+                    *sev = diag.severity;
+                }
+            })
+            .or_insert(diag.severity);
+    }
+
+    let mut rules: Vec<SarifRule> = Vec::with_capacity(rule_meta.len());
+    let mut rule_indices: BTreeMap<&'static str, usize> = BTreeMap::new();
+    for (idx, (code, severity)) in rule_meta.into_iter().enumerate() {
+        let mut props = BTreeMap::new();
+        props.insert(
+            "tags".to_string(),
+            serde_json::json!(["graphql", "federation-v2", "composition"]),
+        );
+        props.insert("precision".to_string(), serde_json::json!("very-high"));
+        let desc = compose_code_description(code);
+        rules.push(SarifRule {
+            id: code.to_string(),
+            name: compose_code_pascal_name(code),
+            short_description: SarifMessage { text: desc.clone() },
+            full_description: SarifMessage { text: desc },
+            help_uri: Some(SARIF_TOOL_INFORMATION_URI.to_string()),
+            default_configuration: SarifReportingConfiguration {
+                level: compose_severity_to_sarif_level(severity),
+            },
+            properties: props,
+        });
+        rule_indices.insert(code, idx);
+    }
+
+    let mut results = Vec::with_capacity(report.diagnostics.len());
+    for diag in &report.diagnostics {
+        let rule_index = rule_indices.get(diag.code).copied().unwrap_or(0);
+        let (uri, start_line, start_column) = match &diag.location {
+            Some(loc) => (
+                normalize_sarif_uri(&loc.file),
+                loc.line.max(1),
+                loc.column.max(1),
+            ),
+            None => ("supergraph.graphql".to_string(), 1, 1),
+        };
+
+        let logical_locations = match &diag.path {
+            Some(path) if !path.is_empty() => vec![SarifLogicalLocation {
+                name: path.clone(),
+                fully_qualified_name: path.clone(),
+                kind: "member",
+            }],
+            _ => Vec::new(),
+        };
+
+        let mut partial_fingerprints = BTreeMap::new();
+        partial_fingerprints.insert(
+            "primaryLocationLineHash".to_string(),
+            fingerprint(diag.code, &uri, start_line, start_column, &diag.message),
+        );
+
+        let mut properties = BTreeMap::new();
+        properties.insert("code".to_string(), serde_json::json!(diag.code));
+        if !diag.subgraphs.is_empty() {
+            properties.insert("subgraphs".to_string(), serde_json::json!(diag.subgraphs));
+        }
+        if let Some(path) = &diag.path {
+            properties.insert("path".to_string(), serde_json::json!(path));
+        }
+
+        results.push(SarifResult {
+            rule_id: diag.code.to_string(),
+            rule_index,
+            level: compose_severity_to_sarif_level(diag.severity),
+            message: SarifMessage {
+                text: diag.message.clone(),
+            },
+            locations: vec![SarifLocation {
+                physical_location: SarifPhysicalLocation {
+                    artifact_location: SarifArtifactLocation { uri },
+                    region: SarifRegion {
+                        start_line,
+                        start_column,
+                    },
+                },
+                logical_locations,
+            }],
+            partial_fingerprints,
+            properties,
+        });
+    }
+
+    SarifLog {
+        schema: SARIF_SCHEMA_URI,
+        version: SARIF_VERSION,
+        runs: vec![SarifRun {
+            tool: SarifTool {
+                driver: SarifDriver {
+                    name: SARIF_TOOL_NAME.to_string(),
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                    information_uri: SARIF_TOOL_INFORMATION_URI.to_string(),
+                    rules,
+                },
+            },
+            results,
+        }],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -781,6 +921,52 @@ mod tests {
         for res in results {
             let ridx = res["ruleIndex"].as_u64().expect("ruleIndex") as usize;
             assert_eq!(rules[ridx]["id"], res["ruleId"]);
+        }
+    }
+
+    #[test]
+    fn compose_sarif_maps_federation_v2_conflicts_with_spans() {
+        let sub_a = crate::compose::SubgraphInput::new(
+            "catalog",
+            "./subgraphs/catalog.graphql",
+            "type Product @key(fields: \"sku\") {\n  sku: String!\n  title: String!\n}\n",
+        );
+        let sub_b = crate::compose::SubgraphInput::new(
+            "search",
+            "./subgraphs/search.graphql",
+            "type Product @key(fields: \"sku\") {\n  sku: String!\n  title: Int!\n}\n",
+        );
+        let report = crate::compose::compose_subgraphs(
+            &[sub_a, sub_b],
+            &crate::compose::ComposeOptions::default(),
+        );
+        assert!(!report.ok);
+        let sarif = compose_report_to_sarif(&report);
+        let val: serde_json::Value =
+            serde_json::from_str(&sarif.to_json_pretty().expect("json")).expect("parse");
+
+        assert_eq!(val["$schema"], SARIF_SCHEMA_URI);
+        assert_eq!(val["version"], "2.1.0");
+        let run = &val["runs"][0];
+        let rules = run["tool"]["driver"]["rules"].as_array().expect("rules");
+        let results = run["results"].as_array().expect("results");
+        assert!(
+            results.len() >= 2,
+            "expected conflict & type mismatch results"
+        );
+        assert!(results
+            .iter()
+            .any(|r| r["ruleId"] == "NON_SHAREABLE_FIELD_CONFLICT" && r["level"] == "error"));
+        assert!(results
+            .iter()
+            .any(|r| r["ruleId"] == "FIELD_TYPE_MISMATCH" && r["level"] == "error"));
+        for res in results {
+            let ridx = res["ruleIndex"].as_u64().expect("ruleIndex") as usize;
+            assert_eq!(rules[ridx]["id"], res["ruleId"]);
+            let loc = &res["locations"][0]["physicalLocation"];
+            let uri = loc["artifactLocation"]["uri"].as_str().expect("uri");
+            assert!(!uri.starts_with("./"), "uri must be normalized: {uri}");
+            assert!(loc["region"]["startLine"].as_u64().unwrap_or(0) >= 1);
         }
     }
 }

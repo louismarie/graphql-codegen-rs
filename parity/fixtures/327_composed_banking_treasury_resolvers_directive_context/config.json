@@ -1,0 +1,23 @@
+{
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "contextType": "./context#BankingContext",
+  "directiveContextTypes": [
+    "auth#./context#AuthenticatedBankerContext"
+  ],
+  "mappers": {
+    "BankAccount": "./models#BankAccountModel"
+  },
+  "optionalResolveType": true,
+  "optionalInfoArgument": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Decimal": {
+      "input": "string",
+      "output": "string"
+    }
+  }
+}

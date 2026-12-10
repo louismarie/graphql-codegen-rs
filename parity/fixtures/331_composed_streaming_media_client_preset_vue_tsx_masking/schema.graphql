@@ -1,0 +1,45 @@
+scalar DateTime
+
+type Film implements Media {
+  hdr10Supported: Boolean!
+  id: ID!
+  matchScore: Float!
+  releasedAt: DateTime!
+  runtimeMinutes: Int!
+  streamUrl: String!
+  title: String!
+  watchCount: Int!
+}
+
+interface Media {
+  hdr10Supported: Boolean!
+  id: ID!
+  matchScore: Float!
+  releasedAt: DateTime!
+  streamUrl: String!
+  title: String!
+  watchCount: Int!
+}
+
+type Query {
+  featuredCatalog(limit: Int = 10): [Media!]!
+  media(id: ID!): Media
+  viewer(id: ID!): Viewer
+}
+
+type Series implements Media {
+  hdr10Supported: Boolean!
+  id: ID!
+  matchScore: Float!
+  releasedAt: DateTime!
+  seasons: Int!
+  streamUrl: String!
+  title: String!
+  watchCount: Int!
+}
+
+type Viewer {
+  id: ID!
+  username: String!
+  watchlist: [Media!]!
+}

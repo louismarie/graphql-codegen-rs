@@ -1,0 +1,22 @@
+{
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "contextType": "./context#CommerceContext",
+  "fieldContextTypes": [
+    "Mutation.reserveStock#./context#InventoryWriteContext"
+  ],
+  "mappers": {
+    "Product": "./models#ProductRow",
+    "Customer": "./models#CustomerRow"
+  },
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Money": {
+      "input": "number",
+      "output": "number"
+    }
+  }
+}

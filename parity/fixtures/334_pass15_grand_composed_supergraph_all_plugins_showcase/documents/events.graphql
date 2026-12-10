@@ -1,0 +1,8 @@
+subscription WatchWorkspaceEvents($workspaceId: ID!) {
+  workspaceEvents(workspaceId: $workspaceId) {
+    id
+    action
+    actor
+    occurredAt
+  }
+}
