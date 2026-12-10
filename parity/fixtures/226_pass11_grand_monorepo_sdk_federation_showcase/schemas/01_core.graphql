@@ -1,0 +1,25 @@
+"""Grand monorepo federated platform schema"""
+schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable", "@tag"]) {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+scalar JSON
+
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+input LookupWorkspaceInput @oneOf {
+  id: ID
+  slug: String
+}
+
+interface Entity {
+  id: ID!
+  createdAt: DateTime!
+}

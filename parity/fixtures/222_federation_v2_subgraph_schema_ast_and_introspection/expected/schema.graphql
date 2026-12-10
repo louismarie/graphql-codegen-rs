@@ -1,0 +1,25 @@
+union CatalogHit = DigitalItem | PhysicalItem
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+type DigitalItem implements InventoryItem {
+  downloadUrl: String!
+  quantity: Int!
+  sku: ID!
+}
+
+interface InventoryItem {
+  quantity: Int!
+  sku: ID!
+}
+
+type PhysicalItem implements InventoryItem {
+  quantity: Int!
+  sku: ID!
+  updatedAt: DateTime!
+  warehouse: String!
+}
+
+type Query {
+  searchInventory(q: String!): [CatalogHit!]!
+}

@@ -1,0 +1,18 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "add": [
+    {
+      "content": "/* federation v2 multi-target */"
+    }
+  ],
+  "introspectionConfig": {
+    "specifiedByUrl": true
+  },
+  "resolversConfig": {
+    "federation": true,
+    "useIndexSignature": true,
+    "useTypeImports": true,
+    "enumsAsTypes": true
+  }
+}

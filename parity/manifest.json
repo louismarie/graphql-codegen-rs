@@ -1214,6 +1214,150 @@
       "category": "ecosystem",
       "description": "Pass 10 grand multi-target showcase: enumsAsConst, allowEnumStringTypes, addUnderscoreToArgsType, wrapFieldDefinitions, @defer/@stream, persistedDocuments, and full resolvers matrix across client-preset, resolvers, schema-ast, and introspection.",
       "fixture": "fixtures/202_pass10_multi_target_option_matrix_showcase"
+    },
+    {
+      "id": "203_generic_sdk_default_gql_tag",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk default graphQLTag mode with queries, mutations, nested fragments, required/optional variables, and strict consumer.ts.",
+      "fixture": "fixtures/203_generic_sdk_default_gql_tag"
+    },
+    {
+      "id": "204_generic_sdk_raw_request",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with rawRequest: true returning ExecutionResult<T, E> and custom extensions type E.",
+      "fixture": "fixtures/204_generic_sdk_raw_request"
+    },
+    {
+      "id": "205_generic_sdk_plain_string_mode",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with documentMode: plainString emitting zero-dependency template strings with inlined fragments.",
+      "fixture": "fixtures/205_generic_sdk_plain_string_mode"
+    },
+    {
+      "id": "206_generic_sdk_string_remapped_to_plain_string",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk remapping documentMode: string to plainString with rawRequest: true and useTypeImports: true.",
+      "fixture": "fixtures/206_generic_sdk_string_remapped_to_plain_string"
+    },
+    {
+      "id": "207_generic_sdk_document_node_ast",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with documentMode: documentNode emitting optimized JSON DocumentNode ASTs and pureMagicComment.",
+      "fixture": "fixtures/207_generic_sdk_document_node_ast"
+    },
+    {
+      "id": "208_generic_sdk_subscriptions_and_live_query",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with Subscription operations and @live Query returning AsyncIterable<T>.",
+      "fixture": "fixtures/208_generic_sdk_subscriptions_and_live_query"
+    },
+    {
+      "id": "209_generic_sdk_custom_observable_rxjs",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with usingObservableFrom returning Observable<T> for subscriptions and @live queries.",
+      "fixture": "fixtures/209_generic_sdk_custom_observable_rxjs"
+    },
+    {
+      "id": "210_generic_sdk_external_mode_and_namespace",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with documentMode: external, importDocumentNodeExternallyFrom, and add prepend banner.",
+      "fixture": "fixtures/210_generic_sdk_external_mode_and_namespace"
+    },
+    {
+      "id": "211_generic_sdk_custom_gql_import_and_suffixes",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with custom gqlImport, custom document/fragment prefixes & suffixes, omitOperationSuffix, operationResultSuffix, and noExport.",
+      "fixture": "fixtures/211_generic_sdk_custom_gql_import_and_suffixes"
+    },
+    {
+      "id": "212_generic_sdk_inline_referenced_fragments",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk with inlineReferencedFragmentsInFragmentDocuments: true, multi-level nested fragments, and add prepend/append banners.",
+      "fixture": "fixtures/212_generic_sdk_inline_referenced_fragments"
+    },
+    {
+      "id": "213_scalars_split_input_output_standard",
+      "category": "scalars",
+      "description": "Custom scalar input/output map splits ({ input: string; output: Date }, { input: number | string; output: bigint }) across objects, inputs, lists, arguments, and operations.",
+      "fixture": "fixtures/213_scalars_split_input_output_standard"
+    },
+    {
+      "id": "214_scalars_split_input_output_client_preset",
+      "category": "scalars",
+      "description": "Custom scalar input/output map splits in client-preset with fragment masking and strict consumer verifying input vs output types.",
+      "fixture": "fixtures/214_scalars_split_input_output_client_preset"
+    },
+    {
+      "id": "215_scalars_split_input_output_resolvers",
+      "category": "scalars",
+      "description": "Custom scalar input/output map splits with typescript-resolvers, external scalar module mappers, and GraphQLScalarType resolvers.",
+      "fixture": "fixtures/215_scalars_split_input_output_resolvers"
+    },
+    {
+      "id": "216_scalars_split_input_output_generic_sdk",
+      "category": "scalars",
+      "description": "Custom scalar input/output map splits with typescript-generic-sdk (plainString + rawRequest) verified by strict consumer.",
+      "fixture": "fixtures/216_scalars_split_input_output_generic_sdk"
+    },
+    {
+      "id": "217_subscriptions_variables_fragments_client_preset",
+      "category": "subscriptions",
+      "description": "Subscriptions with complex input variables, nested fragments, union/interface inline fragments, and @include/@skip in client-preset.",
+      "fixture": "fixtures/217_subscriptions_variables_fragments_client_preset"
+    },
+    {
+      "id": "218_subscriptions_variables_fragments_near_op",
+      "category": "subscriptions",
+      "description": "Subscriptions with variables and cross-file fragments across .graphql, .ts, and .vue files using near-operation-file + typed-document-node.",
+      "fixture": "fixtures/218_subscriptions_variables_fragments_near_op"
+    },
+    {
+      "id": "219_subscriptions_variables_fragments_resolvers",
+      "category": "subscriptions",
+      "description": "Subscription resolvers with arguments, subscribe/resolve typed handlers, custom mappers, contextType, and useIndexSignature.",
+      "fixture": "fixtures/219_subscriptions_variables_fragments_resolvers"
+    },
+    {
+      "id": "220_federation_v2_multi_subgraph_users_orders",
+      "category": "federation",
+      "description": "Apollo Federation v2 multi-subgraph schemas/ with @link, composite @key, @shareable, @external, @requires, @provides, @override, @inaccessible, @tag, mappers, and resolversNonOptionalTypename.",
+      "fixture": "fixtures/220_federation_v2_multi_subgraph_users_orders"
+    },
+    {
+      "id": "221_federation_v2_interface_object_and_entities",
+      "category": "federation",
+      "description": "Apollo Federation v2 @interfaceObject, multi-@key entities, defaultMapper, immutableTypes, and custom rootValueType.",
+      "fixture": "fixtures/221_federation_v2_interface_object_and_entities"
+    },
+    {
+      "id": "222_federation_v2_subgraph_schema_ast_and_introspection",
+      "category": "federation",
+      "description": "Federation v2 multi-subgraph schemas/ emitting schema-ast + introspection + client-preset + resolvers + fragment-matcher + add banner.",
+      "fixture": "fixtures/222_federation_v2_subgraph_schema_ast_and_introspection"
+    },
+    {
+      "id": "223_monorepo_full_stack_all_plugins_ecommerce",
+      "category": "ecosystem",
+      "description": "Monorepo ecommerce multi-target combining client-preset + resolvers + schema-ast + introspection + fragment-matcher + add + typescript-generic-sdk.",
+      "fixture": "fixtures/223_monorepo_full_stack_all_plugins_ecommerce"
+    },
+    {
+      "id": "224_monorepo_saas_analytics_persisted_sdk_federation",
+      "category": "ecosystem",
+      "description": "SaaS analytics monorepo with Federation v2, split input/output scalars ({ input: string; output: Date }), persistedDocuments, client-preset, resolvers, fragment-matcher, add, and generic-sdk.",
+      "fixture": "fixtures/224_monorepo_saas_analytics_persisted_sdk_federation"
+    },
+    {
+      "id": "225_monorepo_realtime_chat_subscriptions_all_targets",
+      "category": "ecosystem",
+      "description": "Realtime chat monorepo with subscriptions, @live, multi-language .vue/.tsx/.graphql documents, client-preset, resolvers, schema-ast, introspection, fragment-matcher, add, and generic-sdk.",
+      "fixture": "fixtures/225_monorepo_realtime_chat_subscriptions_all_targets"
+    },
+    {
+      "id": "226_pass11_grand_monorepo_sdk_federation_showcase",
+      "category": "ecosystem",
+      "description": "Pass 11 grand monorepo showcase: multi-subgraph Federation v2 schemas/, multi-language .vue/.tsx/.graphql docs, split input/output scalars, @oneOf inputs, subscriptions + fragments, client-preset (masking + persistedDocuments), resolvers (mappers + contextType + federation), schema-ast, introspection, fragment-matcher, add, and typescript-generic-sdk (rawRequest).",
+      "fixture": "fixtures/226_pass11_grand_monorepo_sdk_federation_showcase"
     }
   ]
 }

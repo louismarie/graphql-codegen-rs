@@ -1,0 +1,7 @@
+query GetInvoice($id: ID!) {
+  invoice(id: $id) {
+    id
+    total
+    currency
+  }
+}

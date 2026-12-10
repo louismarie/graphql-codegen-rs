@@ -1,0 +1,31 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "add": [
+    {
+      "content": "/* eslint-disable */"
+    }
+  ],
+  "presetConfig": {
+    "fragmentMasking": true
+  },
+  "resolversConfig": {
+    "contextType": "./context#ShopContext",
+    "mappers": {
+      "Product": "./models#ProductEntity"
+    },
+    "useIndexSignature": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "rawRequest": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  }
+}

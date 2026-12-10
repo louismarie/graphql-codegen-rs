@@ -1,0 +1,11 @@
+fragment ParticipantSummary on Participant {
+  __typename
+  id
+  displayName
+  ... on HumanUser {
+    status
+  }
+  ... on BotUser {
+    version
+  }
+}

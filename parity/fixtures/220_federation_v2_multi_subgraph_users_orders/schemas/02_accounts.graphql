@@ -1,0 +1,7 @@
+type Account @key(fields: "id") @key(fields: "orgId email") {
+  id: ID!
+  orgId: ID!
+  email: String!
+  tier: String! @external
+  internalScore: Int! @inaccessible
+}

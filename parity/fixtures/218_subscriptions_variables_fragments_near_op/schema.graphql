@@ -1,0 +1,26 @@
+enum BuildStatus {
+  QUEUED
+  RUNNING
+  PASSED
+  FAILED
+}
+
+type BuildStep {
+  name: String!
+  status: BuildStatus!
+  durationMs: Int
+}
+
+type BuildUpdate {
+  buildId: ID!
+  status: BuildStatus!
+  steps: [BuildStep!]!
+}
+
+type Query {
+  build(id: ID!): BuildUpdate
+}
+
+type Subscription {
+  buildProgress(buildId: ID!, verbose: Boolean = false): BuildUpdate!
+}

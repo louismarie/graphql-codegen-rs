@@ -1,0 +1,7 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.3"
+    import: ["@key", "@shareable"]
+  )
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")

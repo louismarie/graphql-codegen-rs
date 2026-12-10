@@ -1,0 +1,18 @@
+fragment AssetSummary on Asset {
+  id
+  filename
+  createdAt
+}
+
+query GetAsset($id: ID!) {
+  asset(id: $id) {
+    ...AssetSummary
+    payload
+  }
+}
+
+mutation UploadAsset($input: UploadInput!) {
+  uploadAsset(input: $input) {
+    ...AssetSummary
+  }
+}

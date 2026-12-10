@@ -1,0 +1,11 @@
+type Review @key(fields: "id") @key(fields: "productId authorId") {
+  id: ID!
+  productId: ID!
+  authorId: ID!
+  rating: Int!
+  body: String
+}
+
+type Query {
+  topReviews(limit: Int = 5): [Review!]!
+}

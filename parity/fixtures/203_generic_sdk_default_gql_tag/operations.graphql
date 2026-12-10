@@ -1,0 +1,36 @@
+fragment AuthorBadge on Author {
+  id
+  name
+}
+
+fragment PostDetail on Post {
+  id
+  title
+  body
+  publishedAt
+  author {
+    ...AuthorBadge
+  }
+}
+
+query GetPost($id: ID!) {
+  post(id: $id) {
+    ...PostDetail
+  }
+}
+
+query ListPosts($limit: Int = 20, $tag: String) {
+  posts(limit: $limit, tag: $tag) {
+    id
+    title
+    author {
+      ...AuthorBadge
+    }
+  }
+}
+
+mutation CreatePost($input: CreatePostInput!) {
+  createPost(input: $input) {
+    ...PostDetail
+  }
+}

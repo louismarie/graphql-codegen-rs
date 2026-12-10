@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "CatalogHit": [
+      "DigitalItem",
+      "PhysicalItem"
+    ],
+    "InventoryItem": [
+      "DigitalItem",
+      "PhysicalItem"
+    ]
+  }
+}

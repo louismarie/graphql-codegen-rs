@@ -1522,11 +1522,11 @@ mutation Touch($by: LookupOneOf!) { touch(by: $by) { id name } }
             print_fields_on_new_lines: print_newlines,
             no_export,
             immutable_types: immutable,
-            document_mode: if external_mode {
+            document_mode: Some(if external_mode {
                 graphql_codegen_core::DocumentMode::External
             } else {
                 graphql_codegen_core::DocumentMode::DocumentNodeImportFragments
-            },
+            }),
             import_document_node_externally_from: if external_mode {
                 Some("./external-docs.ts".to_string())
             } else {
@@ -1809,4 +1809,63 @@ const QUERY = gql`query GetItem($id: ID!) { item(id: $id) { ...ItemFields } }`;
         *h1,
         graphql_codegen_core::generate_document_hash(doc1, "sha1").expect("sha1 hash")
     );
+}
+
+#[test]
+fn pass11_generic_sdk_rejects_unnamed_operation_and_non_ts_extension() {
+    let schema =
+        build_schema(&[Source::new("s.graphql", "type Query { ok: Boolean! }")]).expect("schema");
+    let anon_docs = parse_documents(&[Source::new("q.graphql", "{ ok }")]).expect("parse");
+    let err = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &anon_docs,
+        &[Plugin::TypescriptGenericSdk],
+        &CodegenConfig::default(),
+        Some("sdk.ts"),
+    )
+    .expect_err("unnamed operation must fail");
+    assert!(err.to_string().contains("unnamed operation"));
+
+    let named_docs =
+        parse_documents(&[Source::new("q.graphql", "query Ok { ok }")]).expect("parse");
+    let ext_err = graphql_codegen_core::generate_with_output_path(
+        &schema,
+        &named_docs,
+        &[Plugin::TypescriptGenericSdk],
+        &CodegenConfig::default(),
+        Some("sdk.js"),
+    )
+    .expect_err("non-.ts extension must fail");
+    assert!(ext_err.to_string().contains("\".ts\""));
+}
+
+proptest! {
+    #[test]
+    fn pass11_format_graphql_never_panics_and_is_idempotent_on_valid_inputs(input in ".*") {
+        if let Ok(formatted) = graphql_codegen_core::format_graphql(&input) {
+            let formatted_again = graphql_codegen_core::format_graphql(&formatted)
+                .expect("formatted GraphQL must re-parse cleanly");
+            prop_assert_eq!(formatted, formatted_again);
+        }
+    }
+
+    #[test]
+    fn pass11_audit_never_panics_on_arbitrary_inputs(schema_in in ".*", doc_in in ".*") {
+        let _ = graphql_codegen_core::audit_project(
+            &[Source::new("schema.graphql", schema_in)],
+            &[Source::new("ops.graphql", doc_in)],
+            &graphql_codegen_core::AuditOptions::default(),
+        );
+    }
+
+    #[test]
+    fn pass11_generic_sdk_never_panics_on_arbitrary_inputs(schema_in in ".*", doc_in in ".*") {
+        let req = CodegenRequest {
+            schema: vec![Source::new("schema.graphql", schema_in)],
+            documents: vec![Source::new("ops.graphql", doc_in)],
+            plugins: vec![Plugin::TypescriptOperations, Plugin::TypescriptGenericSdk],
+            config: CodegenConfig::default(),
+        };
+        let _ = graphql_codegen_core::generate(&req);
+    }
 }

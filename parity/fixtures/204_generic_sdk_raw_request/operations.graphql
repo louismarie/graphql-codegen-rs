@@ -1,0 +1,18 @@
+query GetViewer {
+  viewer {
+    id
+    email
+    active
+  }
+}
+
+query FindUser($id: ID!) {
+  user(id: $id) {
+    id
+    email
+  }
+}
+
+mutation Deactivate($id: ID!) {
+  deactivateUser(id: $id)
+}

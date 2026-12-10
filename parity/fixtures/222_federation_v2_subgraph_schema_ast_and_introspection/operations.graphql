@@ -1,0 +1,15 @@
+query SearchInventory($q: String!) {
+  searchInventory(q: $q) {
+    __typename
+    ... on PhysicalItem {
+      sku
+      quantity
+      warehouse
+      updatedAt
+    }
+    ... on DigitalItem {
+      sku
+      downloadUrl
+    }
+  }
+}

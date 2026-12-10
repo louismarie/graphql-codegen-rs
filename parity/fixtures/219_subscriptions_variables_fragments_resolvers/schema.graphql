@@ -1,0 +1,26 @@
+enum Priority {
+  LOW
+  NORMAL
+  URGENT
+}
+
+input FilterNotificationsInput {
+  userId: ID!
+  minPriority: Priority = NORMAL
+}
+
+type Notification {
+  id: ID!
+  title: String!
+  priority: Priority!
+  read: Boolean!
+}
+
+type Query {
+  unreadCount(userId: ID!): Int!
+}
+
+type Subscription {
+  notifications(filter: FilterNotificationsInput!): Notification!
+  systemBroadcast(topic: String!): String!
+}

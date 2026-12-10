@@ -1,0 +1,5 @@
+fragment BuildStepFields on BuildStep {
+  name
+  status
+  durationMs
+}

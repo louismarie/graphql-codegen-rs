@@ -321,7 +321,7 @@ fn emit_graphql_ts(
     persisted_manifest: &mut PersistedManifest,
 ) -> Result<String, CodegenError> {
     let ops_out = operations_plugin_for_preset(schema, docs, &[], cfg)?;
-    let is_string_mode = cfg.document_mode == DocumentMode::String;
+    let is_string_mode = cfg.document_mode == Some(DocumentMode::String);
     let import_kw = if cfg.use_type_imports {
         "import type"
     } else {
@@ -853,7 +853,7 @@ fn emit_gql_ts(
 ) -> String {
     let tag = &preset.gql_tag_name;
     let ext = &preset.import_extension;
-    let is_string = cfg.document_mode == DocumentMode::String;
+    let is_string = cfg.document_mode == Some(DocumentMode::String);
     let import_kw = if cfg.use_type_imports {
         "import type"
     } else {
@@ -954,7 +954,7 @@ fn emit_fragment_masking_ts(cfg: &CodegenConfig, preset: &ClientPresetConfig) ->
     } else {
         "import"
     };
-    let is_string = cfg.document_mode == DocumentMode::String;
+    let is_string = cfg.document_mode == Some(DocumentMode::String);
     let ext = &preset.import_extension;
     let fn_name = &preset.unmask_function_name;
 

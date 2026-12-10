@@ -1,0 +1,17 @@
+fragment ProductCore on Product {
+  id
+  sku
+  priceCents
+}
+
+query ProductBySku($sku: String!) {
+  product(sku: $sku) {
+    ...ProductCore
+  }
+}
+
+query FullCatalog {
+  catalog {
+    ...ProductCore
+  }
+}

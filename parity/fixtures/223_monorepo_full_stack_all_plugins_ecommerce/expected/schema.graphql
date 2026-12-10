@@ -1,0 +1,42 @@
+input CheckoutInput {
+  couponCode: String
+  skus: [String!]!
+}
+
+scalar DateTime
+
+type Mutation {
+  checkout(input: CheckoutInput!): Order!
+}
+
+interface Node {
+  id: ID!
+}
+
+type Order implements Node {
+  id: ID!
+  items: [Product!]!
+  placedAt: DateTime!
+  status: OrderStatus!
+}
+
+enum OrderStatus {
+  DELIVERED
+  PAID
+  PENDING
+  SHIPPED
+}
+
+type Product implements Node {
+  id: ID!
+  priceCents: Int!
+  sku: String!
+  title: String!
+}
+
+type Query {
+  node(id: ID!): Node
+  search(query: String!): [Searchable!]!
+}
+
+union Searchable = Order | Product

@@ -1,0 +1,6 @@
+{
+  "sha256:6bee964ee1bc43cdf13f9ac73f9daa1492f3e0cb9b0f1458c930eff053e09023": "fragment WorkspaceSummary on Workspace { createdAt id name plan slug } query ActivityFeed($since: DateTime!) { activity(since: $since) { __typename ... on Deployment { commitSha createdAt id } ... on Workspace { ...WorkspaceSummary } } }",
+  "sha256:7f0a88a064d3aa5c224f84aaeb6651d1437a45693f5b67b4e4f7456702c09c6e": "fragment WorkspaceSummary on Workspace { createdAt id name plan slug } mutation RenameWorkspace($id: ID!, $name: String!) { renameWorkspace(id: $id, name: $name) { ...WorkspaceSummary } }",
+  "sha256:b0857066dca7cc16229c1000b52b8be297ce5d68f8af7724220adce39fbf8f4c": "subscription WatchDeployments($workspaceId: ID!) { deploymentEvents(workspaceId: $workspaceId) { commitSha createdAt id workspaceId } }",
+  "sha256:2e1bf1320502ceac92fa93e274a28290842b0c12ed582c3311df6dc62cf0ac42": "fragment WorkspaceSummary on Workspace { createdAt id name plan slug } query FetchWorkspace($by: LookupWorkspaceInput!) { workspace(by: $by) { metadata ...WorkspaceSummary } }"
+}

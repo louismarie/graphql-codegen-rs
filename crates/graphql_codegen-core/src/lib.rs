@@ -11,13 +11,16 @@
 //! recursion is depth-bounded and selection-set resolution is work-bounded.
 
 pub mod ast;
+pub mod audit;
 pub mod cache;
 pub mod client_preset;
 pub mod config;
 pub mod diff;
 pub mod emit;
 pub mod extract;
+pub mod format;
 pub mod fragment_matcher;
+pub mod generic_sdk;
 pub mod introspection;
 pub mod lexer;
 pub mod mappers;
@@ -36,6 +39,10 @@ pub mod validate;
 pub mod vue_apollo;
 pub mod watch_graph;
 
+pub use audit::{
+    audit_project, audit_schema_and_documents, AuditFinding, AuditOptions, AuditReport,
+    AuditSeverity, AuditSummary, DEFAULT_MAX_SELECTION_DEPTH,
+};
 pub use cache::{sha1_hex, sha256_bytes, sha256_hex, write_if_changed, WriteOutcome, WriteStats};
 pub use client_preset::{
     generate_client_preset, generate_document_hash, generate_persisted_query_manifest,
@@ -57,6 +64,7 @@ pub use extract::{
     extract_documents, extract_from_js_ts, extract_from_vue, is_extractable_code_file, is_vue_file,
     ExtractedDocument, ExtractionResult, ExtractionWarning,
 };
+pub use format::{format_document, format_graphql};
 pub use introspection::{
     fetch_introspection_json, fetch_introspection_schema, introspection_plugin, is_http_url,
     is_introspection_json, parse_introspection_json, schema_from_introspection_json,
@@ -136,6 +144,9 @@ pub enum Plugin {
     /// `@graphql-codegen/typescript-react-apollo` (Apollo Client React hooks)
     #[serde(rename = "typescript-react-apollo")]
     TypescriptReactApollo,
+    /// `@graphql-codegen/typescript-generic-sdk` (transport-agnostic typed GraphQL SDK)
+    #[serde(rename = "typescript-generic-sdk")]
+    TypescriptGenericSdk,
     /// `@graphql-codegen/typescript-resolvers` (backend GraphQL server resolvers)
     #[serde(rename = "typescript-resolvers")]
     TypescriptResolvers,
@@ -169,6 +180,9 @@ impl Plugin {
             "typescript-react-apollo" | "@graphql-codegen/typescript-react-apollo" => {
                 Ok(Plugin::TypescriptReactApollo)
             }
+            "typescript-generic-sdk" | "@graphql-codegen/typescript-generic-sdk" => {
+                Ok(Plugin::TypescriptGenericSdk)
+            }
             "typescript-resolvers" | "@graphql-codegen/typescript-resolvers" => {
                 Ok(Plugin::TypescriptResolvers)
             }
@@ -180,7 +194,7 @@ impl Plugin {
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -202,6 +216,7 @@ impl Plugin {
             Plugin::TypedDocumentNode => "typed-document-node",
             Plugin::TypescriptVueApollo => "typescript-vue-apollo",
             Plugin::TypescriptReactApollo => "typescript-react-apollo",
+            Plugin::TypescriptGenericSdk => "typescript-generic-sdk",
             Plugin::TypescriptResolvers => "typescript-resolvers",
             Plugin::FragmentMatcher => "fragment-matcher",
             Plugin::SchemaAst => "schema-ast",
@@ -532,6 +547,9 @@ pub fn generate_with_output_path(
             }
             Plugin::TypescriptReactApollo => {
                 react_apollo::react_apollo_plugin(effective_schema, documents, config, !has_tdn)?
+            }
+            Plugin::TypescriptGenericSdk => {
+                generic_sdk::generic_sdk_plugin(effective_schema, documents, config, output_path)?
             }
             Plugin::TypescriptResolvers => resolvers::resolvers_plugin(effective_schema, config)?,
             Plugin::FragmentMatcher => {

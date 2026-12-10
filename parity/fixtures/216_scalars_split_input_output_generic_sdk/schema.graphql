@@ -1,0 +1,12 @@
+scalar DateTime
+scalar UUID
+
+type AuditEntry {
+  id: UUID!
+  occurredAt: DateTime!
+  actor: String!
+}
+
+type Query {
+  auditLog(since: DateTime!): [AuditEntry!]!
+}

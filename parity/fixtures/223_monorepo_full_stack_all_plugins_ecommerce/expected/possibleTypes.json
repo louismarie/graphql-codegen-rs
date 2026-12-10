@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "Node": [
+      "Order",
+      "Product"
+    ],
+    "Searchable": [
+      "Order",
+      "Product"
+    ]
+  }
+}

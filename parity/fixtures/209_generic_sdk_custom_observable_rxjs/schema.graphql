@@ -1,0 +1,14 @@
+directive @live on QUERY
+
+type StockTick {
+  symbol: String!
+  price: Float!
+}
+
+type Query {
+  quote(symbol: String!): StockTick!
+}
+
+type Subscription {
+  ticker(symbols: [String!]!): StockTick!
+}

@@ -112,8 +112,9 @@ fn typed_document_node_plugin_with_context(
     }
 
     let graph = FragmentDepGraph::build(&fragment_order, &fragments_by_name);
-    let is_string_mode = cfg.document_mode == DocumentMode::String;
-    let is_external_mode = cfg.document_mode == DocumentMode::External;
+    let mode = cfg.typed_document_node_mode();
+    let is_string_mode = mode == DocumentMode::String;
+    let is_external_mode = mode == DocumentMode::External;
 
     let mut content_parts: Vec<String> = Vec::new();
     if is_string_mode {
@@ -176,7 +177,7 @@ fn typed_document_node_plugin_with_context(
     })
 }
 
-fn clear_extension<'a>(path: &'a str, import_ext: &str) -> &'a str {
+pub(crate) fn clear_extension<'a>(path: &'a str, import_ext: &str) -> &'a str {
     let last_sep = path.rfind(['/', '\\']).map(|i| i + 1).unwrap_or(0);
     let file = &path[last_sep..];
     let Some(rel_dot) = file.rfind('.') else {
@@ -200,7 +201,8 @@ fn build_imports(
     has_any_op: bool,
     single_source_path: Option<&str>,
 ) -> Vec<String> {
-    if cfg.document_mode == DocumentMode::External {
+    let mode = cfg.typed_document_node_mode();
+    if mode == DocumentMode::External {
         if !has_any_op {
             return Vec::new();
         }
@@ -226,7 +228,7 @@ fn build_imports(
     } else {
         "import"
     };
-    if cfg.document_mode == DocumentMode::String {
+    if mode == DocumentMode::String {
         return vec![format!(
             "{import_kw} {{ DocumentTypeDecoration }} from '@graphql-typed-document-node/core';"
         )];
@@ -264,11 +266,14 @@ fn type_signature(cfg: &CodegenConfig, result_type: &str, vars_type: &str) -> St
     } else {
         ""
     };
-    match cfg.document_mode {
+    match cfg.typed_document_node_mode() {
         DocumentMode::String => {
             format!(" as unknown as TypedDocumentString<{res_prefix}{result_type}, {var_prefix}{vars_type}>")
         }
-        DocumentMode::DocumentNode | DocumentMode::DocumentNodeImportFragments => {
+        DocumentMode::DocumentNode
+        | DocumentMode::DocumentNodeImportFragments
+        | DocumentMode::GraphQLTag
+        | DocumentMode::PlainString => {
             format!(
                 " as unknown as DocumentNode<{res_prefix}{result_type}, {var_prefix}{vars_type}>"
             )
@@ -411,7 +416,7 @@ pub(crate) fn collect_direct_spreads(set: &SelectionSet, out: &mut Vec<String>) 
     }
 }
 
-fn extract_fragments_recursive(
+pub(crate) fn extract_fragments_recursive(
     set: &SelectionSet,
     fragments: &HashMap<String, &FragmentDefinition>,
     out: &mut Vec<String>,
@@ -451,7 +456,10 @@ fn extract_fragments_recursive(
     }
 }
 
-fn dependency_names_for(fragment_names: &[String], graph: &FragmentDepGraph) -> Vec<String> {
+pub(crate) fn dependency_names_for(
+    fragment_names: &[String],
+    graph: &FragmentDepGraph,
+) -> Vec<String> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut out: Vec<String> = Vec::new();
     for name in fragment_names {
@@ -618,7 +626,7 @@ pub(crate) fn emit_fragment_doc(
     let sig = type_signature(cfg, &type_name, "unknown");
     let optimize = cfg.optimize_document_node_enabled();
 
-    match cfg.document_mode {
+    match cfg.typed_document_node_mode() {
         DocumentMode::String => {
             let mut ref_names = Vec::new();
             let mut seen = HashSet::new();
@@ -680,7 +688,9 @@ pub(crate) fn emit_fragment_doc(
             );
             format!("export const {var_name} ={pure} {doc_json}{sig};")
         }
-        DocumentMode::DocumentNodeImportFragments => {
+        DocumentMode::DocumentNodeImportFragments
+        | DocumentMode::GraphQLTag
+        | DocumentMode::PlainString => {
             let mut direct = Vec::new();
             collect_direct_spreads(&frag.selection_set, &mut direct);
             let dep_names = dependency_names_for(&direct, graph);
@@ -754,8 +764,10 @@ pub(crate) fn build_operation_document_ast(
         &mut seen,
     );
     let mut definitions = vec![Definition::Operation(effective_op)];
-    match cfg.document_mode {
-        DocumentMode::DocumentNodeImportFragments => {
+    match cfg.typed_document_node_mode() {
+        DocumentMode::DocumentNodeImportFragments
+        | DocumentMode::GraphQLTag
+        | DocumentMode::PlainString => {
             let dep_names = dependency_names_for(&fragment_names, graph);
             for dep in &dep_names {
                 if let Some(dep_frag) = fragments_by_name.get(dep) {
@@ -849,7 +861,7 @@ pub(crate) fn emit_operation_doc_with_meta(
     };
     let meta_str = build_meta_json_str(meta_opts.persisted_hash, &deferred);
 
-    match cfg.document_mode {
+    match cfg.typed_document_node_mode() {
         DocumentMode::String => {
             let printed_op = escape_template_body(&print_operation(effective_op));
             let included_frags: Vec<String> = fragment_order
@@ -887,7 +899,9 @@ pub(crate) fn emit_operation_doc_with_meta(
             );
             format!("{export_kw} const {var_name} ={pure} {doc_json}{sig};")
         }
-        DocumentMode::DocumentNodeImportFragments => {
+        DocumentMode::DocumentNodeImportFragments
+        | DocumentMode::GraphQLTag
+        | DocumentMode::PlainString => {
             let dep_names = dependency_names_for(&fragment_names, graph);
             let mut defs = vec![operation_to_json_str(effective_op, optimize)];
             for dep in &dep_names {

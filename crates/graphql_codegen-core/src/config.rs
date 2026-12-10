@@ -493,17 +493,22 @@ pub enum InlineFragmentTypes {
     Mask,
 }
 
-/// Document representation emitted by `typed-document-node` and `client-preset`.
+/// Document representation emitted by `typed-document-node`, `client-preset`, and `typescript-generic-sdk`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum DocumentMode {
-    /// Emit JSON GraphQL `DocumentNode` ASTs with inlined fragment dependencies (default).
+    /// Emit `gql\`...\`` template literals (default for `typescript-generic-sdk`).
+    #[serde(rename = "graphQLTag")]
+    GraphQLTag,
+    /// Emit JSON GraphQL `DocumentNode` ASTs with inlined fragment dependencies (default for `typed-document-node`).
     #[default]
     DocumentNodeImportFragments,
     /// Emit JSON GraphQL `DocumentNode` ASTs (inlining fragments in definition order).
     DocumentNode,
     /// Emit `new TypedDocumentString(\`...\`)` wrappers.
     String,
+    /// Emit raw GraphQL template literal strings without `gql` tag (used by `typescript-generic-sdk`).
+    PlainString,
     /// Import pre-compiled document nodes from an external module (`importDocumentNodeExternallyFrom`).
     External,
 }
@@ -754,9 +759,21 @@ pub struct CodegenConfig {
     /// Fragment spread typing strategy (`inline`, `combine`, `mask`).
     #[serde(default)]
     pub inline_fragment_types: InlineFragmentTypes,
-    /// Document node representation for `typed-document-node` and `client-preset` (`documentNodeImportFragments`, `documentNode`, `string`, or `external`).
+    /// Document node representation for `typed-document-node`, `client-preset`, and `typescript-generic-sdk`.
     #[serde(default)]
-    pub document_mode: DocumentMode,
+    pub document_mode: Option<DocumentMode>,
+    /// `typescript-generic-sdk`: return `ExecutionResult<T, E>` instead of unwrapped `T` (default: `false`).
+    #[serde(default)]
+    pub raw_request: bool,
+    /// `typescript-generic-sdk`: custom `Observable` import line (e.g. `"import { Observable } from 'rxjs';"`).
+    #[serde(default)]
+    pub using_observable_from: Option<String>,
+    /// Custom `gql` tag import specifier (e.g. `"graphql-tag"`, `"@apollo/client#gql"`, `"gql"`).
+    #[serde(default)]
+    pub gql_import: Option<String>,
+    /// Inline referenced fragment spreads inside fragment document template literals (default: `false`).
+    #[serde(default)]
+    pub inline_referenced_fragments_in_fragment_documents: bool,
     /// Module path (or `"near-operation-file"`) from which to import `* as Operations` when `documentMode: "external"`.
     #[serde(default)]
     pub import_document_node_externally_from: Option<String>,
@@ -994,6 +1011,19 @@ pub struct CodegenConfig {
 }
 
 impl CodegenConfig {
+    pub fn typed_document_node_mode(&self) -> DocumentMode {
+        self.document_mode
+            .unwrap_or(DocumentMode::DocumentNodeImportFragments)
+    }
+
+    pub fn generic_sdk_document_mode(&self) -> DocumentMode {
+        match self.document_mode {
+            None => DocumentMode::GraphQLTag,
+            Some(DocumentMode::String) => DocumentMode::PlainString,
+            Some(m) => m,
+        }
+    }
+
     pub fn extract_all_fields_enabled(&self) -> bool {
         self.extract_all_fields_to_types || self.extract_all_fields_to_types_compact
     }

@@ -1,0 +1,17 @@
+{
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "BigInt": {
+      "input": "number | string",
+      "output": "bigint"
+    },
+    "JSON": {
+      "input": "Record<string, unknown>",
+      "output": "unknown"
+    }
+  }
+}

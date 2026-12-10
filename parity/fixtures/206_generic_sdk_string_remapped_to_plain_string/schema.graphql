@@ -1,0 +1,15 @@
+enum Currency {
+  USD
+  EUR
+  GBP
+}
+
+type Invoice {
+  id: ID!
+  total: Float!
+  currency: Currency!
+}
+
+type Query {
+  invoice(id: ID!): Invoice
+}

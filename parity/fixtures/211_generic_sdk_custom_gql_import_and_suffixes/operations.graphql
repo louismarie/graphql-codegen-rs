@@ -1,0 +1,16 @@
+fragment TaskRow on Task {
+  id
+  done
+}
+
+query AllTasks {
+  tasks {
+    ...TaskRow
+  }
+}
+
+mutation ToggleTask($id: ID!) {
+  toggleTask(id: $id) {
+    ...TaskRow
+  }
+}

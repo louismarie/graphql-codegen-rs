@@ -1,0 +1,8 @@
+{
+  "mode": "generic-sdk",
+  "add": [
+    {
+      "content": "/* generated generic-sdk external */"
+    }
+  ]
+}

@@ -6,11 +6,11 @@
       "operations_bytes": 36122,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 16.56302,
-      "rust_min_ms": 13.377404,
+      "rust_median_ms": 12.882427999999999,
+      "rust_min_ms": 11.399313,
       "oracle_iters": 3,
-      "upstream_median_ms": 300.50312600000007,
-      "speedup": 18.14301534382015
+      "upstream_median_ms": 117.84479600000007,
+      "speedup": 9.147716253488868
     },
     {
       "fixture": "91_stress_1000_types",
@@ -18,11 +18,11 @@
       "operations_bytes": 156097,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 89.89256900000001,
-      "rust_min_ms": 61.620151,
+      "rust_median_ms": 44.498098999999996,
+      "rust_min_ms": 30.807296,
       "oracle_iters": 3,
-      "upstream_median_ms": 1166.3035290000005,
-      "speedup": 12.974415371308393
+      "upstream_median_ms": 523.0043479999999,
+      "speedup": 11.753408791687932
     },
     {
       "fixture": "92_stress_500_vue_ts_files",
@@ -30,11 +30,11 @@
       "operations_bytes": 152869,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 66.616777,
-      "rust_min_ms": 42.367416999999996,
+      "rust_median_ms": 40.117525,
+      "rust_min_ms": 19.612712000000002,
       "oracle_iters": 3,
-      "upstream_median_ms": 1562.1917590000012,
-      "speedup": 23.450425393591185
+      "upstream_median_ms": 1718.969529,
+      "speedup": 42.848344433012755
     },
     {
       "fixture": "60_stress_2000_types_enterprise",
@@ -42,11 +42,11 @@
       "operations_bytes": 272935,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 81.389346,
-      "rust_min_ms": 73.39967999999999,
+      "rust_median_ms": 83.009232,
+      "rust_min_ms": 71.44934,
       "oracle_iters": 3,
-      "upstream_median_ms": 900.3564409999999,
-      "speedup": 11.062337827361334
+      "upstream_median_ms": 900.8322780000004,
+      "speedup": 10.85219386200321
     },
     {
       "fixture": "75_stress_resolvers_500_types",
@@ -54,18 +54,18 @@
       "operations_bytes": 0,
       "resolvers_bytes": 362669,
       "rust_iters": 15,
-      "rust_median_ms": 26.693828999999997,
-      "rust_min_ms": 17.165058000000002,
+      "rust_median_ms": 15.115564999999998,
+      "rust_min_ms": 13.926956,
       "oracle_iters": 3,
-      "upstream_median_ms": 455.742929,
-      "speedup": 17.072969524154818
+      "upstream_median_ms": 252.31288400000017,
+      "speedup": 16.692256227273027
     }
   ],
   "incremental_watch": {
     "workspace_files": 500,
     "affected_files": 1,
     "iters": 15,
-    "median_ms": 0.125392,
-    "min_ms": 0.09954
+    "median_ms": 0.08087,
+    "min_ms": 0.077856
   }
 }

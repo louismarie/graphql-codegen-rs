@@ -1,0 +1,28 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable"])
+
+scalar DateTime
+scalar BigInt
+
+interface MetricSeries {
+  id: ID!
+  name: String!
+}
+
+type CounterSeries implements MetricSeries @key(fields: "id") {
+  id: ID!
+  name: String!
+  total: BigInt!
+  recordedAt: DateTime!
+}
+
+type GaugeSeries implements MetricSeries @key(fields: "id") {
+  id: ID!
+  name: String!
+  current: Float!
+  recordedAt: DateTime!
+}
+
+type Query {
+  series(since: DateTime!): [MetricSeries!]!
+}

@@ -1,0 +1,23 @@
+interface InventoryItem {
+  sku: ID!
+  quantity: Int!
+}
+
+type PhysicalItem implements InventoryItem @key(fields: "sku") {
+  sku: ID!
+  quantity: Int!
+  warehouse: String!
+  updatedAt: DateTime!
+}
+
+type DigitalItem implements InventoryItem @key(fields: "sku") {
+  sku: ID!
+  quantity: Int!
+  downloadUrl: String!
+}
+
+union CatalogHit = PhysicalItem | DigitalItem
+
+type Query {
+  searchInventory(q: String!): [CatalogHit!]!
+}

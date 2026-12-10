@@ -1,0 +1,13 @@
+query LiveQuote($symbol: String!) @live {
+  quote(symbol: $symbol) {
+    symbol
+    price
+  }
+}
+
+subscription WatchTicker($symbols: [String!]!) {
+  ticker(symbols: $symbols) {
+    symbol
+    price
+  }
+}

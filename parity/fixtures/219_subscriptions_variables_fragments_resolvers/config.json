@@ -1,0 +1,9 @@
+{
+  "contextType": "./context#PubSubContext",
+  "mappers": {
+    "Notification": "./models#NotificationRecord"
+  },
+  "useIndexSignature": true,
+  "useTypeImports": true,
+  "enumsAsConst": true
+}

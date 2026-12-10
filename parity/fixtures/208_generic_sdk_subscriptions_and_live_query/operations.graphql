@@ -1,0 +1,17 @@
+fragment AlertFields on Alert {
+  id
+  severity
+  message
+}
+
+query LiveAlerts($minSeverity: String = "WARN") @live {
+  activeAlerts(minSeverity: $minSeverity) {
+    ...AlertFields
+  }
+}
+
+subscription WatchAlerts($channel: String!) {
+  alertStream(channel: $channel) {
+    ...AlertFields
+  }
+}

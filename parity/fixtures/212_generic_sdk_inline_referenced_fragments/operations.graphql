@@ -1,0 +1,26 @@
+fragment TagChip on Tag {
+  id
+  label
+}
+
+fragment CommentItem on Comment {
+  id
+  body
+  tags {
+    ...TagChip
+  }
+}
+
+fragment IssueFull on Issue {
+  id
+  title
+  comments {
+    ...CommentItem
+  }
+}
+
+query LoadIssue($id: ID!) {
+  issue(id: $id) {
+    ...IssueFull
+  }
+}

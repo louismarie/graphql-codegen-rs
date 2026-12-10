@@ -1,0 +1,7 @@
+fragment WorkspaceSummary on Workspace {
+  id
+  slug
+  name
+  plan
+  createdAt
+}

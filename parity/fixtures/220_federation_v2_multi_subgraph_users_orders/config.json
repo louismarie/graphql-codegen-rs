@@ -1,0 +1,11 @@
+{
+  "federation": true,
+  "contextType": "./context#SubgraphContext",
+  "mappers": {
+    "Order": "./models#OrderRow",
+    "Account": "./models#AccountRow"
+  },
+  "resolversNonOptionalTypename": true,
+  "useIndexSignature": true,
+  "useTypeImports": true
+}

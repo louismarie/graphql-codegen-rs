@@ -1,0 +1,24 @@
+fragment EventHeader on EventBase {
+  id
+  timestamp
+}
+
+fragment MessageDetails on MessagePosted {
+  ...EventHeader
+  body
+  senderName
+}
+
+subscription WatchRoom($filter: SubscriptionFilter!, $withSender: Boolean!) {
+  roomEvents(filter: $filter) {
+    __typename
+    ... on MessagePosted {
+      ...MessageDetails
+      senderName @include(if: $withSender)
+    }
+    ... on MemberJoined {
+      ...EventHeader
+      memberName
+    }
+  }
+}

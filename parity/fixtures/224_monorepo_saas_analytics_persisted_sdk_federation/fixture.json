@@ -1,0 +1,44 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "add": [
+    {
+      "content": "/* analytics monorepo generated */"
+    }
+  ],
+  "presetConfig": {
+    "persistedDocuments": {
+      "mode": "replaceDocumentWithHash"
+    }
+  },
+  "resolversConfig": {
+    "federation": true,
+    "useIndexSignature": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "BigInt": {
+        "input": "number | string",
+        "output": "bigint"
+      }
+    }
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "rawRequest": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "BigInt": {
+        "input": "number | string",
+        "output": "bigint"
+      }
+    }
+  }
+}

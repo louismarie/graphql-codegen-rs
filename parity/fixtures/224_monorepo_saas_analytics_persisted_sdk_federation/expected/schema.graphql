@@ -1,0 +1,26 @@
+scalar BigInt
+
+type CounterSeries implements MetricSeries {
+  id: ID!
+  name: String!
+  recordedAt: DateTime!
+  total: BigInt!
+}
+
+scalar DateTime
+
+type GaugeSeries implements MetricSeries {
+  current: Float!
+  id: ID!
+  name: String!
+  recordedAt: DateTime!
+}
+
+interface MetricSeries {
+  id: ID!
+  name: String!
+}
+
+type Query {
+  series(since: DateTime!): [MetricSeries!]!
+}

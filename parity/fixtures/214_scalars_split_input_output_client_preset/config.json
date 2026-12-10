@@ -1,0 +1,14 @@
+{
+  "strictScalars": true,
+  "enumsAsTypes": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Binary": {
+      "input": "Uint8Array",
+      "output": "string"
+    }
+  }
+}

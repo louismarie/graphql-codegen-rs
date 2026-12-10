@@ -1,0 +1,41 @@
+scalar DateTime
+
+enum ChannelKind {
+  PUBLIC
+  PRIVATE
+  DIRECT
+}
+
+input SubscriptionFilter {
+  channelId: ID!
+  kinds: [ChannelKind!]
+  includeSystem: Boolean = false
+}
+
+interface EventBase {
+  id: ID!
+  timestamp: DateTime!
+}
+
+type MessagePosted implements EventBase {
+  id: ID!
+  timestamp: DateTime!
+  body: String!
+  senderName: String!
+}
+
+type MemberJoined implements EventBase {
+  id: ID!
+  timestamp: DateTime!
+  memberName: String!
+}
+
+union RoomEvent = MessagePosted | MemberJoined
+
+type Query {
+  ping: String!
+}
+
+type Subscription {
+  roomEvents(filter: SubscriptionFilter!): RoomEvent!
+}

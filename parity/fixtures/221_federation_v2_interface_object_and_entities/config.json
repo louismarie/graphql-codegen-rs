@@ -1,0 +1,8 @@
+{
+  "federation": true,
+  "defaultMapper": "Partial<{T}>",
+  "immutableTypes": true,
+  "rootValueType": "./context#SubgraphRoot",
+  "contextType": "./context#SubgraphContext",
+  "useTypeImports": true
+}

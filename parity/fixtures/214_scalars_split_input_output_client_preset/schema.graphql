@@ -1,0 +1,23 @@
+scalar DateTime
+scalar Binary
+
+input UploadInput {
+  filename: String!
+  payload: Binary!
+  expiresAt: DateTime
+}
+
+type Asset {
+  id: ID!
+  filename: String!
+  payload: Binary!
+  createdAt: DateTime!
+}
+
+type Query {
+  asset(id: ID!): Asset
+}
+
+type Mutation {
+  uploadAsset(input: UploadInput!): Asset!
+}

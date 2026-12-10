@@ -1,0 +1,30 @@
+type Workspace implements Entity @key(fields: "id") @tag(name: "core") {
+  id: ID!
+  slug: String!
+  name: String!
+  plan: PlanTier!
+  metadata: JSON
+  createdAt: DateTime!
+}
+
+type Deployment implements Entity @key(fields: "id") {
+  id: ID!
+  workspaceId: ID!
+  commitSha: String!
+  createdAt: DateTime!
+}
+
+union ActivityItem = Workspace | Deployment
+
+type Query {
+  workspace(by: LookupWorkspaceInput!): Workspace
+  activity(since: DateTime!): [ActivityItem!]!
+}
+
+type Mutation {
+  renameWorkspace(id: ID!, name: String!): Workspace!
+}
+
+type Subscription {
+  deploymentEvents(workspaceId: ID!): Deployment!
+}

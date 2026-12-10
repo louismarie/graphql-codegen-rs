@@ -1,0 +1,56 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "add": [
+    {
+      "content": "/* Pass 11 Grand Monorepo Showcase */"
+    }
+  ],
+  "presetConfig": {
+    "fragmentMasking": true,
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "federation": true,
+    "contextType": "./context#PlatformContext",
+    "mappers": {
+      "Workspace": "./models#WorkspaceRecord"
+    },
+    "defaultMapper": "Partial<{T}>",
+    "enumsAsConst": true,
+    "immutableTypes": true,
+    "useIndexSignature": true,
+    "addUnderscoreToArgsType": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "JSON": {
+        "input": "Record<string, unknown>",
+        "output": "unknown"
+      }
+    }
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "rawRequest": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "JSON": {
+        "input": "Record<string, unknown>",
+        "output": "unknown"
+      }
+    }
+  }
+}

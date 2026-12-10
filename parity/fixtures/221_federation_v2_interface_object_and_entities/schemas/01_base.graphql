@@ -1,0 +1,10 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.3"
+    import: ["@key", "@interfaceObject", "@shareable"]
+  )
+
+type MediaNode @key(fields: "id") @interfaceObject {
+  id: ID!
+  viewsCount: Int!
+}

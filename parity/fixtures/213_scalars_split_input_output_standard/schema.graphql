@@ -1,0 +1,28 @@
+scalar DateTime
+scalar BigInt
+scalar JSON
+
+input ScheduleEventInput {
+  title: String!
+  startsAt: DateTime!
+  budgetCents: BigInt!
+  metadata: JSON
+  recurrences: [DateTime!]
+}
+
+type Event {
+  id: ID!
+  title: String!
+  startsAt: DateTime!
+  budgetCents: BigInt!
+  metadata: JSON
+  recurrences: [DateTime!]!
+}
+
+type Query {
+  eventsBetween(from: DateTime!, to: DateTime!): [Event!]!
+}
+
+type Mutation {
+  scheduleEvent(input: ScheduleEventInput!): Event!
+}

@@ -1,0 +1,42 @@
+scalar DateTime
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+}
+
+interface Node {
+  id: ID!
+}
+
+type Product implements Node {
+  id: ID!
+  sku: String!
+  title: String!
+  priceCents: Int!
+}
+
+type Order implements Node {
+  id: ID!
+  status: OrderStatus!
+  placedAt: DateTime!
+  items: [Product!]!
+}
+
+union Searchable = Product | Order
+
+input CheckoutInput {
+  skus: [String!]!
+  couponCode: String
+}
+
+type Query {
+  node(id: ID!): Node
+  search(query: String!): [Searchable!]!
+}
+
+type Mutation {
+  checkout(input: CheckoutInput!): Order!
+}

@@ -1,0 +1,3 @@
+{
+  "sha256:844976898da0d32a0cb584238592166237affdc1471a169a0a2655f7f8d2a686": "query LoadSeries($since: DateTime!) { series(since: $since) { __typename id name ... on CounterSeries { recordedAt total } ... on GaugeSeries { current recordedAt } } }"
+}

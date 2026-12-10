@@ -1,0 +1,7 @@
+{
+  "federation": true,
+  "enumsAsTypes": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

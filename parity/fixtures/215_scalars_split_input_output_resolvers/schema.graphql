@@ -1,0 +1,21 @@
+scalar DateTime
+scalar Decimal
+
+input TransferInput {
+  amount: Decimal!
+  scheduledFor: DateTime!
+}
+
+type Transfer {
+  id: ID!
+  amount: Decimal!
+  scheduledFor: DateTime!
+}
+
+type Query {
+  transfer(id: ID!): Transfer
+}
+
+type Mutation {
+  createTransfer(input: TransferInput!): Transfer!
+}

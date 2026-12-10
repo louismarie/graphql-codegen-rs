@@ -1,0 +1,10 @@
+type Product {
+  id: ID!
+  sku: String!
+  priceCents: Int!
+}
+
+type Query {
+  product(sku: String!): Product
+  catalog: [Product!]!
+}

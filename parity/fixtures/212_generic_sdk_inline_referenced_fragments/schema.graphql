@@ -1,0 +1,20 @@
+type Tag {
+  id: ID!
+  label: String!
+}
+
+type Comment {
+  id: ID!
+  body: String!
+  tags: [Tag!]!
+}
+
+type Issue {
+  id: ID!
+  title: String!
+  comments: [Comment!]!
+}
+
+type Query {
+  issue(id: ID!): Issue
+}

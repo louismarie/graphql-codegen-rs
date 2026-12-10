@@ -1,0 +1,31 @@
+fragment ProductCard on Product {
+  id
+  sku
+  title
+  priceCents
+}
+
+query SearchShop($query: String!) {
+  search(query: $query) {
+    __typename
+    ... on Product {
+      ...ProductCard
+    }
+    ... on Order {
+      id
+      status
+      placedAt
+    }
+  }
+}
+
+mutation CheckoutCart($input: CheckoutInput!) {
+  checkout(input: $input) {
+    id
+    status
+    placedAt
+    items {
+      ...ProductCard
+    }
+  }
+}

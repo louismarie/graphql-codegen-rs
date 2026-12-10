@@ -1,0 +1,14 @@
+{
+  "federation": true,
+  "enumsAsConst": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "JSON": {
+      "input": "Record<string, unknown>",
+      "output": "unknown"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+directive @live on QUERY
+
+type Alert {
+  id: ID!
+  severity: String!
+  message: String!
+}
+
+type Query {
+  activeAlerts(minSeverity: String = "WARN"): [Alert!]!
+}
+
+type Subscription {
+  alertStream(channel: String!): Alert!
+}

@@ -1,0 +1,11 @@
+type Order @key(fields: "id") @tag(name: "commerce") {
+  id: ID!
+  total: Money! @override(from: "legacy-orders")
+  buyer: Account! @provides(fields: "email")
+  shippingSummary: String! @requires(fields: "buyer { tier }")
+}
+
+type Query {
+  order(id: ID!): Order
+  ordersByAccount(accountId: ID!): [Order!]!
+}

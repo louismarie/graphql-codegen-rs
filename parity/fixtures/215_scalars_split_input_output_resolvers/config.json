@@ -1,0 +1,15 @@
+{
+  "strictScalars": true,
+  "useTypeImports": true,
+  "contextType": "./context#ServerCtx",
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Decimal": {
+      "input": "string",
+      "output": "./scalars#DecimalValue"
+    }
+  }
+}

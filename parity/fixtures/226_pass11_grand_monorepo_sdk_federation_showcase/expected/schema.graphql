@@ -1,0 +1,57 @@
+"""Grand monorepo federated platform schema"""
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+union ActivityItem = Deployment | Workspace
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+type Deployment implements Entity {
+  commitSha: String!
+  createdAt: DateTime!
+  id: ID!
+  workspaceId: ID!
+}
+
+interface Entity {
+  createdAt: DateTime!
+  id: ID!
+}
+
+scalar JSON
+
+input LookupWorkspaceInput @oneOf {
+  id: ID
+  slug: String
+}
+
+type Mutation {
+  renameWorkspace(id: ID!, name: String!): Workspace!
+}
+
+enum PlanTier {
+  ENTERPRISE
+  FREE
+  PRO
+}
+
+type Query {
+  activity(since: DateTime!): [ActivityItem!]!
+  workspace(by: LookupWorkspaceInput!): Workspace
+}
+
+type Subscription {
+  deploymentEvents(workspaceId: ID!): Deployment!
+}
+
+type Workspace implements Entity {
+  createdAt: DateTime!
+  id: ID!
+  metadata: JSON
+  name: String!
+  plan: PlanTier!
+  slug: String!
+}

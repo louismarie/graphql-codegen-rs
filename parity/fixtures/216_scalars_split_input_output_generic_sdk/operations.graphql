@@ -1,0 +1,7 @@
+query AuditSince($since: DateTime!) {
+  auditLog(since: $since) {
+    id
+    occurredAt
+    actor
+  }
+}

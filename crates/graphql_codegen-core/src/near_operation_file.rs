@@ -281,6 +281,15 @@ pub(crate) fn emit_single_near_operation_file(
                     !has_tdn,
                 )?);
             }
+            Plugin::TypescriptGenericSdk => {
+                outputs.push(crate::generic_sdk::generic_sdk_plugin_for_preset(
+                    schema,
+                    file_docs,
+                    all_fragments,
+                    Some(src_path),
+                    &effective_cfg,
+                )?);
+            }
             Plugin::Add(add_cfg) => {
                 outputs.push(crate::add_plugin(add_cfg)?);
             }

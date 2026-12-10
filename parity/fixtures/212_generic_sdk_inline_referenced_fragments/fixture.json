@@ -1,0 +1,15 @@
+{
+  "mode": "generic-sdk",
+  "add": [
+    {
+      "content": "/* eslint-disable */",
+      "placement": "prepend"
+    }
+  ],
+  "addAfter": [
+    {
+      "content": "// end of generated sdk",
+      "placement": "append"
+    }
+  ]
+}

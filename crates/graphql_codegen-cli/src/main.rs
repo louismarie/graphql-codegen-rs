@@ -7,14 +7,14 @@ mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    build_schema, diff_schemas, fetch_introspection_json, generate_client_preset,
-    generate_near_operation_files, generate_persisted_query_manifest, generate_with_output_path,
-    is_http_url, parse_sourced_documents_with_warnings, validate_project,
-    validate_sourced_documents, write_if_changed, AddPluginConfig, AvoidOptionals,
-    ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph, NamingConvention,
-    NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode, Plugin,
-    ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
-    ValidationOptions, ValidationReport, WriteOutcome, WriteStats,
+    audit_project, build_schema, diff_schemas, fetch_introspection_json, format_graphql,
+    generate_client_preset, generate_near_operation_files, generate_persisted_query_manifest,
+    generate_with_output_path, is_http_url, parse_sourced_documents_with_warnings,
+    validate_project, validate_sourced_documents, write_if_changed, AddPluginConfig, AuditOptions,
+    AuditReport, AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph,
+    NamingConvention, NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode,
+    Plugin, ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
+    ValidationOptions, ValidationReport, WriteOutcome, WriteStats, DEFAULT_MAX_SELECTION_DEPTH,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,6 +54,78 @@ enum Command {
     Init(InitArgs),
     /// Generate a deterministic Apollo/Relay-compatible Automatic Persisted Queries (APQ) JSON manifest
     Manifest(ManifestArgs),
+    /// Canonically format GraphQL SDL and executable documents (`--check` exits non-zero on drift)
+    Fmt(FmtArgs),
+    /// Audit GraphQL schemas & operations for unused fragments, deprecated usages, deep selections, and unmapped scalars
+    Audit(AuditArgs),
+}
+
+#[derive(Debug, Clone, Default, Args)]
+struct FmtArgs {
+    /// GraphQL file path(s) or glob pattern(s) to format (defaults to `**/*.graphql` and `**/*.gql`)
+    paths: Vec<String>,
+
+    /// Check if files are canonically formatted without modifying them (exits non-zero on drift)
+    #[arg(long)]
+    check: bool,
+
+    /// Read GraphQL source from stdin and write formatted output to stdout
+    #[arg(long)]
+    stdin: bool,
+
+    /// Allow formatting paths outside the current working directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress all non-error CLI output
+    #[arg(long)]
+    silent: bool,
+}
+
+#[derive(Debug, Clone, Args)]
+struct AuditArgs {
+    /// Optional path to a codegen.yml / codegen.yaml / codegen.json / codegen.ts / codegen.js configuration file
+    config: Option<PathBuf>,
+
+    /// Optional `--config` alias for the configuration file path
+    #[arg(short, long = "config", conflicts_with = "config")]
+    config_flag: Option<PathBuf>,
+
+    /// GraphQL schema file path(s), glob pattern(s), introspection JSON, or HTTP/HTTPS endpoint URL(s)
+    #[arg(short, long = "schema")]
+    schema: Vec<String>,
+
+    /// GraphQL documents file path(s) or glob pattern(s) (`.graphql`, `.gql`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`)
+    #[arg(short, long = "documents")]
+    documents: Vec<String>,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
+
+    /// Mapped custom scalar(s) (`Name=Type` or `Name`, repeatable) treated as mapped when auditing without a config file
+    #[arg(long = "scalar", value_name = "NAME=TYPE")]
+    scalars: Vec<String>,
+
+    /// Maximum allowed selection depth before flagging `ExcessiveSelectionDepth`
+    #[arg(long, default_value_t = DEFAULT_MAX_SELECTION_DEPTH)]
+    max_depth: usize,
+
+    /// Emit machine-readable JSON audit report to stdout
+    #[arg(long)]
+    json: bool,
+
+    /// Exit with non-zero status if any hygiene finding is detected (useful for CI gates)
+    #[arg(long, alias = "fail-on-findings")]
+    strict: bool,
+
+    /// Allow schema/document paths outside the project root directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress human-readable CLI output (exit code and `--json` stdout still apply)
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Args)]
@@ -219,7 +291,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-generic-sdk`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -823,12 +895,14 @@ fn parse_scalar_arg(raw: &str) -> Result<(String, ScalarMapping), String> {
 
 fn parse_document_mode(raw: &str) -> Result<DocumentMode, String> {
     match raw {
+        "graphQLTag" | "graphql-tag" => Ok(DocumentMode::GraphQLTag),
         "documentNodeImportFragments" => Ok(DocumentMode::DocumentNodeImportFragments),
         "documentNode" | "document-node" => Ok(DocumentMode::DocumentNode),
         "string" => Ok(DocumentMode::String),
+        "plainString" | "plain-string" => Ok(DocumentMode::PlainString),
         "external" => Ok(DocumentMode::External),
         other => Err(format!(
-            "unsupported documentMode \"{other}\" (expected `documentNodeImportFragments`, `documentNode`, `string`, or `external`)"
+            "unsupported documentMode \"{other}\" (expected `graphQLTag`, `documentNodeImportFragments`, `documentNode`, `string`, `plainString`, or `external`)"
         )),
     }
 }
@@ -922,7 +996,7 @@ fn apply_cli_overrides(cfg: &mut CodegenConfig, args: &GenerateArgs) -> Result<(
         cfg.naming_convention = Some(NamingConvention::Single(nc.clone()));
     }
     if let Some(dm) = &args.document_mode {
-        cfg.document_mode = parse_document_mode(dm)?;
+        cfg.document_mode = Some(parse_document_mode(dm)?);
     }
     for raw in &args.scalars {
         let (k, v) = parse_scalar_arg(raw)?;
@@ -1835,6 +1909,7 @@ fn plugins_depend_on_documents(plugins: &[Plugin]) -> bool {
             p,
             Plugin::TypescriptOperations
                 | Plugin::TypedDocumentNode
+                | Plugin::TypescriptGenericSdk
                 | Plugin::TypescriptVueApollo
                 | Plugin::TypescriptReactApollo
         )
@@ -2846,6 +2921,231 @@ fn run_manifest(args: &ManifestArgs) -> Result<(), String> {
     Ok(())
 }
 
+fn run_fmt(args: &FmtArgs) -> Result<ExitCode, String> {
+    if args.stdin {
+        use std::io::Read;
+        let mut buf = String::new();
+        std::io::stdin()
+            .read_to_string(&mut buf)
+            .map_err(|e| format!("failed to read stdin: {e}"))?;
+        let formatted = format_graphql(&buf).map_err(|e| e.to_string())?;
+        if args.check {
+            if formatted != buf {
+                if !args.silent {
+                    eprintln!("fmt check failed: <stdin> is not canonically formatted");
+                }
+                return Ok(ExitCode::FAILURE);
+            }
+            return Ok(ExitCode::SUCCESS);
+        }
+        print!("{formatted}");
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    let is_default_patterns = args.paths.is_empty();
+    let patterns: Vec<String> = if is_default_patterns {
+        vec!["**/*.graphql".to_string(), "**/*.gql".to_string()]
+    } else {
+        args.paths.clone()
+    };
+
+    let base_dir = Path::new(".");
+    let mut matched: BTreeSet<PathBuf> = BTreeSet::new();
+    for pat in &patterns {
+        let p = Path::new(pat);
+        if p.is_file() {
+            ensure_within_root(base_dir, p, "fmt input", args.allow_unsafe_paths)?;
+            matched.insert(p.to_path_buf());
+        } else {
+            match glob::expand_patterns(base_dir, std::slice::from_ref(pat)) {
+                Ok(expanded) => {
+                    for path in expanded {
+                        ensure_within_root(base_dir, &path, "fmt input", args.allow_unsafe_paths)?;
+                        matched.insert(path);
+                    }
+                }
+                Err(_) if is_default_patterns => {}
+                Err(e) => return Err(e),
+            }
+        }
+    }
+
+    if matched.is_empty() {
+        return Err(format!(
+            "no GraphQL files matched patterns: {}",
+            patterns.join(", ")
+        ));
+    }
+
+    let mut drifted: Vec<String> = Vec::new();
+    let mut formatted_count = 0usize;
+    let mut unchanged_count = 0usize;
+
+    for path in matched {
+        let raw = fs::read_to_string(&path)
+            .map_err(|e| format!("failed to read {}: {e}", path.display()))?;
+        let formatted = format_graphql(&raw).map_err(|e| format!("{}: {e}", path.display()))?;
+        if raw == formatted {
+            unchanged_count += 1;
+        } else if args.check {
+            drifted.push(path.display().to_string());
+        } else {
+            match write_if_changed(&path, &formatted, true)
+                .map_err(|e| format!("failed to write {}: {e}", path.display()))?
+            {
+                WriteOutcome::Written { .. } => formatted_count += 1,
+                WriteOutcome::Unchanged { .. } => unchanged_count += 1,
+            }
+        }
+    }
+
+    if args.check {
+        if !drifted.is_empty() {
+            if !args.silent {
+                eprintln!(
+                    "fmt check failed; {} file(s) need formatting:\n  - {}",
+                    drifted.len(),
+                    drifted.join("\n  - ")
+                );
+            }
+            return Ok(ExitCode::FAILURE);
+        }
+        if !args.silent {
+            println!("All {unchanged_count} GraphQL file(s) are canonically formatted.");
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    if !args.silent {
+        println!(
+            "Formatted {formatted_count} GraphQL file(s) ({unchanged_count} already canonical)."
+        );
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn run_audit_report(args: &AuditArgs) -> Result<AuditReport, String> {
+    let config_path = args.config.as_ref().or(args.config_flag.as_ref());
+    let mut mapped_scalars: BTreeSet<String> = BTreeSet::new();
+    for raw in &args.scalars {
+        let name = raw
+            .split_once('=')
+            .map(|(k, _)| k.trim())
+            .unwrap_or(raw.trim());
+        if !name.is_empty() {
+            mapped_scalars.insert(name.to_string());
+        }
+    }
+
+    let (schema_sources, doc_sources) = if let Some(cfg_path) = config_path {
+        let gen_args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            schema: args.schema.clone(),
+            headers: args.headers.clone(),
+            documents: args.documents.clone(),
+            allow_unsafe_paths: args.allow_unsafe_paths,
+            silent: args.silent,
+            ..GenerateArgs::default()
+        };
+        let resolved = resolve_targets(&gen_args)?;
+        let mut all_schema: Vec<Source> = Vec::new();
+        let mut all_docs: Vec<Source> = Vec::new();
+        let mut seen_schema: BTreeSet<String> = BTreeSet::new();
+        let mut seen_docs: BTreeSet<String> = BTreeSet::new();
+        for target in &resolved.targets {
+            for scalar_name in target.config.scalars.keys() {
+                mapped_scalars.insert(scalar_name.clone());
+            }
+            let s_sources = load_schema_sources(
+                &resolved.base_dir,
+                &target.schema_entries,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+            )?;
+            for s in s_sources {
+                if seen_schema.insert(s.name.clone()) {
+                    all_schema.push(s);
+                }
+            }
+            let d_sources = load_sources(
+                &resolved.base_dir,
+                &target.document_patterns,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )?;
+            for d in d_sources {
+                if seen_docs.insert(d.name.clone()) {
+                    all_docs.push(d);
+                }
+            }
+        }
+        (all_schema, all_docs)
+    } else {
+        if args.schema.is_empty() {
+            return Err(
+                "missing `--schema <PATH|URL>` (or `<codegen.yml|codegen.ts>`) for `audit`."
+                    .to_string(),
+            );
+        }
+        let cli_headers: Vec<(String, String)> = args
+            .headers
+            .iter()
+            .map(|h| parse_header_arg(h))
+            .collect::<Result<Vec<_>, _>>()?;
+        let schema_entries = schema_entries_from_cli(&args.schema, &cli_headers);
+        let schema_sources = load_schema_sources(
+            Path::new("."),
+            &schema_entries,
+            false,
+            args.allow_unsafe_paths,
+        )?;
+        let doc_sources = load_sources(
+            Path::new("."),
+            &args.documents,
+            false,
+            args.allow_unsafe_paths,
+            "documents pattern",
+        )?;
+        (schema_sources, doc_sources)
+    };
+
+    let options = AuditOptions {
+        max_depth: args.max_depth,
+        mapped_scalars,
+    };
+    audit_project(&schema_sources, &doc_sources, &options).map_err(|e| e.to_string())
+}
+
+fn run_audit(args: &AuditArgs) -> Result<ExitCode, String> {
+    let report = run_audit_report(args)?;
+    if args.json {
+        let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+        println!("{json}");
+    } else if !args.silent {
+        if report.is_clean() {
+            println!("GraphQL audit clean: 0 findings.");
+        } else {
+            for finding in &report.findings {
+                println!("{finding}");
+            }
+            println!(
+                "Audit summary: {} total ({} unused fragments, {} deprecated usages, {} excessive depth, {} unmapped scalars).",
+                report.summary.total,
+                report.summary.unused_fragments,
+                report.summary.deprecated_usages,
+                report.summary.excessive_depth,
+                report.summary.unmapped_scalars
+            );
+        }
+    }
+    if args.strict && !report.is_clean() {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -2855,7 +3155,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, init, manifest, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, init, manifest, fmt, audit, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -2873,18 +3173,42 @@ fn main() -> ExitCode {
         };
     }
 
+    if let Some(Command::Fmt(args)) = &cli.command {
+        return match run_fmt(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
+    if let Some(Command::Audit(args)) = &cli.command {
+        return match run_audit(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
         Some(Command::Validate(args)) => (args.silent, run_validate(args)),
         Some(Command::Init(args)) => (args.silent, run_init(args)),
         Some(Command::Manifest(args)) => (args.silent, run_manifest(args)),
-        Some(Command::Diff(_)) => unreachable!(),
+        Some(Command::Diff(_) | Command::Fmt(_) | Command::Audit(_)) => unreachable!(),
         None if has_direct_generate_args(&cli.direct) => {
             (cli.direct.silent, run_generate(&cli.direct))
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate --schema schema.graphql --output types.ts`, `graphql-codegen-rs manifest codegen.yml -o persisted.json`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff old.graphql new.graphql`, or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;

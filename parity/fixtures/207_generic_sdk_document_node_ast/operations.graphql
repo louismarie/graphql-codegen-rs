@@ -1,0 +1,10 @@
+fragment MetricFields on Metric {
+  name
+  value
+}
+
+query GetMetrics($prefix: String) {
+  metrics(prefix: $prefix) {
+    ...MetricFields
+  }
+}

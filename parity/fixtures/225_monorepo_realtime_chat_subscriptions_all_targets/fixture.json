@@ -1,0 +1,20 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "add": [
+    {
+      "content": "/* realtime chat monorepo */"
+    }
+  ],
+  "resolversConfig": {
+    "enumsAsConst": true,
+    "immutableTypes": true,
+    "useIndexSignature": true,
+    "useTypeImports": true
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "enumsAsConst": true
+  }
+}

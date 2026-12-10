@@ -1,0 +1,43 @@
+directive @live on QUERY
+
+enum PresenceStatus {
+  ONLINE
+  AWAY
+  OFFLINE
+}
+
+interface Participant {
+  id: ID!
+  displayName: String!
+}
+
+type HumanUser implements Participant {
+  id: ID!
+  displayName: String!
+  status: PresenceStatus!
+}
+
+type BotUser implements Participant {
+  id: ID!
+  displayName: String!
+  version: String!
+}
+
+type ChatMessage {
+  id: ID!
+  roomId: ID!
+  text: String!
+  author: Participant!
+}
+
+type Query {
+  recentMessages(roomId: ID!, limit: Int = 50): [ChatMessage!]!
+}
+
+type Mutation {
+  sendMessage(roomId: ID!, text: String!): ChatMessage!
+}
+
+type Subscription {
+  messageAdded(roomId: ID!): ChatMessage!
+}

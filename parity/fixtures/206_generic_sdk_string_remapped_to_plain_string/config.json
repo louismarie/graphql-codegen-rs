@@ -1,0 +1,6 @@
+{
+  "documentMode": "string",
+  "rawRequest": true,
+  "useTypeImports": true,
+  "enumsAsTypes": true
+}

@@ -1,0 +1,10 @@
+{
+  "gqlImport": "./gql-tag#gql",
+  "documentVariablePrefix": "Doc_",
+  "documentVariableSuffix": "_Gql",
+  "fragmentVariablePrefix": "Frag_",
+  "fragmentVariableSuffix": "_Gql",
+  "omitOperationSuffix": true,
+  "operationResultSuffix": "Data",
+  "noExport": true
+}
