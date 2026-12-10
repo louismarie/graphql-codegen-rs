@@ -1,0 +1,37 @@
+schema {
+  query: RootQuery
+}
+
+extend schema {
+  mutation: RootMutation
+  subscription: RootSubscription
+}
+
+interface Event {
+  id: ID!
+  createdAt: String!
+}
+
+type MetricEvent implements Event {
+  id: ID!
+  createdAt: String!
+  value: Float!
+}
+
+type AlertEvent implements Event {
+  id: ID!
+  createdAt: String!
+  severity: String!
+}
+
+type RootQuery {
+  latestEvents(limit: Int = 10): [Event!]!
+}
+
+type RootMutation {
+  recordMetric(value: Float!): MetricEvent!
+}
+
+type RootSubscription {
+  eventStream(channel: String!): Event!
+}

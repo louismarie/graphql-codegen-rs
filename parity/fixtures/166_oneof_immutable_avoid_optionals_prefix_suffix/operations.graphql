@@ -1,0 +1,6 @@
+query GetPayment($key: SingleKeyOneOf!, $method: PaymentMethodOneOf) {
+  payment(key: $key, method: $method) {
+    id
+    status
+  }
+}

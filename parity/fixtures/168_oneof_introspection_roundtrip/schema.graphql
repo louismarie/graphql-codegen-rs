@@ -1,0 +1,14 @@
+input CredentialOneOf @oneOf {
+  apiKey: String
+  oauthToken: String
+  sessionId: ID
+}
+
+type Session {
+  id: ID!
+  active: Boolean!
+}
+
+type Query {
+  verify(cred: CredentialOneOf!): Session
+}

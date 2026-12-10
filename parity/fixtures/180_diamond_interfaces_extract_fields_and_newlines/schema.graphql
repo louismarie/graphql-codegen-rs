@@ -1,0 +1,35 @@
+interface Node {
+  id: ID!
+  parent: Node
+}
+
+interface NamedNode implements Node {
+  id: ID!
+  parent: Node
+  name: String!
+}
+
+interface Timestamped implements Node {
+  id: ID!
+  parent: Node
+  createdAt: String!
+}
+
+type Article implements Node & NamedNode & Timestamped {
+  id: ID!
+  parent: Article
+  name: String!
+  createdAt: String!
+  body: String!
+}
+
+type Comment implements Node & Timestamped {
+  id: ID!
+  parent: Node
+  createdAt: String!
+  text: String!
+}
+
+type Query {
+  node(id: ID!): Node
+}

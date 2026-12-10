@@ -1,0 +1,8 @@
+query CustomerDetail($id: ID!) {
+  customer(id: $id) {
+    id
+    name
+    billing { city zip }
+    shipping { city }
+  }
+}

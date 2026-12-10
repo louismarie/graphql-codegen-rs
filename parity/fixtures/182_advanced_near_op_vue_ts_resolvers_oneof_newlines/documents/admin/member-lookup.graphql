@@ -1,0 +1,6 @@
+query AdminMemberLookup($by: MemberLookupOneOf!) {
+  member(by: $by) {
+    id
+    email
+  }
+}

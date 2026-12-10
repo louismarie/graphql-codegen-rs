@@ -1,0 +1,6 @@
+{
+  "typesPrefix": "App",
+  "typesSuffix": "Type",
+  "extractAllFieldsToTypes": true,
+  "printFieldsOnNewLines": true
+}

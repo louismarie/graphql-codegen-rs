@@ -1,0 +1,9 @@
+query GetProject($slug: String!) {
+  project(slug: $slug) {
+    id
+    slug
+    owner {
+      ...AccountCard
+    }
+  }
+}

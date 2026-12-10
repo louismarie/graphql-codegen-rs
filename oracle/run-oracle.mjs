@@ -165,6 +165,8 @@ function loadFixture(dir) {
     addAfter: meta.addAfter ?? [],
     jsModule: Boolean(meta.jsModule),
     presetConfig: meta.presetConfig ?? {},
+    nearOpPlugins: meta.nearOpPlugins ?? [],
+    nearOpBasePlugins: meta.nearOpBasePlugins ?? [],
     resolversConfig: meta.resolversConfig ?? null,
     introspectionConfig: meta.introspectionConfig ?? null,
     expectError: Boolean(meta.expectError),
@@ -274,9 +276,11 @@ async function runUpstreamInner(fixtureDir, fx) {
     if (fx.mode === 'near-operation-file') {
       const baseDir = fx.docsDir ?? fixtureDir;
       const baseTypesPath = fx.presetConfig.baseTypesPath ?? 'types.ts';
+      const basePlugins = fx.nearOpBasePlugins.length ? fx.nearOpBasePlugins : ['typescript'];
+      const opPlugins = fx.nearOpPlugins.length ? fx.nearOpPlugins : ['typescript-operations'];
       const generates = {
         [join(baseDir, baseTypesPath)]: {
-          plugins: ['typescript'],
+          plugins: basePlugins,
           config: fx.config,
         },
         [baseDir + '/']: {
@@ -286,7 +290,7 @@ async function runUpstreamInner(fixtureDir, fx) {
             baseTypesPath,
             ...fx.presetConfig,
           },
-          plugins: ['typescript-operations'],
+          plugins: opPlugins,
           config: fx.config,
         },
       };

@@ -1,0 +1,8 @@
+{
+  "possibleTypes": {
+    "Entity": [
+      "Team",
+      "User"
+    ]
+  }
+}

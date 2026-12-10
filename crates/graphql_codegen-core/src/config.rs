@@ -504,6 +504,8 @@ pub enum DocumentMode {
     DocumentNode,
     /// Emit `new TypedDocumentString(\`...\`)` wrappers.
     String,
+    /// Import pre-compiled document nodes from an external module (`importDocumentNodeExternallyFrom`).
+    External,
 }
 
 /// Granular `namingConvention` object (`{ typeNames?, enumValues?, transformUnderscore? }`).
@@ -685,9 +687,21 @@ pub struct CodegenConfig {
     /// Fragment spread typing strategy (`inline`, `combine`, `mask`).
     #[serde(default)]
     pub inline_fragment_types: InlineFragmentTypes,
-    /// Document node representation for `typed-document-node` and `client-preset` (`documentNodeImportFragments`, `documentNode`, or `string`).
+    /// Document node representation for `typed-document-node` and `client-preset` (`documentNodeImportFragments`, `documentNode`, `string`, or `external`).
     #[serde(default)]
     pub document_mode: DocumentMode,
+    /// Module path (or `"near-operation-file"`) from which to import `* as Operations` when `documentMode: "external"`.
+    #[serde(default)]
+    pub import_document_node_externally_from: Option<String>,
+    /// `typescript-operations`: extract every nested selection set into its own named TypeScript type alias.
+    #[serde(default)]
+    pub extract_all_fields_to_types: bool,
+    /// `typescript-operations`: compact variant of `extractAllFieldsToTypes` that omits redundant parent type suffixes when unambiguous.
+    #[serde(default)]
+    pub extract_all_fields_to_types_compact: bool,
+    /// `typescript-operations`: print selection-set object fields on separate lines instead of inline.
+    #[serde(default)]
+    pub print_fields_on_new_lines: bool,
     /// `typed-document-node`: automatically add `__typename` to nested selection sets in operations.
     #[serde(default)]
     pub add_typename_to_selection_sets: bool,
@@ -913,6 +927,10 @@ pub struct CodegenConfig {
 }
 
 impl CodegenConfig {
+    pub fn extract_all_fields_enabled(&self) -> bool {
+        self.extract_all_fields_to_types || self.extract_all_fields_to_types_compact
+    }
+
     pub fn array_input_coercion_enabled(&self) -> bool {
         self.array_input_coercion.unwrap_or(true)
     }

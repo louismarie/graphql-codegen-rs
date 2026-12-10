@@ -1,0 +1,26 @@
+fragment ImageInfo on Image {
+  url
+  width
+}
+
+query StorefrontHighlight($id: ID!) {
+  highlight {
+    ... on Product {
+      id
+      sku
+      hero { ...ImageInfo }
+    }
+    ... on Collection {
+      id
+      title
+    }
+  }
+  collection(id: $id) {
+    id
+    title
+    products {
+      sku
+      hero { url }
+    }
+  }
+}

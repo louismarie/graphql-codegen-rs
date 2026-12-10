@@ -986,6 +986,114 @@
       "category": "ecosystem",
       "description": "Shopify Storefront bidirectional SDL -> introspection.json -> reload -> TS types + operations byte-for-byte parity.",
       "fixture": "fixtures/164_ecosystem_shopify_storefront_introspection_roundtrip"
+    },
+    {
+      "id": "165_oneof_input_unions_standard",
+      "category": "oneOf",
+      "description": "GraphQL 2025 @oneOf input objects including multi-field, nested @oneOf, extend input @oneOf, lists, enums, and descriptions.",
+      "fixture": "fixtures/165_oneof_input_unions_standard"
+    },
+    {
+      "id": "166_oneof_immutable_avoid_optionals_prefix_suffix",
+      "category": "oneOf",
+      "description": "@oneOf input unions combined with immutableTypes, avoidOptionals, declarationKind interface, typesPrefix, typesSuffix, and single-field @oneOf.",
+      "fixture": "fixtures/166_oneof_immutable_avoid_optionals_prefix_suffix"
+    },
+    {
+      "id": "167_oneof_fullstack_resolvers_and_tdn",
+      "category": "oneOf",
+      "description": "@oneOf input unions across a fullstack pipeline (typescript, typescript-resolvers, typescript-operations, typed-document-node, fragment-matcher).",
+      "fixture": "fixtures/167_oneof_fullstack_resolvers_and_tdn"
+    },
+    {
+      "id": "168_oneof_introspection_roundtrip",
+      "category": "oneOf",
+      "description": "@oneOf input object round-trip through introspection JSON (isOneOf: true) back to typescript and typescript-operations.",
+      "fixture": "fixtures/168_oneof_introspection_roundtrip"
+    },
+    {
+      "id": "169_custom_root_extend_schema_fullstack",
+      "category": "schema",
+      "description": "Custom root operation types via schema + extend schema (RootQuery, RootMutation, RootSubscription) across fullstack plugins.",
+      "fixture": "fixtures/169_custom_root_extend_schema_fullstack"
+    },
+    {
+      "id": "170_custom_root_extend_schema_multi_target",
+      "category": "schema",
+      "description": "Custom root schema (RootQuery, RootMutation, RootSubscription) across 4 simultaneous targets: client-preset, resolvers, introspection, schema-ast.",
+      "fixture": "fixtures/170_custom_root_extend_schema_multi_target"
+    },
+    {
+      "id": "171_document_mode_external_import_path",
+      "category": "typed-document-node",
+      "description": "documentMode: external with importDocumentNodeExternallyFrom pointing to an external module path (stripping .ts/.js extension).",
+      "fixture": "fixtures/171_document_mode_external_import_path"
+    },
+    {
+      "id": "172_document_mode_external_near_operation_file",
+      "category": "near-operation-file",
+      "description": "near-operation-file preset with typed-document-node, documentMode: external, and importDocumentNodeExternallyFrom: near-operation-file.",
+      "fixture": "fixtures/172_document_mode_external_near_operation_file"
+    },
+    {
+      "id": "173_extract_all_fields_to_types_standard",
+      "category": "operations",
+      "description": "extractAllFieldsToTypes: true extracting nested object, interface, union, list, and fragment selection sets into named types.",
+      "fixture": "fixtures/173_extract_all_fields_to_types_standard"
+    },
+    {
+      "id": "174_extract_all_fields_prefix_suffix_interface_override",
+      "category": "operations",
+      "description": "extractAllFieldsToTypes with declarationKind interface (auto-coercing result to type), typesPrefix, typesSuffix, and immutableTypes.",
+      "fixture": "fixtures/174_extract_all_fields_prefix_suffix_interface_override"
+    },
+    {
+      "id": "175_extract_all_fields_compact_and_print_newlines",
+      "category": "operations",
+      "description": "extractAllFieldsToTypesCompact: true combined with printFieldsOnNewLines: true across nested objects, fragments, and unions.",
+      "fixture": "fixtures/175_extract_all_fields_compact_and_print_newlines"
+    },
+    {
+      "id": "176_print_fields_on_new_lines_unions_immutable",
+      "category": "operations",
+      "description": "printFieldsOnNewLines: true with immutableTypes, nonOptionalTypename, aliases, unions, interfaces, and @include/@skip.",
+      "fixture": "fixtures/176_print_fields_on_new_lines_unions_immutable"
+    },
+    {
+      "id": "177_no_export_multi_plugin_pipeline",
+      "category": "config",
+      "description": "noExport: true across typescript, typescript-operations, typed-document-node, typescript-resolvers, and fragment-matcher.",
+      "fixture": "fixtures/177_no_export_multi_plugin_pipeline"
+    },
+    {
+      "id": "178_near_operation_file_prefix_suffix_and_resolvers",
+      "category": "near-operation-file",
+      "description": "typesPrefix + typesSuffix combined with near-operation-file, typescript-resolvers in baseTypesPath, and typed-document-node in sibling files.",
+      "fixture": "fixtures/178_near_operation_file_prefix_suffix_and_resolvers"
+    },
+    {
+      "id": "179_diamond_multi_interface_covariance_fullstack",
+      "category": "interfaces",
+      "description": "Multi-interface diamond inheritance (Node -> NamedNode & Timestamped -> Article/Video) with covariant field return narrowing and aliased overlapping fragments.",
+      "fixture": "fixtures/179_diamond_multi_interface_covariance_fullstack"
+    },
+    {
+      "id": "180_diamond_interfaces_extract_fields_and_newlines",
+      "category": "interfaces",
+      "description": "Diamond multi-interface covariance and aliased overlapping fragments combined with extractAllFieldsToTypes and printFieldsOnNewLines.",
+      "fixture": "fixtures/180_diamond_interfaces_extract_fields_and_newlines"
+    },
+    {
+      "id": "181_combined_oneof_custom_roots_diamond_multi_target",
+      "category": "ecosystem",
+      "description": "Combined multi-target showcase: custom root extend schema, @oneOf lookup union, and diamond multi-interface covariance across client-preset, resolvers, introspection, and schema-ast.",
+      "fixture": "fixtures/181_combined_oneof_custom_roots_diamond_multi_target"
+    },
+    {
+      "id": "182_advanced_near_op_vue_ts_resolvers_oneof_newlines",
+      "category": "near-operation-file",
+      "description": "Multi-language (.vue, .ts, .graphql) near-operation-file pipeline with typescript-resolvers, typed-document-node, @oneOf, typesPrefix/typesSuffix, extractAllFieldsToTypes, and printFieldsOnNewLines.",
+      "fixture": "fixtures/182_advanced_near_op_vue_ts_resolvers_oneof_newlines"
     }
   ]
 }

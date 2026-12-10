@@ -1,0 +1,16 @@
+query GetUserByOneOf($by: UserByInput!, $key: ExtendedLookupInput!, $filter: AuditFilterOneOf) {
+  user(by: $by) {
+    id
+    email
+    handle
+    tier
+  }
+  lookup(key: $key) {
+    id
+    handle
+  }
+  auditUsers(filter: $filter) {
+    id
+    tier
+  }
+}

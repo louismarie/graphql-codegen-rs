@@ -1,0 +1,55 @@
+interface Node {
+  id: ID!
+  parent: Node
+}
+
+interface NamedNode implements Node {
+  id: ID!
+  parent: Node
+  name: String!
+}
+
+interface Timestamped implements Node {
+  id: ID!
+  parent: Node
+  createdAt: String!
+}
+
+interface Publishable implements Node & NamedNode & Timestamped {
+  id: ID!
+  parent: NamedNode
+  name: String!
+  createdAt: String!
+  published: Boolean!
+}
+
+type Author implements Node & NamedNode {
+  id: ID!
+  parent: Author
+  name: String!
+  bio: String
+}
+
+type Article implements Node & NamedNode & Timestamped & Publishable {
+  id: ID!
+  parent: Article
+  name: String!
+  createdAt: String!
+  published: Boolean!
+  body: String!
+  author: Author!
+}
+
+type Video implements Node & NamedNode & Timestamped & Publishable {
+  id: ID!
+  parent: NamedNode
+  name: String!
+  createdAt: String!
+  published: Boolean!
+  durationSec: Int!
+}
+
+type Query {
+  node(id: ID!): Node
+  publishables: [Publishable!]!
+}

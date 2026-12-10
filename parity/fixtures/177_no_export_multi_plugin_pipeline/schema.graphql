@@ -1,0 +1,23 @@
+enum Priority {
+  LOW
+  HIGH
+}
+
+input TicketInput {
+  title: String!
+  priority: Priority = LOW
+}
+
+type Ticket {
+  id: ID!
+  title: String!
+  priority: Priority!
+}
+
+type Query {
+  ticket(id: ID!): Ticket
+}
+
+type Mutation {
+  createTicket(input: TicketInput!): Ticket!
+}

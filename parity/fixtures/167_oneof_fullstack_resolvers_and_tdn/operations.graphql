@@ -1,0 +1,11 @@
+query ResolveTarget($target: TargetOneOf!) {
+  resolveTarget(target: $target) {
+    id
+    ... on User { name }
+    ... on Team { slug }
+  }
+}
+
+mutation ArchiveTarget($target: TargetOneOf!) {
+  archiveTarget(target: $target)
+}

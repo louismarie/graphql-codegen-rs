@@ -93,6 +93,10 @@ struct FixtureMeta {
     #[serde(default)]
     preset_config: serde_json::Value,
     #[serde(default)]
+    near_op_plugins: Vec<String>,
+    #[serde(default)]
+    near_op_base_plugins: Vec<String>,
+    #[serde(default)]
     resolvers_config: Option<serde_json::Value>,
     #[serde(default)]
     introspection_config: Option<serde_json::Value>,
@@ -229,6 +233,8 @@ struct FixtureInputs {
     add_plugins: Vec<Plugin>,
     add_after_plugins: Vec<Plugin>,
     preset_config: serde_json::Value,
+    near_op_plugins: Vec<Plugin>,
+    near_op_base_plugins: Vec<Plugin>,
     resolvers_config: Option<CodegenConfig>,
     introspection_config: Option<CodegenConfig>,
     schema: Vec<Source>,
@@ -322,6 +328,14 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     for item in &meta.add_after {
         add_after_plugins.push(Plugin::Add(AddPluginConfig::from_value(item)?));
     }
+    let mut near_op_plugins = Vec::with_capacity(meta.near_op_plugins.len());
+    for name in &meta.near_op_plugins {
+        near_op_plugins.push(Plugin::from_name(name)?);
+    }
+    let mut near_op_base_plugins = Vec::with_capacity(meta.near_op_base_plugins.len());
+    for name in &meta.near_op_base_plugins {
+        near_op_base_plugins.push(Plugin::from_name(name)?);
+    }
     let resolvers_config = match meta.resolvers_config {
         Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
         None => None,
@@ -390,6 +404,8 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         add_plugins,
         add_after_plugins,
         preset_config: meta.preset_config,
+        near_op_plugins,
+        near_op_base_plugins,
         resolvers_config,
         introspection_config,
         schema,
@@ -464,6 +480,7 @@ fn parse_near_op_cfg(val: &serde_json::Value) -> NearOperationFileConfig {
         base_types_path: "types.ts".to_string(),
         folder: String::new(),
         import_types_namespace: None,
+        plugins: Vec::new(),
     };
     if let Some(obj) = val.as_object() {
         if let Some(ext) = obj.get("extension").and_then(|v| v.as_str()) {
@@ -604,8 +621,14 @@ fn generate_fixture(
             Ok(res.files)
         }
         FixtureMode::NearOperationFile => {
-            let preset_cfg = parse_near_op_cfg(&inputs.preset_config);
-            let types_ts = generate_with(&schema, &[], &[Plugin::Typescript], &inputs.config)?;
+            let mut preset_cfg = parse_near_op_cfg(&inputs.preset_config);
+            preset_cfg.plugins = inputs.near_op_plugins.clone();
+            let base_plugins = if inputs.near_op_base_plugins.is_empty() {
+                vec![Plugin::Typescript]
+            } else {
+                inputs.near_op_base_plugins.clone()
+            };
+            let types_ts = generate_with(&schema, &[], &base_plugins, &inputs.config)?;
             let near = generate_near_operation_files(
                 &schema,
                 &inputs.documents,
@@ -1836,6 +1859,7 @@ fn bench_incremental_watch_500(
         base_types_path: "types.ts".to_string(),
         folder: "__generated__".to_string(),
         import_types_namespace: Some("Types".to_string()),
+        plugins: Vec::new(),
     };
 
     let mut runs_ms = Vec::with_capacity(iters);

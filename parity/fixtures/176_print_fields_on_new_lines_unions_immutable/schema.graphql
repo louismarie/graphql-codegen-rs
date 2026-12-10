@@ -1,0 +1,26 @@
+interface Media {
+  id: ID!
+  url: String!
+}
+
+type Photo implements Media {
+  id: ID!
+  url: String!
+  caption: String
+}
+
+type Clip implements Media {
+  id: ID!
+  url: String!
+  durationSec: Int!
+}
+
+type Post {
+  id: ID!
+  title: String!
+  attachments: [Media!]!
+}
+
+type Query {
+  post(id: ID!): Post
+}

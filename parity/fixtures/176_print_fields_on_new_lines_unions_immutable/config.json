@@ -1,0 +1,5 @@
+{
+  "printFieldsOnNewLines": true,
+  "immutableTypes": true,
+  "nonOptionalTypename": true
+}

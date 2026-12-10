@@ -1,0 +1,51 @@
+fragment NodeCore on Node {
+  nodeId: id
+  ... on NamedNode {
+    displayLabel: name
+  }
+  ... on Timestamped {
+    createdAt
+  }
+}
+
+fragment PublishableMeta on Publishable {
+  displayLabel: name
+  published
+  parent {
+    parentId: id
+    displayLabel: name
+  }
+}
+
+query InspectDiamondNode($id: ID!) {
+  node(id: $id) {
+    ...NodeCore
+    id
+    parent {
+      id
+      ... on Article {
+        parentBody: body
+      }
+      ... on Author {
+        parentBio: bio
+      }
+    }
+    ... on Article {
+      ...PublishableMeta
+      body
+      author {
+        name
+        bio
+      }
+    }
+    ... on Video {
+      ...PublishableMeta
+      durationSec
+    }
+  }
+  publishables {
+    ...PublishableMeta
+    ... on Article { body }
+    ... on Video { durationSec }
+  }
+}

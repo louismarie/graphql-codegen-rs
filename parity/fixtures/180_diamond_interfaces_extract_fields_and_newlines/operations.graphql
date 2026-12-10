@@ -1,0 +1,18 @@
+fragment BaseNode on Node {
+  nodeId: id
+  ... on NamedNode { title: name }
+  ... on Timestamped { createdAt }
+}
+
+query GetDiamondExtracted($id: ID!) {
+  node(id: $id) {
+    ...BaseNode
+    parent {
+      id
+      ... on Article { title: name body }
+      ... on Comment { text }
+    }
+    ... on Article { title: name body }
+    ... on Comment { text }
+  }
+}

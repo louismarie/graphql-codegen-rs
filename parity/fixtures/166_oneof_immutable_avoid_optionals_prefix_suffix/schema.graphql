@@ -1,0 +1,26 @@
+enum Region {
+  US
+  EU
+  APAC
+}
+
+"""Single-field @oneOf input"""
+input SingleKeyOneOf @oneOf {
+  """Primary identifier"""
+  id: ID
+}
+
+input PaymentMethodOneOf @oneOf {
+  cardToken: String
+  bankIban: String
+  regionWallet: Region
+}
+
+type Payment {
+  id: ID!
+  status: String!
+}
+
+type Query {
+  payment(key: SingleKeyOneOf!, method: PaymentMethodOneOf): Payment
+}

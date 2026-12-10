@@ -1,0 +1,7 @@
+{
+  "extractAllFieldsToTypes": true,
+  "declarationKind": "interface",
+  "typesPrefix": "Api",
+  "typesSuffix": "Res",
+  "immutableTypes": true
+}

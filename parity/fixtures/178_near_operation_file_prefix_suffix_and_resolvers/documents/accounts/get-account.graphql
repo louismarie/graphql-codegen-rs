@@ -1,0 +1,5 @@
+query GetAccount($id: ID!) {
+  account(id: $id) {
+    ...AccountCard
+  }
+}

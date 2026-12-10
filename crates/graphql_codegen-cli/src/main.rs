@@ -6,13 +6,13 @@ mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    build_schema, fetch_introspection_json, generate_client_preset, generate_near_operation_files,
-    generate_with_output_path, is_http_url, parse_sourced_documents_with_warnings,
-    validate_project, validate_sourced_documents, write_if_changed, AddPluginConfig,
-    AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph,
-    NamingConvention, NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode,
-    Plugin, ScalarMapping, Source, SourcedDocument, ValidationOptions, ValidationReport,
-    WriteOutcome, WriteStats,
+    build_schema, diff_schemas, fetch_introspection_json, generate_client_preset,
+    generate_near_operation_files, generate_with_output_path, is_http_url,
+    parse_sourced_documents_with_warnings, validate_project, validate_sourced_documents,
+    write_if_changed, AddPluginConfig, AvoidOptionals, ClientPresetConfig, CodegenConfig,
+    DocumentMode, IncrementalGraph, NamingConvention, NearOperationFileConfig,
+    PersistedDocumentsConfig, PersistedDocumentsMode, Plugin, ScalarMapping, SchemaDiffReport,
+    Source, SourcedDocument, ValidationOptions, ValidationReport, WriteOutcome, WriteStats,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -46,6 +46,37 @@ enum Command {
     Generate(Box<GenerateArgs>),
     /// Validate GraphQL schemas and documents against the GraphQL spec with file:line:col diagnostics
     Validate(ValidateArgs),
+    /// Detect BREAKING, DANGEROUS, and SAFE changes between two GraphQL schemas (SDL or introspection JSON)
+    Diff(DiffArgs),
+}
+
+#[derive(Debug, Clone, Default, Args)]
+struct DiffArgs {
+    /// Old/baseline GraphQL schema (SDL file, glob pattern, introspection JSON, or HTTP/HTTPS URL)
+    old_schema: String,
+
+    /// New/candidate GraphQL schema (SDL file, glob pattern, introspection JSON, or HTTP/HTTPS URL)
+    new_schema: String,
+
+    /// Emit machine-readable JSON diff report to stdout
+    #[arg(long)]
+    json: bool,
+
+    /// Also exit with code 1 when DANGEROUS changes are detected
+    #[arg(long)]
+    fail_on_dangerous: bool,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
+
+    /// Allow schema paths/globs outside the current working directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress all CLI output (exit code still reflects breaking-change gate)
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Default, Args)]
@@ -684,8 +715,9 @@ fn parse_document_mode(raw: &str) -> Result<DocumentMode, String> {
         "documentNodeImportFragments" => Ok(DocumentMode::DocumentNodeImportFragments),
         "documentNode" | "document-node" => Ok(DocumentMode::DocumentNode),
         "string" => Ok(DocumentMode::String),
+        "external" => Ok(DocumentMode::External),
         other => Err(format!(
-            "unsupported documentMode \"{other}\" (expected `documentNodeImportFragments`, `documentNode`, or `string`)"
+            "unsupported documentMode \"{other}\" (expected `documentNodeImportFragments`, `documentNode`, `string`, or `external`)"
         )),
     }
 }
@@ -1065,7 +1097,20 @@ fn load_targets_from_config(
             let preset_name = preset_val
                 .as_str()
                 .ok_or_else(|| format!("generates target `{out_key}` `preset` must be a string"))?;
-            parse_preset_name(preset_name, spec_obj.get("presetConfig"), args)?
+            let mut preset_kind =
+                parse_preset_name(preset_name, spec_obj.get("presetConfig"), args)?;
+            if let TargetKind::NearOperationFile(ref mut near_cfg) = preset_kind {
+                if !args.plugins.is_empty() {
+                    near_cfg.plugins = args
+                        .plugins
+                        .iter()
+                        .map(|p| Plugin::from_name(p).map_err(|e| e.to_string()))
+                        .collect::<Result<Vec<_>, _>>()?;
+                } else if let Some(p_val) = spec_obj.get("plugins") {
+                    near_cfg.plugins = parse_plugins_from_value(p_val, &mut target_cfg)?;
+                }
+            }
+            preset_kind
         } else if !args.plugins.is_empty() {
             TargetKind::Plugins(
                 args.plugins
@@ -2410,6 +2455,46 @@ fn run_validate_report(args: &ValidateArgs) -> Result<ValidationReport, String> 
     Ok(validate_project(&schema_sources, &doc_sources, &options))
 }
 
+fn run_diff_report(args: &DiffArgs) -> Result<SchemaDiffReport, String> {
+    let cli_headers: Vec<(String, String)> = args
+        .headers
+        .iter()
+        .map(|h| parse_header_arg(h))
+        .collect::<Result<Vec<_>, _>>()?;
+    let old_entries = schema_entries_from_cli(std::slice::from_ref(&args.old_schema), &cli_headers);
+    let new_entries = schema_entries_from_cli(std::slice::from_ref(&args.new_schema), &cli_headers);
+
+    let old_sources =
+        load_schema_sources(Path::new("."), &old_entries, false, args.allow_unsafe_paths)?;
+    let new_sources =
+        load_schema_sources(Path::new("."), &new_entries, false, args.allow_unsafe_paths)?;
+
+    let old_schema =
+        build_schema(&old_sources).map_err(|e| format!("old schema ({}): {e}", args.old_schema))?;
+    let new_schema =
+        build_schema(&new_sources).map_err(|e| format!("new schema ({}): {e}", args.new_schema))?;
+
+    Ok(diff_schemas(&old_schema, &new_schema))
+}
+
+fn run_diff(args: &DiffArgs) -> Result<ExitCode, String> {
+    let report = run_diff_report(args)?;
+    if !args.silent {
+        if args.json {
+            let rendered = serde_json::to_string_pretty(&report)
+                .map_err(|e| format!("failed to serialize diff report: {e}"))?;
+            println!("{rendered}");
+        } else {
+            print!("{}", report.format_human());
+        }
+    }
+    if report.has_breaking_changes || (args.fail_on_dangerous && report.dangerous_count > 0) {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -2419,21 +2504,34 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
     }
 
+    if let Some(Command::Diff(args)) = &cli.command {
+        return match run_diff(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
         Some(Command::Validate(args)) => (args.silent, run_validate(args)),
+        Some(Command::Diff(_)) => unreachable!(),
         None if has_direct_generate_args(&cli.direct) => {
             (cli.direct.silent, run_generate(&cli.direct))
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs generate --schema schema.graphql --output types.ts`, `graphql-codegen-rs validate --schema schema.graphql --documents ops.graphql`, or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs generate --schema schema.graphql --output types.ts`, `graphql-codegen-rs validate --schema schema.graphql --documents ops.graphql`, `graphql-codegen-rs diff old.graphql new.graphql`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;
@@ -3456,6 +3554,109 @@ export default {
         let cjs_fm = fs::read_to_string(dir.join("mjs-out/possibleTypes.js"))
             .expect("read possibleTypes.js");
         assert!(cjs_fm.starts_with("module.exports = "));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn diff_cli_breaking_dangerous_safe_and_json_gate() {
+        let dir = temp_dir("diff_cli_gate");
+        let old_path = dir.join("old.graphql");
+        let safe_new_path = dir.join("safe.graphql");
+        let breaking_new_path = dir.join("breaking.graphql");
+        let intro_path = dir.join("old.json");
+
+        let old_sdl = r#"
+enum Status { ACTIVE }
+type User { id: ID! name: String! }
+type Query { user(id: ID!): User }
+"#;
+        let safe_sdl = r#"
+enum Status { ACTIVE ARCHIVED }
+"""Account holder"""
+type User { id: ID! name: String! bio: String }
+type Query { user(id: ID!, includeDeleted: Boolean = false): User }
+"#;
+        let breaking_sdl = r#"
+enum Status { ACTIVE }
+type User { id: ID! name: String }
+type Query { user(id: ID!, requiredToken: String!): User }
+"#;
+        fs::write(&old_path, old_sdl).expect("write old.graphql");
+        fs::write(&safe_new_path, safe_sdl).expect("write safe.graphql");
+        fs::write(&breaking_new_path, breaking_sdl).expect("write breaking.graphql");
+
+        // Also generate introspection JSON from old_sdl and confirm diff(SDL, IntrospectionJSON) == empty
+        let schema = build_schema(&[Source::new("old.graphql", old_sdl)]).expect("build old");
+        let intro_json = generate_with_output_path(
+            &schema,
+            &[],
+            &[Plugin::Introspection],
+            &CodegenConfig::default(),
+            Some("old.json"),
+        )
+        .expect("emit introspection");
+        fs::write(&intro_path, intro_json).expect("write old.json");
+
+        // 1. SDL vs Introspection JSON of same schema -> 0 changes, exit 0
+        let same_args = DiffArgs {
+            old_schema: old_path.to_string_lossy().into_owned(),
+            new_schema: intro_path.to_string_lossy().into_owned(),
+            json: true,
+            allow_unsafe_paths: true,
+            silent: true,
+            ..DiffArgs::default()
+        };
+        let same_report = run_diff_report(&same_args).expect("diff sdl vs json");
+        assert!(same_report.is_empty(), "unexpected diff: {:?}", same_report);
+        assert_eq!(run_diff(&same_args).expect("run_diff"), ExitCode::SUCCESS);
+
+        // 2. Safe + Dangerous changes -> exit 0 (exit 1 only with --fail-on-dangerous)
+        let safe_args = DiffArgs {
+            old_schema: old_path.to_string_lossy().into_owned(),
+            new_schema: safe_new_path.to_string_lossy().into_owned(),
+            json: false,
+            allow_unsafe_paths: true,
+            silent: true,
+            ..DiffArgs::default()
+        };
+        let safe_report = run_diff_report(&safe_args).expect("diff safe");
+        assert!(!safe_report.has_breaking_changes);
+        assert_eq!(safe_report.dangerous_count, 1);
+        assert!(safe_report.safe_count >= 3);
+        assert_eq!(
+            run_diff(&safe_args).expect("run_diff safe"),
+            ExitCode::SUCCESS
+        );
+
+        let strict_dangerous_args = DiffArgs {
+            fail_on_dangerous: true,
+            ..safe_args.clone()
+        };
+        assert_eq!(
+            run_diff(&strict_dangerous_args).expect("run_diff fail_on_dangerous"),
+            ExitCode::FAILURE
+        );
+
+        // 3. Breaking changes -> exit 1 + valid JSON structure
+        let breaking_args = DiffArgs {
+            old_schema: old_path.to_string_lossy().into_owned(),
+            new_schema: breaking_new_path.to_string_lossy().into_owned(),
+            json: true,
+            allow_unsafe_paths: true,
+            silent: true,
+            ..DiffArgs::default()
+        };
+        let breaking_report = run_diff_report(&breaking_args).expect("diff breaking");
+        assert!(breaking_report.has_breaking_changes);
+        assert_eq!(breaking_report.breaking_count, 2);
+        let serialized = serde_json::to_string(&breaking_report).expect("json serialize");
+        assert!(serialized.contains("\"BREAKING\""));
+        assert!(serialized.contains("\"hasBreakingChanges\":true"));
+        assert_eq!(
+            run_diff(&breaking_args).expect("run_diff breaking"),
+            ExitCode::FAILURE
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }

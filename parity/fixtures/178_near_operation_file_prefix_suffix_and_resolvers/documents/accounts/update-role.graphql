@@ -1,0 +1,5 @@
+mutation UpdateAccountRole($id: ID!, $role: Role!) {
+  updateRole(id: $id, role: $role) {
+    ...AccountCard
+  }
+}

@@ -1,0 +1,16 @@
+query PostWithMedia($id: ID!, $withCaption: Boolean!) {
+  post(id: $id) {
+    postId: id
+    title
+    attachments {
+      id
+      url
+      ... on Photo {
+        caption @include(if: $withCaption)
+      }
+      ... on Clip {
+        durationSec
+      }
+    }
+  }
+}

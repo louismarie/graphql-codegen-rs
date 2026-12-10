@@ -1,0 +1,4 @@
+fragment ProfileBits on Profile {
+  bio
+  avatarUrl
+}

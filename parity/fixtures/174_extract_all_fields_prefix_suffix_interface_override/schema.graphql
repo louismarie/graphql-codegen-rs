@@ -1,0 +1,15 @@
+type Address {
+  city: String!
+  zip: String
+}
+
+type Customer {
+  id: ID!
+  name: String!
+  billing: Address
+  shipping: Address!
+}
+
+type Query {
+  customer(id: ID!): Customer
+}

@@ -1,0 +1,15 @@
+{
+  "mode": "near-operation-file",
+  "nearOpBasePlugins": [
+    "typescript",
+    "typescript-resolvers"
+  ],
+  "nearOpPlugins": [
+    "typescript-operations",
+    "typed-document-node"
+  ],
+  "presetConfig": {
+    "extension": ".generated.ts",
+    "baseTypesPath": "types.ts"
+  }
+}

@@ -1,0 +1,31 @@
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+interface Node {
+  id: ID!
+}
+
+type Account implements Node {
+  id: ID!
+  email: String!
+  role: Role!
+}
+
+type Project implements Node {
+  id: ID!
+  slug: String!
+  owner: Account!
+}
+
+type Query {
+  account(id: ID!): Account
+  project(slug: String!): Project
+  node(id: ID!): Node
+}
+
+type Mutation {
+  updateRole(id: ID!, role: Role!): Account!
+}

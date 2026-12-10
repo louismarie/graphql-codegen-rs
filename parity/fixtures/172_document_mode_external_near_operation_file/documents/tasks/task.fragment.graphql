@@ -1,0 +1,5 @@
+fragment TaskFields on Task {
+  id
+  title
+  state
+}

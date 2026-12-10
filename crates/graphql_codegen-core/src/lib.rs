@@ -14,6 +14,7 @@ pub mod ast;
 pub mod cache;
 pub mod client_preset;
 pub mod config;
+pub mod diff;
 pub mod emit;
 pub mod extract;
 pub mod fragment_matcher;
@@ -45,6 +46,10 @@ pub use config::{
     DeclarationKind, DeclarationKindObject, DocumentMode, EnumValueScalar, EnumValuesConfig,
     EnumValuesEntry, InlineFragmentTypes, NamingConvention, NamingConventionMap, OrderedStringMap,
     ResolversNonOptionalTypename, ResolversNonOptionalTypenameObject, ScalarMapping,
+};
+pub use diff::{
+    diff_schemas, is_input_type_change_breaking, is_output_type_change_breaking, ChangeType,
+    Criticality, SchemaChange, SchemaDiffReport,
 };
 pub use extract::{
     extract_documents, extract_from_js_ts, extract_from_vue, is_extractable_code_file, is_vue_file,
@@ -445,7 +450,7 @@ pub fn assemble(outputs: &[PluginOutput]) -> String {
     parts.join("\n")
 }
 
-fn add_plugin(add_cfg: &AddPluginConfig) -> Result<PluginOutput, CodegenError> {
+pub(crate) fn add_plugin(add_cfg: &AddPluginConfig) -> Result<PluginOutput, CodegenError> {
     if add_cfg.content.is_empty() {
         return Err(CodegenError::Config(
             "Configuration provided for 'add' plugin is invalid: \"content\" is missing!".into(),

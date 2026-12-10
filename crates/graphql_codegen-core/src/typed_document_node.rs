@@ -45,6 +45,34 @@ pub fn typed_document_node_plugin(
     documents: &[Document],
     cfg: &CodegenConfig,
 ) -> Result<PluginOutput, CodegenError> {
+    typed_document_node_plugin_with_context(schema, documents, &[], None, cfg)
+}
+
+/// Emits `typed-document-node` output for a single file inside `near-operation-file` preset,
+/// with access to external fragments from sibling files and the source document's file path.
+pub(crate) fn typed_document_node_plugin_for_preset(
+    schema: &Schema,
+    documents: &[Document],
+    external_fragments: &[&FragmentDefinition],
+    single_source_path: Option<&str>,
+    cfg: &CodegenConfig,
+) -> Result<PluginOutput, CodegenError> {
+    typed_document_node_plugin_with_context(
+        schema,
+        documents,
+        external_fragments,
+        single_source_path,
+        cfg,
+    )
+}
+
+fn typed_document_node_plugin_with_context(
+    schema: &Schema,
+    documents: &[Document],
+    external_fragments: &[&FragmentDefinition],
+    single_source_path: Option<&str>,
+    cfg: &CodegenConfig,
+) -> Result<PluginOutput, CodegenError> {
     let optimized_docs;
     let active_docs: &[Document] = if cfg.flatten_generated_types {
         optimized_docs = crate::optimize::optimize_documents(schema, documents, false)?;
@@ -53,57 +81,84 @@ pub fn typed_document_node_plugin(
         documents
     };
     let mut fragments_by_name: HashMap<String, &FragmentDefinition> = HashMap::new();
+    let mut local_fragment_names: HashSet<String> = HashSet::new();
     let mut fragment_order: Vec<String> = Vec::new();
     let mut has_any_def = false;
+    let mut has_any_op = false;
 
     for doc in active_docs {
         for def in &doc.definitions {
             has_any_def = true;
-            if let Definition::Fragment(f) = def {
-                if !fragments_by_name.contains_key(&f.name) {
-                    fragments_by_name.insert(f.name.clone(), f);
-                    fragment_order.push(f.name.clone());
+            match def {
+                Definition::Fragment(f) => {
+                    local_fragment_names.insert(f.name.clone());
+                    if !fragments_by_name.contains_key(&f.name) {
+                        fragments_by_name.insert(f.name.clone(), f);
+                        fragment_order.push(f.name.clone());
+                    }
                 }
+                Definition::Operation(_) => {
+                    has_any_op = true;
+                }
+                _ => {}
             }
+        }
+    }
+    for f in external_fragments {
+        if !fragments_by_name.contains_key(&f.name) {
+            fragments_by_name.insert(f.name.clone(), f);
+            fragment_order.push(f.name.clone());
         }
     }
 
     let graph = FragmentDepGraph::build(&fragment_order, &fragments_by_name);
     let is_string_mode = cfg.document_mode == DocumentMode::String;
+    let is_external_mode = cfg.document_mode == DocumentMode::External;
 
     let mut content_parts: Vec<String> = Vec::new();
     if is_string_mode {
         content_parts.push(TYPED_DOCUMENT_STRING_CLASS.to_string());
     }
 
-    // Fragment declarations in DepGraph.overallOrder()
-    let ordered_frags = graph.overall_order();
-    let mut frag_decls: Vec<String> = Vec::with_capacity(ordered_frags.len());
-    for name in &ordered_frags {
-        if let Some(frag) = fragments_by_name.get(name) {
-            frag_decls.push(emit_fragment_doc(
-                frag,
-                &graph,
-                &fragments_by_name,
-                &fragment_order,
-                cfg,
-            ));
+    // Fragment declarations in DepGraph.overallOrder() (empty in `documentMode: "external"`)
+    if is_external_mode {
+        content_parts.push(String::new());
+    } else {
+        let ordered_frags = graph.overall_order();
+        let mut frag_decls: Vec<String> = Vec::with_capacity(ordered_frags.len());
+        for name in &ordered_frags {
+            if !local_fragment_names.contains(name) {
+                continue;
+            }
+            if let Some(frag) = fragments_by_name.get(name) {
+                frag_decls.push(emit_fragment_doc(
+                    frag,
+                    &graph,
+                    &fragments_by_name,
+                    &fragment_order,
+                    cfg,
+                ));
+            }
         }
+        content_parts.push(frag_decls.join("\n"));
     }
-    content_parts.push(frag_decls.join("\n"));
 
     // Operation declarations in document definition order
     for doc in active_docs {
         for def in &doc.definitions {
             if let Definition::Operation(op) = def {
-                content_parts.push(emit_operation_doc(
-                    op,
-                    &graph,
-                    &fragments_by_name,
-                    &fragment_order,
-                    cfg,
-                    false,
-                ));
+                if is_external_mode {
+                    content_parts.push(String::new());
+                } else {
+                    content_parts.push(emit_operation_doc(
+                        op,
+                        &graph,
+                        &fragments_by_name,
+                        &fragment_order,
+                        cfg,
+                        false,
+                    ));
+                }
             }
         }
     }
@@ -111,7 +166,7 @@ pub fn typed_document_node_plugin(
     let prepend = if !has_any_def && !is_string_mode {
         Vec::new()
     } else {
-        build_imports(cfg)
+        build_imports(cfg, has_any_op, single_source_path)
     };
 
     Ok(PluginOutput {
@@ -121,7 +176,51 @@ pub fn typed_document_node_plugin(
     })
 }
 
-fn build_imports(cfg: &CodegenConfig) -> Vec<String> {
+fn clear_extension<'a>(path: &'a str, import_ext: &str) -> &'a str {
+    let last_sep = path.rfind(['/', '\\']).map(|i| i + 1).unwrap_or(0);
+    let file = &path[last_sep..];
+    let Some(rel_dot) = file.rfind('.') else {
+        return path;
+    };
+    if rel_dot == 0 {
+        return path;
+    }
+    let ext = &file[rel_dot..];
+    if !import_ext.is_empty() && ext == import_ext {
+        return path;
+    }
+    if matches!(ext, ".ts" | ".tsx" | ".js" | ".jsx") {
+        return &path[..last_sep + rel_dot];
+    }
+    path
+}
+
+fn build_imports(
+    cfg: &CodegenConfig,
+    has_any_op: bool,
+    single_source_path: Option<&str>,
+) -> Vec<String> {
+    if cfg.document_mode == DocumentMode::External {
+        if !has_any_op {
+            return Vec::new();
+        }
+        let import_ext = cfg.import_extension.as_deref().unwrap_or("");
+        let external_from = cfg
+            .import_document_node_externally_from
+            .as_deref()
+            .unwrap_or("");
+        if external_from == "near-operation-file" {
+            if let Some(src_path) = single_source_path {
+                let normalized = src_path.replace('\\', "/");
+                let base = normalized.rsplit('/').next().unwrap_or(&normalized);
+                let mut doc_path = format!("./{}", clear_extension(base, import_ext));
+                doc_path.push_str(import_ext);
+                return vec![format!("import * as Operations from '{doc_path}';")];
+            }
+        }
+        let cleaned = clear_extension(external_from, import_ext);
+        return vec![format!("import * as Operations from '{cleaned}';")];
+    }
     let import_kw = if cfg.use_type_imports {
         "import type"
     } else {
@@ -174,6 +273,7 @@ fn type_signature(cfg: &CodegenConfig, result_type: &str, vars_type: &str) -> St
                 " as unknown as DocumentNode<{res_prefix}{result_type}, {var_prefix}{vars_type}>"
             )
         }
+        DocumentMode::External => String::new(),
     }
 }
 
@@ -582,6 +682,7 @@ pub(crate) fn emit_fragment_doc(
             );
             format!("export const {var_name} ={pure} {doc_json}{sig};")
         }
+        DocumentMode::External => String::new(),
     }
 }
 
@@ -643,7 +744,7 @@ pub(crate) fn build_operation_document_ast(
                 }
             }
         }
-        DocumentMode::String | DocumentMode::DocumentNode => {
+        DocumentMode::String | DocumentMode::DocumentNode | DocumentMode::External => {
             let ref_set: HashSet<&str> = fragment_names.iter().map(String::as_str).collect();
             for name in fragment_order {
                 if ref_set.contains(name.as_str()) {
@@ -789,6 +890,7 @@ pub(crate) fn emit_operation_doc_with_meta(
             };
             format!("{export_kw} const {var_name} ={pure} {doc_str}{sig};")
         }
+        DocumentMode::External => String::new(),
     }
 }
 

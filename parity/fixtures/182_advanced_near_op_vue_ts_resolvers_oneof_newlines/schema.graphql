@@ -1,0 +1,20 @@
+input MemberLookupOneOf @oneOf {
+  id: ID
+  email: String
+}
+
+type Profile {
+  bio: String
+  avatarUrl: String
+}
+
+type Member {
+  id: ID!
+  email: String!
+  profile: Profile
+}
+
+type Query {
+  member(by: MemberLookupOneOf!): Member
+  members: [Member!]!
+}

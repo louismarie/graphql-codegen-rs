@@ -1,0 +1,19 @@
+query CheckHealth {
+  health {
+    ok
+    uptimeSec
+  }
+}
+
+mutation ResetHealth {
+  resetHealth {
+    ok
+  }
+}
+
+subscription OnHealthTick {
+  healthTick {
+    ok
+    uptimeSec
+  }
+}

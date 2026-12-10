@@ -1,0 +1,6 @@
+query VerifyCred($cred: CredentialOneOf!) {
+  verify(cred: $cred) {
+    id
+    active
+  }
+}

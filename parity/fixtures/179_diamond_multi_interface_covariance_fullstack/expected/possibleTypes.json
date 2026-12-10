@@ -1,0 +1,22 @@
+{
+  "possibleTypes": {
+    "NamedNode": [
+      "Article",
+      "Author",
+      "Video"
+    ],
+    "Node": [
+      "Article",
+      "Author",
+      "Video"
+    ],
+    "Publishable": [
+      "Article",
+      "Video"
+    ],
+    "Timestamped": [
+      "Article",
+      "Video"
+    ]
+  }
+}

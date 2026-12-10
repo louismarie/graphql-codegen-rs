@@ -12,8 +12,9 @@ use crate::extract::ExtractionWarning;
 use crate::naming::{convert_name_with_opts, fragment_type_suffix};
 use crate::operations::operations_plugin_for_preset;
 use crate::schema::Schema;
+use crate::typed_document_node::typed_document_node_plugin_for_preset;
 use crate::validate::{validate_sourced_documents, SourcedDocument, ValidationOptions};
-use crate::{assemble, CodegenError, PluginOutput, Source};
+use crate::{assemble, CodegenError, Plugin, PluginOutput, Source};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 
@@ -30,6 +31,8 @@ pub struct NearOperationFileConfig {
     /// Namespace identifier for imported base schema types (default: `"Types"` when
     /// `base_types_path` is non-empty).
     pub import_types_namespace: Option<String>,
+    /// Plugins to run per generated operation file (empty defaults to `[Plugin::TypescriptOperations]`).
+    pub plugins: Vec<Plugin>,
 }
 
 impl Default for NearOperationFileConfig {
@@ -39,6 +42,7 @@ impl Default for NearOperationFileConfig {
             base_types_path: String::new(),
             folder: String::new(),
             import_types_namespace: None,
+            plugins: Vec::new(),
         }
     }
 }
@@ -186,8 +190,6 @@ pub(crate) fn emit_single_near_operation_file(
     effective_cfg.export_fragment_spread_sub_types = true;
 
     let out_path = compute_sibling_path(src_path, &preset.folder, &preset.extension);
-    let ops_out = operations_plugin_for_preset(schema, file_docs, all_fragments, &effective_cfg)?;
-
     let mut outputs: Vec<PluginOutput> = Vec::new();
     let import_ext = config.import_extension.as_deref().unwrap_or("");
     let import_kw = if config.use_type_imports {
@@ -237,7 +239,59 @@ pub(crate) fn emit_single_near_operation_file(
         }
     }
 
-    outputs.push(ops_out);
+    let default_plugins = [Plugin::TypescriptOperations];
+    let active_plugins: &[Plugin] = if preset.plugins.is_empty() {
+        &default_plugins
+    } else {
+        &preset.plugins
+    };
+    let has_tdn = active_plugins.contains(&Plugin::TypedDocumentNode);
+    for plugin in active_plugins {
+        match plugin {
+            Plugin::TypescriptOperations => {
+                outputs.push(operations_plugin_for_preset(
+                    schema,
+                    file_docs,
+                    all_fragments,
+                    &effective_cfg,
+                )?);
+            }
+            Plugin::TypedDocumentNode => {
+                outputs.push(typed_document_node_plugin_for_preset(
+                    schema,
+                    file_docs,
+                    all_fragments,
+                    Some(src_path),
+                    &effective_cfg,
+                )?);
+            }
+            Plugin::TypescriptVueApollo => {
+                outputs.push(crate::vue_apollo::vue_apollo_plugin(
+                    schema,
+                    file_docs,
+                    &effective_cfg,
+                    !has_tdn,
+                )?);
+            }
+            Plugin::TypescriptReactApollo => {
+                outputs.push(crate::react_apollo::react_apollo_plugin(
+                    schema,
+                    file_docs,
+                    &effective_cfg,
+                    !has_tdn,
+                )?);
+            }
+            Plugin::Add(add_cfg) => {
+                outputs.push(crate::add_plugin(add_cfg)?);
+            }
+            other => {
+                return Err(CodegenError::Unsupported(format!(
+                    "plugin \"{}\" is not supported inside near-operation-file preset",
+                    other.name()
+                )));
+            }
+        }
+    }
     Ok((out_path, assemble(&outputs)))
 }
 

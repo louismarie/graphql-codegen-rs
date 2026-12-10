@@ -1,0 +1,28 @@
+interface Node {
+  id: ID!
+}
+
+type Author implements Node {
+  id: ID!
+  name: String!
+  country: String
+}
+
+type Book implements Node {
+  id: ID!
+  title: String!
+  author: Author!
+}
+
+type Magazine implements Node {
+  id: ID!
+  issueNumber: Int!
+}
+
+union CatalogItem = Book | Magazine
+
+type Query {
+  catalog: [CatalogItem!]!
+  node(id: ID!): Node
+  featuredBook: Book
+}

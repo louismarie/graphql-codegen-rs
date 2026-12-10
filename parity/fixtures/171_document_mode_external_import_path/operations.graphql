@@ -1,0 +1,17 @@
+fragment BookSummary on Book {
+  id
+  title
+}
+
+query GetBook($id: ID!) {
+  book(id: $id) {
+    ...BookSummary
+    pages
+  }
+}
+
+query ListBooks {
+  books {
+    ...BookSummary
+  }
+}

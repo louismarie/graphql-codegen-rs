@@ -1,0 +1,46 @@
+scalar DateTime
+
+enum AccountTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+"""Identify a user by exactly one unique handle."""
+input UserByInput @oneOf {
+  """Lookup by canonical ID."""
+  id: ID
+  """Lookup by normalized email."""
+  email: String
+  """Lookup by handle."""
+  handle: String
+}
+
+input ExtendedLookupInput {
+  slug: String
+}
+
+extend input ExtendedLookupInput @oneOf {
+  externalId: ID
+  legacyCode: Int
+}
+
+input AuditFilterOneOf @oneOf {
+  byUser: UserByInput
+  byTier: AccountTier
+  byIds: [ID!]
+  since: DateTime
+}
+
+type User {
+  id: ID!
+  email: String!
+  handle: String!
+  tier: AccountTier!
+}
+
+type Query {
+  user(by: UserByInput!): User
+  lookup(key: ExtendedLookupInput!): User
+  auditUsers(filter: AuditFilterOneOf): [User!]!
+}

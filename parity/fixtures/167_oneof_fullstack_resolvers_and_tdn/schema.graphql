@@ -1,0 +1,26 @@
+input TargetOneOf @oneOf {
+  userId: ID
+  teamSlug: String
+}
+
+interface Entity {
+  id: ID!
+}
+
+type User implements Entity {
+  id: ID!
+  name: String!
+}
+
+type Team implements Entity {
+  id: ID!
+  slug: String!
+}
+
+type Query {
+  resolveTarget(target: TargetOneOf!): Entity
+}
+
+type Mutation {
+  archiveTarget(target: TargetOneOf!): Boolean!
+}

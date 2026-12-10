@@ -622,7 +622,7 @@ impl<'a> ResolverCtx<'a> {
     }
 
     fn make_decl(&self) -> Decl {
-        let d = Decl::new().export(!self.cfg.no_export);
+        let d = Decl::new().export(true);
         if self.cfg.use_index_signature {
             d.block_transformer(resolvers_object_transformer)
         } else {
@@ -1392,14 +1392,14 @@ impl<'a> ResolverCtx<'a> {
         };
 
         let args_decl = Decl::new()
-            .export(!self.cfg.no_export)
+            .export(true)
             .kind("type")
             .name(directive_args_name.clone())
             .content(args_content)
             .string();
 
         let resolver_decl = Decl::new()
-            .export(!self.cfg.no_export)
+            .export(true)
             .kind("type")
             .name(directive_name)
             .name_generics(format!(
@@ -1624,7 +1624,7 @@ impl<'a> ResolverCtx<'a> {
         let scalar_cfg_name = self.convert_name_suffix(&t.name, "ScalarConfig", false);
         Some(
             Decl::new()
-                .export(!self.cfg.no_export)
+                .export(true)
                 .kind("interface")
                 .name(scalar_cfg_name)
                 .name_generics(format!(

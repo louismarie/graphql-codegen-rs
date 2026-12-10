@@ -1,0 +1,17 @@
+fragment TicketCore on Ticket {
+  id
+  title
+  priority
+}
+
+query GetTicket($id: ID!) {
+  ticket(id: $id) {
+    ...TicketCore
+  }
+}
+
+mutation CreateTicket($input: TicketInput!) {
+  createTicket(input: $input) {
+    ...TicketCore
+  }
+}

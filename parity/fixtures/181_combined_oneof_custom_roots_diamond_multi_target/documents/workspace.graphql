@@ -1,0 +1,26 @@
+fragment AuditedSummary on Audited {
+  id
+  updatedAt
+  ... on Named {
+    label: name
+  }
+}
+
+query LookupEntity($by: EntityLookupOneOf!) {
+  lookup(by: $by) {
+    ...AuditedSummary
+    ... on Repo { stars }
+    ... on Issue {
+      number
+      repo { id name }
+    }
+  }
+}
+
+mutation StarRepo($by: EntityLookupOneOf!) {
+  starRepo(by: $by) {
+    id
+    name
+    stars
+  }
+}

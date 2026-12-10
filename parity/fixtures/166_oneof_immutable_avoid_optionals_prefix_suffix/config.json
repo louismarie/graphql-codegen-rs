@@ -1,0 +1,8 @@
+{
+  "immutableTypes": true,
+  "avoidOptionals": true,
+  "declarationKind": "interface",
+  "typesPrefix": "Gql",
+  "typesSuffix": "Dto",
+  "enumsAsTypes": true
+}

@@ -1,0 +1,23 @@
+type Image {
+  url: String!
+  width: Int!
+}
+
+type Product {
+  id: ID!
+  sku: String!
+  hero: Image
+}
+
+type Collection {
+  id: ID!
+  title: String!
+  products: [Product!]!
+}
+
+union Highlight = Product | Collection
+
+type Query {
+  highlight: Highlight
+  collection(id: ID!): Collection
+}

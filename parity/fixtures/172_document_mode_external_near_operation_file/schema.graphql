@@ -1,0 +1,15 @@
+enum TaskState {
+  TODO
+  DONE
+}
+
+type Task {
+  id: ID!
+  title: String!
+  state: TaskState!
+}
+
+type Query {
+  task(id: ID!): Task
+  tasks: [Task!]!
+}

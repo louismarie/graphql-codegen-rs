@@ -1,0 +1,23 @@
+"""Custom telemetry API schema"""
+schema {
+  query: ApiQuery
+  mutation: ApiMutation
+  subscription: ApiSubscription
+}
+
+type ApiMutation {
+  resetHealth: Health!
+}
+
+type ApiQuery {
+  health: Health!
+}
+
+type ApiSubscription {
+  healthTick: Health!
+}
+
+type Health {
+  ok: Boolean!
+  uptimeSec: Int!
+}

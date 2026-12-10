@@ -1,0 +1,22 @@
+query LatestEvents($limit: Int) {
+  latestEvents(limit: $limit) {
+    id
+    createdAt
+    ... on MetricEvent { value }
+    ... on AlertEvent { severity }
+  }
+}
+
+mutation RecordMetric($value: Float!) {
+  recordMetric(value: $value) {
+    id
+    value
+  }
+}
+
+subscription WatchEvents($channel: String!) {
+  eventStream(channel: $channel) {
+    id
+    ... on AlertEvent { severity }
+  }
+}

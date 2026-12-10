@@ -1,0 +1,46 @@
+schema {
+  query: WorkspaceQuery
+  mutation: WorkspaceMutation
+}
+
+interface Audited implements Node {
+  id: ID!
+  updatedAt: String!
+}
+
+input EntityLookupOneOf @oneOf {
+  id: ID
+  repoName: String
+}
+
+type Issue implements Audited & Named & Node {
+  id: ID!
+  name: String!
+  number: Int!
+  repo: Repo!
+  updatedAt: String!
+}
+
+interface Named implements Node {
+  id: ID!
+  name: String!
+}
+
+interface Node {
+  id: ID!
+}
+
+type Repo implements Audited & Named & Node {
+  id: ID!
+  name: String!
+  stars: Int!
+  updatedAt: String!
+}
+
+type WorkspaceMutation {
+  starRepo(by: EntityLookupOneOf!): Repo!
+}
+
+type WorkspaceQuery {
+  lookup(by: EntityLookupOneOf!): Audited
+}

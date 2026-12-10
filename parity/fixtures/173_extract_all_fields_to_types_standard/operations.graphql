@@ -1,0 +1,30 @@
+fragment AuthorCard on Author {
+  id
+  name
+}
+
+query CatalogOverview($id: ID!) {
+  catalog {
+    ... on Book {
+      id
+      title
+      author {
+        ...AuthorCard
+        country
+      }
+    }
+    ... on Magazine {
+      id
+      issueNumber
+    }
+  }
+  node(id: $id) {
+    id
+  }
+  featuredBook {
+    title
+    author {
+      name
+    }
+  }
+}

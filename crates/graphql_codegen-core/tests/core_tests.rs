@@ -1237,6 +1237,7 @@ fn incremental_watch_graph_rebuilds_only_affected_files_in_500_file_workspace() 
         base_types_path: "types.ts".to_string(),
         folder: "__generated__".to_string(),
         import_types_namespace: Some("Types".to_string()),
+        plugins: Vec::new(),
     };
 
     // 1. Modify 1 operation-only .vue file -> ONLY 1 output invalidated and rebuilt in < 5ms!
@@ -1483,5 +1484,72 @@ proptest! {
         let r1 = generate(&req);
         let r2 = generate(&req);
         prop_assert_eq!(r1, r2);
+    }
+
+    #[test]
+    fn fuzz_pass9_oneof_extract_newlines_external_and_diff_deterministic(
+        extract_all in any::<bool>(),
+        extract_compact in any::<bool>(),
+        print_newlines in any::<bool>(),
+        no_export in any::<bool>(),
+        immutable in any::<bool>(),
+        external_mode in any::<bool>(),
+    ) {
+        let sdl = r#"
+schema { query: RootQ }
+extend schema { mutation: RootM }
+input LookupOneOf @oneOf { id: ID email: String }
+interface Node { id: ID! parent: Node }
+interface Named implements Node { id: ID! parent: Node name: String! }
+type Article implements Node & Named { id: ID! parent: Article name: String! body: String! }
+type RootQ { item(by: LookupOneOf!): Named }
+type RootM { touch(by: LookupOneOf!): Article! }
+"#;
+        let ops = r#"
+fragment NamedCore on Named { nodeId: id label: name }
+query GetItem($by: LookupOneOf!) {
+  item(by: $by) {
+    ...NamedCore
+    parent { id ... on Article { body } }
+    ... on Article { body }
+  }
+}
+mutation Touch($by: LookupOneOf!) { touch(by: $by) { id name } }
+"#;
+        let cfg = CodegenConfig {
+            extract_all_fields_to_types: extract_all,
+            extract_all_fields_to_types_compact: extract_compact,
+            print_fields_on_new_lines: print_newlines,
+            no_export,
+            immutable_types: immutable,
+            document_mode: if external_mode {
+                graphql_codegen_core::DocumentMode::External
+            } else {
+                graphql_codegen_core::DocumentMode::DocumentNodeImportFragments
+            },
+            import_document_node_externally_from: if external_mode {
+                Some("./external-docs.ts".to_string())
+            } else {
+                None
+            },
+            ..Default::default()
+        };
+        let req = CodegenRequest {
+            schema: vec![Source::new("s.graphql", sdl)],
+            documents: vec![Source::new("o.graphql", ops)],
+            plugins: vec![
+                Plugin::Typescript,
+                Plugin::TypescriptOperations,
+                Plugin::TypedDocumentNode,
+                Plugin::TypescriptResolvers,
+            ],
+            config: cfg,
+        };
+        let r1 = generate(&req).expect("pass 9 generation succeeds");
+        let r2 = generate(&req).expect("pass 9 generation is deterministic");
+        prop_assert_eq!(r1, r2);
+
+        let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema");
+        prop_assert!(graphql_codegen_core::diff_schemas(&schema, &schema).is_empty());
     }
 }

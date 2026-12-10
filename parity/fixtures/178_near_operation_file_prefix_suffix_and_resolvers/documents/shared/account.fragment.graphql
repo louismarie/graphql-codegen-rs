@@ -1,0 +1,5 @@
+fragment AccountCard on Account {
+  id
+  email
+  role
+}
