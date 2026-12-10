@@ -1,0 +1,4 @@
+{
+  "sha256:6160f447fa092686b9ef449b457ec85d45822c9fde6a6f46ccaa2d06fb0bf301": "fragment AccountCard on Account { email id plan } query GetAccount($id: ID!) { account(id: $id) { createdAt ...AccountCard } }",
+  "sha256:4a9f1f980615717abc85e4882dcd72076087555115281f8d0fcff150f081a176": "fragment AccountCard on Account { email id plan } mutation UpgradeAccount($id: ID!, $plan: PlanTier!) { upgradeAccount(id: $id, plan: $plan) { ...AccountCard } }"
+}

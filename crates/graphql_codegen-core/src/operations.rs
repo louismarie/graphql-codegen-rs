@@ -402,10 +402,30 @@ fn operations_plugin_impl<'a>(
     cfg: &'a CodegenConfig,
     preset_schema: bool,
 ) -> Result<PluginOutput, CodegenError> {
+    let optimized_docs;
+    let active_docs: &[Document] = if cfg.flatten_generated_types {
+        let mut all_docs: Vec<Document> = documents.to_vec();
+        if !external_fragments.is_empty() {
+            all_docs.push(Document {
+                definitions: external_fragments
+                    .iter()
+                    .map(|f| Definition::Fragment((*f).clone()))
+                    .collect(),
+            });
+        }
+        optimized_docs = crate::optimize::optimize_documents(
+            schema,
+            &all_docs,
+            cfg.flatten_generated_types_include_fragments,
+        )?;
+        &optimized_docs
+    } else {
+        documents
+    };
     let mut fragments: Vec<&FragmentDefinition> = Vec::new();
     let mut seen_fragment_names: HashSet<&str> = HashSet::new();
     let mut definitions: Vec<&Definition> = Vec::new();
-    for doc in documents {
+    for doc in active_docs {
         for def in &doc.definitions {
             match def {
                 Definition::Fragment(f) => {
@@ -423,9 +443,11 @@ fn operations_plugin_impl<'a>(
             }
         }
     }
-    for ext in external_fragments {
-        if seen_fragment_names.insert(ext.name.as_str()) {
-            fragments.push(ext);
+    if !cfg.flatten_generated_types {
+        for ext in external_fragments {
+            if seen_fragment_names.insert(ext.name.as_str()) {
+                fragments.push(ext);
+            }
         }
     }
     let scalar_rows = scalar_table_parsed(schema, cfg, true)?;

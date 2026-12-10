@@ -1,0 +1,11 @@
+{
+  "possibleTypes": {
+    "AccountNode": [
+      "User"
+    ],
+    "FulfillmentTarget": [
+      "Product",
+      "Review"
+    ]
+  }
+}

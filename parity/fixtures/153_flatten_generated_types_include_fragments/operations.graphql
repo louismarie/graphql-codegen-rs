@@ -1,0 +1,33 @@
+fragment UserBase on User {
+  id
+  name
+}
+
+fragment UserEmail on User {
+  id
+  email
+}
+
+fragment FeedItem on FeedEntry {
+  ... on User {
+    ...UserBase
+    ...UserEmail
+  }
+  ... on Comment {
+    id
+    text
+    author {
+      ...UserBase
+    }
+  }
+}
+
+fragment OrphanFragment on Comment {
+  id
+}
+
+query LoadFeed {
+  feed {
+    ...FeedItem
+  }
+}

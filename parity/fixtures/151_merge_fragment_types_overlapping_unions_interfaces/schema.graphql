@@ -1,0 +1,30 @@
+interface Media {
+  id: ID!
+  url: String!
+}
+
+type Image implements Media {
+  id: ID!
+  url: String!
+  width: Int!
+  height: Int!
+}
+
+type Video implements Media {
+  id: ID!
+  url: String!
+  durationSec: Int!
+}
+
+type Audio implements Media {
+  id: ID!
+  url: String!
+  durationSec: Int!
+}
+
+union Attachment = Image | Video | Audio
+
+type Query {
+  media: [Media!]!
+  attachments: [Attachment!]!
+}

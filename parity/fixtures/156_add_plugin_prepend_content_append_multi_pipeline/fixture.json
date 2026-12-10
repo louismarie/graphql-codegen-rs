@@ -1,0 +1,22 @@
+{
+  "mode": "typed-document-node",
+  "add": [
+    {
+      "content": [
+        "/* eslint-disable */",
+        "// Auto-generated header banner"
+      ],
+      "placement": "prepend"
+    },
+    {
+      "content": "export const GENERATED_SCHEMA_TAG = \"v1\" as const;",
+      "placement": "append"
+    }
+  ],
+  "addAfter": [
+    {
+      "content": "// Mid-pipeline content marker",
+      "placement": "content"
+    }
+  ]
+}

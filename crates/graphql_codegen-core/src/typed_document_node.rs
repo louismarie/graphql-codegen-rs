@@ -41,15 +41,22 @@ pub(crate) const TYPED_DOCUMENT_STRING_CLASS: &str =
 
 /// Emits the `@graphql-codegen/typed-document-node` plugin output.
 pub fn typed_document_node_plugin(
-    _schema: &Schema,
+    schema: &Schema,
     documents: &[Document],
     cfg: &CodegenConfig,
 ) -> Result<PluginOutput, CodegenError> {
+    let optimized_docs;
+    let active_docs: &[Document] = if cfg.flatten_generated_types {
+        optimized_docs = crate::optimize::optimize_documents(schema, documents, false)?;
+        &optimized_docs
+    } else {
+        documents
+    };
     let mut fragments_by_name: HashMap<String, &FragmentDefinition> = HashMap::new();
     let mut fragment_order: Vec<String> = Vec::new();
     let mut has_any_def = false;
 
-    for doc in documents {
+    for doc in active_docs {
         for def in &doc.definitions {
             has_any_def = true;
             if let Definition::Fragment(f) = def {
@@ -86,7 +93,7 @@ pub fn typed_document_node_plugin(
     content_parts.push(frag_decls.join("\n"));
 
     // Operation declarations in document definition order
-    for doc in documents {
+    for doc in active_docs {
         for def in &doc.definitions {
             if let Definition::Operation(op) = def {
                 content_parts.push(emit_operation_doc(

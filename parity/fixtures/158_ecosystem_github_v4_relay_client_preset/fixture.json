@@ -1,0 +1,8 @@
+{
+  "mode": "client-preset",
+  "presetConfig": {
+    "persistedDocuments": {
+      "mode": "replaceDocumentWithHash"
+    }
+  }
+}

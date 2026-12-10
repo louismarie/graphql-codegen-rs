@@ -750,6 +750,7 @@ impl<'a> Parser<'a> {
         let name_span = self.current_span();
         let name = self.name()?;
         let arguments = self.arguments_definition()?;
+        let directives = self.directives(true)?;
         let repeatable = if self.peek_keyword("repeatable") {
             self.advance()?;
             true
@@ -766,6 +767,7 @@ impl<'a> Parser<'a> {
             description,
             name,
             arguments,
+            directives,
             repeatable,
             locations,
             span: name_span,
@@ -782,6 +784,7 @@ impl<'a> Parser<'a> {
             "FRAGMENT_SPREAD",
             "INLINE_FRAGMENT",
             "VARIABLE_DEFINITION",
+            "FRAGMENT_VARIABLE_DEFINITION",
             "SCHEMA",
             "SCALAR",
             "OBJECT",
@@ -793,6 +796,7 @@ impl<'a> Parser<'a> {
             "ENUM_VALUE",
             "INPUT_OBJECT",
             "INPUT_FIELD_DEFINITION",
+            "DIRECTIVE_DEFINITION",
         ];
         let name = self.name()?;
         if LOCATIONS.contains(&name.as_str()) {

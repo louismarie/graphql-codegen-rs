@@ -1,0 +1,21 @@
+type Review @key(fields: "id") {
+  id: ID!
+  body: String!
+  rating: Int!
+  author: User! @provides(fields: "name")
+  product: Product!
+}
+
+extend type User @key(fields: "id") {
+  id: ID! @external
+  name: String! @external
+  reviews: [Review!]!
+}
+
+extend type Product @key(fields: "upc") {
+  upc: ID! @external
+  weight: Int! @external
+  priceCents: Int! @external
+  shippingEstimate: Int @requires(fields: "weight priceCents")
+  reviews: [Review!]!
+}

@@ -1,0 +1,8 @@
+{
+  "scalars": {
+    "DateTime": "string",
+    "Decimal": "string",
+    "URL": "string"
+  },
+  "enumsAsTypes": true
+}

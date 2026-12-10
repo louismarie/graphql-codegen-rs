@@ -854,6 +854,138 @@
       "category": "fullstack",
       "description": "Fullstack schema + resolvers (mappers/defaultMapper/callable/index-sig) + operations + typed-document-node + fragment-matcher with numericEnums, JSDoc escaping, and Vue 3 generic + TSX extraction.",
       "fixture": "fixtures/142_fullstack_mappers_numeric_enums_vue_generics"
+    },
+    {
+      "id": "143_introspection_default_and_directives",
+      "category": "introspection",
+      "description": "introspection plugin default output with custom repeatable/deprecated directives, @specifiedBy, @oneOf, interfaces, unions, and enums.",
+      "fixture": "fixtures/143_introspection_default_and_directives"
+    },
+    {
+      "id": "144_introspection_full_options_specified_by_schema_desc",
+      "category": "introspection",
+      "description": "introspection plugin with schemaDescription: true, specifiedByUrl: true, descriptions: true, and directiveIsRepeatable: true.",
+      "fixture": "fixtures/144_introspection_full_options_specified_by_schema_desc"
+    },
+    {
+      "id": "145_introspection_minified_no_descriptions",
+      "category": "introspection",
+      "description": "introspection plugin with minify: true, descriptions: false, specifiedByUrl: true, and directiveIsRepeatable: false.",
+      "fixture": "fixtures/145_introspection_minified_no_descriptions"
+    },
+    {
+      "id": "146_introspection_federation_remove_spec",
+      "category": "federation",
+      "description": "introspection plugin with federation: true removing _Service, _Entity, _entities, and _service per upstream removeFederation.",
+      "fixture": "fixtures/146_introspection_federation_remove_spec"
+    },
+    {
+      "id": "147_introspection_bidirectional_roundtrip",
+      "category": "introspection",
+      "description": "Bidirectional SDL -> introspection JSON -> reload introspection JSON -> TS types + operations byte-for-byte parity.",
+      "fixture": "fixtures/147_introspection_bidirectional_roundtrip"
+    },
+    {
+      "id": "148_client_preset_persisted_replace_with_hash",
+      "category": "presets",
+      "description": "client-preset with persistedDocuments { mode: replaceDocumentWithHash, hashPropertyName: documentId }, persisted-documents.json, fragment masking, and strict tsc consumer.",
+      "fixture": "fixtures/148_client_preset_persisted_replace_with_hash"
+    },
+    {
+      "id": "149_client_preset_persisted_sha1_string_mode",
+      "category": "presets",
+      "description": "client-preset with persistedDocuments (replaceDocumentWithHash + sha1 + custom hashPropertyName), documentMode: string, custom unmaskFunctionName, and strict tsc consumer.",
+      "fixture": "fixtures/149_client_preset_persisted_sha1_string_mode"
+    },
+    {
+      "id": "150_inline_fragment_types_mask_standalone",
+      "category": "operations",
+      "description": "Standalone typescript-operations with inlineFragmentTypes: mask, nonOptionalTypename, unions, interfaces, and @include conditional fragment spreads.",
+      "fixture": "fixtures/150_inline_fragment_types_mask_standalone"
+    },
+    {
+      "id": "151_merge_fragment_types_overlapping_unions_interfaces",
+      "category": "operations",
+      "description": "mergeFragmentTypes: true collapsing union and interface branches with identical field sets alongside nonOptionalTypename.",
+      "fixture": "fixtures/151_merge_fragment_types_overlapping_unions_interfaces"
+    },
+    {
+      "id": "152_flatten_generated_types_operations_and_tdn",
+      "category": "operations",
+      "description": "flattenGeneratedTypes: true across typescript-operations + typed-document-node inlining fragments, merging duplicates, and pruning redundant fields.",
+      "fixture": "fixtures/152_flatten_generated_types_operations_and_tdn"
+    },
+    {
+      "id": "153_flatten_generated_types_include_fragments",
+      "category": "operations",
+      "description": "flattenGeneratedTypes: true with flattenGeneratedTypesIncludeFragments: true emitting flattened referenced fragments in DFS order and dropping unreferenced fragments.",
+      "fixture": "fixtures/153_flatten_generated_types_include_fragments"
+    },
+    {
+      "id": "154_fragment_matcher_v3_explicit_typing_es2015",
+      "category": "fragment-matcher",
+      "description": "fragment-matcher v3 with useExplicitTyping: true, deterministic sorting, and es2015 module output (.json + .js + .ts).",
+      "fixture": "fixtures/154_fragment_matcher_v3_explicit_typing_es2015"
+    },
+    {
+      "id": "155_fragment_matcher_v3_commonjs_module",
+      "category": "fragment-matcher",
+      "description": "fragment-matcher v3 with module: commonjs emitting module.exports JS alongside possibleTypes.json.",
+      "fixture": "fixtures/155_fragment_matcher_v3_commonjs_module"
+    },
+    {
+      "id": "156_add_plugin_prepend_content_append_multi_pipeline",
+      "category": "plugins",
+      "description": "add plugin combining placement: prepend, content (mid-pipeline), and append across typescript-operations + typed-document-node.",
+      "fixture": "fixtures/156_add_plugin_prepend_content_append_multi_pipeline"
+    },
+    {
+      "id": "157_multi_target_four_simultaneous_outputs",
+      "category": "fullstack",
+      "description": "Four simultaneous codegen targets in one run: schema.graphql (schema-ast), introspection.json, gql/ (client-preset with persistedDocuments), and resolvers.ts with mappers.",
+      "fixture": "fixtures/157_multi_target_four_simultaneous_outputs"
+    },
+    {
+      "id": "158_ecosystem_github_v4_relay_client_preset",
+      "category": "ecosystem",
+      "description": "GitHub GraphQL v4 style Relay connections, interfaces (Node/Actor/Comment/Reactable), unions (IssueOrPullRequest/SearchResultItem), client-preset persistedDocuments, and strict consumer.",
+      "fixture": "fixtures/158_ecosystem_github_v4_relay_client_preset"
+    },
+    {
+      "id": "159_ecosystem_shopify_storefront_multi_target",
+      "category": "ecosystem",
+      "description": "Shopify Storefront style cart/checkout/metafields/media multi-target pipeline (schema.graphql, introspection.json, gql/ client-preset, resolvers.ts with mappers).",
+      "fixture": "fixtures/159_ecosystem_shopify_storefront_multi_target"
+    },
+    {
+      "id": "160_ecosystem_hasura_aggregates_bool_exp_subscriptions",
+      "category": "ecosystem",
+      "description": "Hasura-style recursive bool_exp, aggregate_fields (count/sum/avg/min/max), on_conflict upserts, and live subscriptions with typed-document-node.",
+      "fixture": "fixtures/160_ecosystem_hasura_aggregates_bool_exp_subscriptions"
+    },
+    {
+      "id": "161_ecosystem_linear_issues_workflows_client_preset",
+      "category": "ecosystem",
+      "description": "Linear-style issues, workflow states, comments, relations, notification unions, recursive IssueFilter, client-preset persistedDocuments, and strict consumer.",
+      "fixture": "fixtures/161_ecosystem_linear_issues_workflows_client_preset"
+    },
+    {
+      "id": "162_ecosystem_apollo_federation_v2_multi_subgraph_resolvers",
+      "category": "federation",
+      "description": "Apollo Federation v2 4-subgraph schema (@key/@requires/@external/@provides/@override/@shareable/@inaccessible/@tag) with mappers, callable resolvers, operations, typed-document-node, and fragment-matcher.",
+      "fixture": "fixtures/162_ecosystem_apollo_federation_v2_multi_subgraph_resolvers"
+    },
+    {
+      "id": "163_ecosystem_github_v4_near_operation_file",
+      "category": "ecosystem",
+      "description": "GitHub GraphQL v4 multi-file near-operation-file workspace across .graphql, .ts, .tsx, and Vue 3 generic <script setup> files.",
+      "fixture": "fixtures/163_ecosystem_github_v4_near_operation_file"
+    },
+    {
+      "id": "164_ecosystem_shopify_storefront_introspection_roundtrip",
+      "category": "ecosystem",
+      "description": "Shopify Storefront bidirectional SDL -> introspection.json -> reload -> TS types + operations byte-for-byte parity.",
+      "fixture": "fixtures/164_ecosystem_shopify_storefront_introspection_roundtrip"
     }
   ]
 }

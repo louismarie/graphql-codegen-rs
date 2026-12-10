@@ -1,0 +1,183 @@
+scalar uuid
+scalar timestamptz
+scalar numeric
+
+enum order_by {
+  asc
+  asc_nulls_first
+  asc_nulls_last
+  desc
+  desc_nulls_first
+  desc_nulls_last
+}
+
+enum orders_select_column {
+  id
+  customer_id
+  status
+  total_cents
+  created_at
+}
+
+enum orders_constraint {
+  orders_pkey
+}
+
+enum orders_update_column {
+  status
+  total_cents
+}
+
+input String_comparison_exp {
+  _eq: String
+  _neq: String
+  _in: [String!]
+  _ilike: String
+  _is_null: Boolean
+}
+
+input Int_comparison_exp {
+  _eq: Int
+  _gt: Int
+  _gte: Int
+  _lt: Int
+  _lte: Int
+  _is_null: Boolean
+}
+
+input uuid_comparison_exp {
+  _eq: uuid
+  _in: [uuid!]
+  _is_null: Boolean
+}
+
+input timestamptz_comparison_exp {
+  _gte: timestamptz
+  _lte: timestamptz
+}
+
+input orders_bool_exp {
+  _and: [orders_bool_exp!]
+  _not: orders_bool_exp
+  _or: [orders_bool_exp!]
+  id: uuid_comparison_exp
+  customer_id: uuid_comparison_exp
+  status: String_comparison_exp
+  total_cents: Int_comparison_exp
+  created_at: timestamptz_comparison_exp
+  customer: customers_bool_exp
+}
+
+input customers_bool_exp {
+  _and: [customers_bool_exp!]
+  _not: customers_bool_exp
+  _or: [customers_bool_exp!]
+  id: uuid_comparison_exp
+  email: String_comparison_exp
+  orders: orders_bool_exp
+}
+
+input orders_order_by {
+  id: order_by
+  status: order_by
+  total_cents: order_by
+  created_at: order_by
+  customer: customers_order_by
+}
+
+input customers_order_by {
+  id: order_by
+  email: order_by
+}
+
+input orders_insert_input {
+  id: uuid
+  customer_id: uuid
+  status: String
+  total_cents: Int
+}
+
+input orders_set_input {
+  status: String
+  total_cents: Int
+}
+
+input orders_on_conflict {
+  constraint: orders_constraint!
+  update_columns: [orders_update_column!]! = []
+  where: orders_bool_exp
+}
+
+type customers {
+  id: uuid!
+  email: String!
+  orders(where: orders_bool_exp, order_by: [orders_order_by!], limit: Int, offset: Int): [orders!]!
+  orders_aggregate(where: orders_bool_exp): orders_aggregate!
+}
+
+type orders {
+  id: uuid!
+  customer_id: uuid!
+  status: String!
+  total_cents: Int!
+  created_at: timestamptz!
+  customer: customers!
+}
+
+type orders_sum_fields {
+  total_cents: Int
+}
+
+type orders_avg_fields {
+  total_cents: Float
+}
+
+type orders_min_fields {
+  total_cents: Int
+  created_at: timestamptz
+}
+
+type orders_max_fields {
+  total_cents: Int
+  created_at: timestamptz
+}
+
+type orders_aggregate_fields {
+  count(columns: [orders_select_column!], distinct: Boolean): Int!
+  sum: orders_sum_fields
+  avg: orders_avg_fields
+  min: orders_min_fields
+  max: orders_max_fields
+}
+
+type orders_aggregate {
+  aggregate: orders_aggregate_fields
+  nodes: [orders!]!
+}
+
+type orders_mutation_response {
+  affected_rows: Int!
+  returning: [orders!]!
+}
+
+type Query {
+  orders(
+    distinct_on: [orders_select_column!]
+    limit: Int
+    offset: Int
+    order_by: [orders_order_by!]
+    where: orders_bool_exp
+  ): [orders!]!
+  orders_aggregate(where: orders_bool_exp): orders_aggregate!
+  orders_by_pk(id: uuid!): orders
+}
+
+type Mutation {
+  insert_orders(objects: [orders_insert_input!]!, on_conflict: orders_on_conflict): orders_mutation_response
+  update_orders(_set: orders_set_input, where: orders_bool_exp!): orders_mutation_response
+}
+
+type Subscription {
+  orders(limit: Int, order_by: [orders_order_by!], where: orders_bool_exp): [orders!]!
+  orders_aggregate(where: orders_bool_exp): orders_aggregate!
+}

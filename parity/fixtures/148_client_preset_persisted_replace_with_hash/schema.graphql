@@ -1,0 +1,27 @@
+interface Node {
+  id: ID!
+}
+
+type Author implements Node {
+  id: ID!
+  handle: String!
+  avatarUrl: String
+}
+
+type Book implements Node {
+  id: ID!
+  title: String!
+  pages: Int!
+  author: Author!
+}
+
+union CatalogItem = Author | Book
+
+type Query {
+  book(id: ID!): Book
+  catalog(query: String!): [CatalogItem!]!
+}
+
+type Mutation {
+  renameBook(id: ID!, title: String!): Book!
+}

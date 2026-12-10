@@ -1,0 +1,40 @@
+query SubgraphOrderOverview($orderId: ID!, $upc: ID!) {
+  order(id: $orderId) {
+    id
+    status
+    buyer {
+      id
+      name
+      email
+    }
+    items {
+      upc
+      name
+      priceCents
+      shippingEstimate
+      reviews {
+        id
+        rating
+        body
+      }
+    }
+    primaryTarget {
+      __typename
+      ... on Product {
+        upc
+        name
+      }
+      ... on Review {
+        id
+        rating
+      }
+    }
+  }
+  product(upc: $upc) {
+    upc
+    sku
+    package
+    name
+    shippingEstimate
+  }
+}

@@ -1,0 +1,34 @@
+fragment UserSummary on User {
+  id
+  name
+  role
+  createdAt
+}
+
+query GetDashboard($lookup: LookupInput!, $page: PageInput, $q: String!) {
+  user(lookup: $lookup) {
+    ...UserSummary
+  }
+  users(page: $page) {
+    ...UserSummary
+  }
+  search(q: $q) {
+    __typename
+    ... on User {
+      ...UserSummary
+    }
+    ... on Post {
+      id
+      title
+      author {
+        name
+      }
+    }
+  }
+}
+
+mutation RenameUser($id: ID!, $name: String!) {
+  updateUserName(id: $id, name: $name) {
+    ...UserSummary
+  }
+}

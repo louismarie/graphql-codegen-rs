@@ -1,0 +1,83 @@
+"""Public GraphQL API schema for introspection parity."""
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+directive @cacheControl(
+  maxAge: Int = 60
+  scope: CacheScope = PUBLIC
+  legacyHint: String @deprecated(reason: "Use scope")
+) repeatable on FIELD_DEFINITION | OBJECT
+
+directive @legacyOp @deprecated(reason: "Will be removed in v2") on FIELD
+
+enum CacheScope {
+  PUBLIC
+  PRIVATE
+}
+
+"""RFC 3986 URI scalar."""
+scalar URI @specifiedBy(url: "https://tools.ietf.org/html/rfc3986")
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+enum Role {
+  ADMIN
+  MEMBER
+  GUEST @deprecated(reason: "Use MEMBER")
+}
+
+interface Node {
+  id: ID!
+}
+
+interface Timestamped {
+  createdAt: DateTime!
+}
+
+type User implements Node & Timestamped {
+  id: ID!
+  name: String!
+  website: URI
+  role: Role!
+  createdAt: DateTime!
+  legacyBio: String @deprecated
+}
+
+type Article implements Node & Timestamped {
+  id: ID!
+  title: String!
+  author: User!
+  tags: [String!]!
+  createdAt: DateTime!
+}
+
+union FeedItem = User | Article
+
+input UserLookupInput @oneOf {
+  byId: ID
+  byName: String
+}
+
+input FeedFilterInput {
+  role: Role = MEMBER
+  limit: Int! = 25
+  includeArchived: Boolean = false
+  scoreThreshold: Float = 0.5
+}
+
+type Query {
+  user(lookup: UserLookupInput!): User
+  feed(filter: FeedFilterInput): [FeedItem!]!
+  node(id: ID!): Node
+}
+
+type Mutation {
+  renameUser(id: ID!, name: String!): User!
+}
+
+type Subscription {
+  feedUpdated(limit: Int = 10): FeedItem!
+}

@@ -1,0 +1,24 @@
+interface Node {
+  id: ID!
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  email: String
+  avatar: String
+}
+
+type Post implements Node {
+  id: ID!
+  title: String!
+  body: String!
+  author: User!
+}
+
+union SearchResult = User | Post
+
+type Query {
+  search(q: String!): [SearchResult!]!
+  user(id: ID!): User
+}

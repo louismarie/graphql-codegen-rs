@@ -1,0 +1,18 @@
+query ListViewerRepos($first: Int = 20, $order: RepositoryOrder) {
+  viewer {
+    id
+    login
+    repositories(first: $first, orderBy: $order) {
+      totalCount
+      pageInfo {
+        ...RelayPageInfo
+      }
+      nodes {
+        id
+        nameWithOwner
+        stargazerCount
+        isPrivate
+      }
+    }
+  }
+}

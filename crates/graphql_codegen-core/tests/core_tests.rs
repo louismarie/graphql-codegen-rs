@@ -1384,4 +1384,104 @@ proptest! {
         let r2 = generate(&req);
         prop_assert_eq!(r1, r2);
     }
+
+    #[test]
+    fn fuzz_introspection_emit_and_roundtrip_never_panic_and_deterministic(
+        desc in "[a-zA-Z0-9 _.,:;!?*()/+-]{0,30}",
+        url_slug in "[a-z0-9_-]{1,16}",
+        minify in any::<bool>(),
+        descriptions in any::<bool>(),
+        schema_description in any::<bool>(),
+        specified_by_url in any::<bool>(),
+        directive_is_repeatable in any::<bool>(),
+    ) {
+        let sdl = format!(
+            "\"{desc}\" schema {{ query: Query }}\n\
+             directive @tag(label: String = \"{desc}\") repeatable on OBJECT | FIELD_DEFINITION\n\
+             scalar CustomUrl @specifiedBy(url: \"https://example.com/{url_slug}\")\n\
+             enum Status {{ ACTIVE LEGACY @deprecated(reason: \"{desc}\") }}\n\
+             type Item {{ id: ID! url: CustomUrl status: Status }}\n\
+             type Query {{ item(id: ID!): Item }}\n"
+        );
+        let schema = build_schema(&[Source::new("s.graphql", sdl)]).expect("schema builds");
+        let cfg = CodegenConfig {
+            minify,
+            descriptions: Some(descriptions),
+            schema_description: Some(schema_description),
+            specified_by_url: Some(specified_by_url),
+            directive_is_repeatable: Some(directive_is_repeatable),
+            ..Default::default()
+        };
+        let j1 = graphql_codegen_core::generate_with_output_path(
+            &schema,
+            &[],
+            &[Plugin::Introspection],
+            &cfg,
+            Some("introspection.json"),
+        )
+        .expect("emit 1");
+        let j2 = graphql_codegen_core::generate_with_output_path(
+            &schema,
+            &[],
+            &[Plugin::Introspection],
+            &cfg,
+            Some("introspection.json"),
+        )
+        .expect("emit 2");
+        prop_assert_eq!(&j1, &j2);
+        let reloaded = graphql_codegen_core::schema_from_introspection_json(&j1)
+            .expect("round-trip reload succeeds");
+        let ts_orig = graphql_codegen_core::generate_with(
+            &schema,
+            &[],
+            &[Plugin::Typescript],
+            &CodegenConfig::default(),
+        )
+        .expect("ts orig");
+        let ts_reloaded = graphql_codegen_core::generate_with(
+            &reloaded,
+            &[],
+            &[Plugin::Typescript],
+            &CodegenConfig::default(),
+        )
+        .expect("ts reloaded");
+        if descriptions {
+            prop_assert_eq!(ts_orig, ts_reloaded);
+        }
+    }
+
+    #[test]
+    fn fuzz_malformed_introspection_json_never_panics(input in "\\PC{0,256}") {
+        let _ = graphql_codegen_core::schema_from_introspection_json(&input);
+    }
+
+    #[test]
+    fn fuzz_flatten_generated_types_never_panics_and_deterministic(
+        include_frags in any::<bool>(),
+        use_cond in any::<bool>(),
+        extra_field in any::<bool>(),
+    ) {
+        let sdl = "interface Node { id: ID! }\ntype User implements Node { id: ID! name: String! email: String }\ntype Post implements Node { id: ID! title: String! author: User! }\nunion Hit = User | Post\ntype Query { hits: [Hit!]! }\n";
+        let cond = if use_cond { " @include(if: $withEmail)" } else { "" };
+        let extra = if extra_field { " name" } else { "" };
+        let ops = format!(
+            "fragment F1 on User {{ id{extra} }}\n\
+             fragment F2 on User {{ id email{cond} }}\n\
+             query Q($withEmail: Boolean!) {{ hits {{ ... on User {{ ...F1 ...F2 }} ... on Post {{ id title author {{ ...F1 }} }} }} }}\n"
+        );
+        let cfg = CodegenConfig {
+            flatten_generated_types: true,
+            flatten_generated_types_include_fragments: include_frags,
+            ..Default::default()
+        };
+        let req = CodegenRequest {
+            schema: vec![Source::new("s.graphql", sdl)],
+            documents: vec![Source::new("o.graphql", ops)],
+            plugins: vec![Plugin::TypescriptOperations, Plugin::TypedDocumentNode],
+            config: cfg,
+        };
+        let r1 = generate(&req);
+        let r2 = generate(&req);
+        prop_assert_eq!(r1, r2);
+    }
 }

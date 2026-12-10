@@ -1,0 +1,9 @@
+type Profile {
+  id: ID!
+  displayName: String!
+  bio: String
+}
+
+type Query {
+  profile(id: ID!): Profile
+}

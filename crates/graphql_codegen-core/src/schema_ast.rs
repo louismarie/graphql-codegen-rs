@@ -243,6 +243,7 @@ fn print_schema_definition(
     schema: &Schema,
     force: bool,
     include_directives: bool,
+    disable_descriptions: bool,
 ) -> Option<String> {
     if schema.query_type.is_none()
         && schema.mutation_type.is_none()
@@ -250,10 +251,20 @@ fn print_schema_definition(
     {
         return None;
     }
-    if !force && has_default_root_operation_types(schema) {
+    let desc = if disable_descriptions {
+        None
+    } else {
+        schema.description.as_deref()
+    };
+    if !force && desc.is_none() && has_default_root_operation_types(schema) {
         return None;
     }
-    let mut out = String::from("schema");
+    let desc_prefix = if include_directives {
+        print_description_ast(desc, "")
+    } else {
+        print_description_sdl(desc, "", true)
+    };
+    let mut out = format!("{desc_prefix}schema");
     if include_directives {
         for d in &schema.directives {
             out.push(' ');
@@ -540,7 +551,7 @@ fn should_skip_directive(d: &DirectiveDef, _cfg: &CodegenConfig) -> bool {
 
 fn print_schema_sdl(schema: &Schema, cfg: &CodegenConfig) -> String {
     let mut blocks: Vec<String> = Vec::new();
-    if let Some(sd) = print_schema_definition(schema, false, false) {
+    if let Some(sd) = print_schema_definition(schema, false, false, cfg.disable_descriptions) {
         blocks.push(sd);
     }
     for d in &schema.directive_defs {
@@ -560,7 +571,7 @@ fn print_schema_sdl(schema: &Schema, cfg: &CodegenConfig) -> String {
 
 fn print_schema_ast(schema: &Schema, cfg: &CodegenConfig) -> String {
     let mut blocks: Vec<String> = Vec::new();
-    if let Some(sd) = print_schema_definition(schema, true, true) {
+    if let Some(sd) = print_schema_definition(schema, true, true, cfg.disable_descriptions) {
         blocks.push(sd);
     }
     for d in &schema.directive_defs {

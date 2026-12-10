@@ -1,0 +1,19 @@
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+}
+
+union FulfillmentTarget = Product | Review
+
+type Order @key(fields: "id") {
+  id: ID!
+  status: OrderStatus!
+  buyer: User!
+  items: [Product!]!
+  primaryTarget: FulfillmentTarget!
+}
+
+extend type Query {
+  order(id: ID!): Order
+}

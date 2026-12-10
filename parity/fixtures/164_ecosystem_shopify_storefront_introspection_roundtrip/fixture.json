@@ -1,0 +1,8 @@
+{
+  "mode": "introspection-roundtrip",
+  "introspectionConfig": {
+    "schemaDescription": true,
+    "specifiedByUrl": true,
+    "directiveIsRepeatable": true
+  }
+}

@@ -109,7 +109,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `typescript-vue-apollo`, `typescript-react-apollo`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -2419,7 +2419,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -3312,6 +3312,150 @@ generates:
                 .expect("types mtime2"),
             types_mtime
         );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cli_codegen_ts_and_mjs_four_plus_simultaneous_outputs() {
+        let dir = temp_dir("multi_target_ts_mjs");
+        fs::write(
+            dir.join("schema.graphql"),
+            r#"
+"""Public API"""
+schema { query: Query }
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+interface Node { id: ID! }
+type User implements Node { id: ID! name: String! createdAt: DateTime! }
+type Query { user(id: ID!): User }
+"#,
+        )
+        .expect("write schema");
+        fs::write(
+            dir.join("ops.graphql"),
+            "fragment UserCard on User { id name }\nquery GetUser($id: ID!) { user(id: $id) { ...UserCard createdAt } }\n",
+        )
+        .expect("write ops");
+        fs::write(
+            dir.join("models.ts"),
+            "export interface UserModel { id: string; name: string; createdAt: string; }\n",
+        )
+        .expect("write models");
+
+        // 1. Real-world codegen.ts targeting 4+ simultaneous outputs
+        let ts_cfg = dir.join("codegen.ts");
+        fs::write(
+            &ts_cfg,
+            r#"
+import type { CodegenConfig } from '@graphql-codegen/cli';
+
+const config: CodegenConfig = {
+  schema: 'schema.graphql',
+  documents: 'ops.graphql',
+  generates: {
+    'out/schema.graphql': {
+      plugins: ['schema-ast'],
+    },
+    'out/introspection.json': {
+      plugins: ['introspection'],
+      config: {
+        schemaDescription: true,
+        specifiedByUrl: true,
+      },
+    },
+    'out/gql/': {
+      preset: 'client',
+      presetConfig: {
+        persistedDocuments: {
+          mode: 'replaceDocumentWithHash',
+          hashPropertyName: 'documentId',
+        },
+      },
+      config: {
+        scalars: { DateTime: 'string' },
+      },
+    },
+    'out/resolvers.ts': {
+      plugins: ['typescript', 'typescript-resolvers'],
+      config: {
+        scalars: { DateTime: 'string' },
+        mappers: { User: '../models#UserModel' },
+      },
+    },
+  },
+};
+
+export default config;
+"#,
+        )
+        .expect("write codegen.ts");
+
+        run_generate_once(&GenerateArgs {
+            config: Some(ts_cfg),
+            silent: true,
+            ..GenerateArgs::default()
+        })
+        .expect("codegen.ts 4-target run");
+
+        let sdl = fs::read_to_string(dir.join("out/schema.graphql")).expect("read schema.graphql");
+        assert!(sdl.contains("type User implements Node"));
+        let intro = fs::read_to_string(dir.join("out/introspection.json"))
+            .expect("read introspection.json");
+        let parsed_intro: Value = serde_json::from_str(&intro).expect("valid introspection json");
+        assert_eq!(parsed_intro["__schema"]["description"], "Public API");
+        let gql_ts =
+            fs::read_to_string(dir.join("out/gql/graphql.ts")).expect("read gql/graphql.ts");
+        assert!(gql_ts.contains("documentId"));
+        let persisted = fs::read_to_string(dir.join("out/gql/persisted-documents.json"))
+            .expect("read persisted-documents.json");
+        assert!(persisted.contains("query GetUser"));
+        let resolvers =
+            fs::read_to_string(dir.join("out/resolvers.ts")).expect("read resolvers.ts");
+        assert!(resolvers.contains("import { UserModel } from '../models';"));
+        assert!(resolvers.contains("export type UserResolvers"));
+
+        // 2. Real-world codegen.mjs targeting 4+ simultaneous outputs
+        let mjs_cfg = dir.join("codegen.mjs");
+        fs::write(
+            &mjs_cfg,
+            r#"
+export default {
+  schema: 'schema.graphql',
+  documents: 'ops.graphql',
+  generates: {
+    'mjs-out/schema.graphql': { plugins: ['schema-ast'] },
+    'mjs-out/introspection.json': { plugins: ['introspection'], config: { minify: true } },
+    'mjs-out/gql/': { preset: 'client', config: { scalars: { DateTime: 'string' } } },
+    'mjs-out/resolvers.ts': {
+      plugins: ['typescript', 'typescript-resolvers'],
+      config: { scalars: { DateTime: 'string' }, mappers: { User: '../models#UserModel' } },
+    },
+    'mjs-out/possibleTypes.js': {
+      plugins: ['fragment-matcher'],
+      config: { apolloClientVersion: 3, module: 'commonjs' },
+    },
+  },
+};
+"#,
+        )
+        .expect("write codegen.mjs");
+
+        run_generate_once(&GenerateArgs {
+            config: Some(mjs_cfg),
+            silent: true,
+            ..GenerateArgs::default()
+        })
+        .expect("codegen.mjs 5-target run");
+
+        let min_intro =
+            fs::read_to_string(dir.join("mjs-out/introspection.json")).expect("read min intro");
+        assert!(
+            !min_intro.contains('\n'),
+            "minified introspection must be single-line"
+        );
+        let cjs_fm = fs::read_to_string(dir.join("mjs-out/possibleTypes.js"))
+            .expect("read possibleTypes.js");
+        assert!(cjs_fm.starts_with("module.exports = "));
 
         let _ = fs::remove_dir_all(&dir);
     }

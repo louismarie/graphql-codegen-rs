@@ -1,0 +1,55 @@
+"""Round-trip API"""
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+directive @auth(role: Role = MEMBER) on FIELD_DEFINITION
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+enum Role {
+  ADMIN
+  MEMBER
+  LEGACY @deprecated(reason: "Use MEMBER")
+}
+
+interface Node {
+  id: ID!
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  role: Role!
+  createdAt: DateTime!
+  oldBio: String @deprecated(reason: "Removed")
+}
+
+type Post implements Node {
+  id: ID!
+  title: String!
+  author: User!
+}
+
+union SearchHit = User | Post
+
+input LookupInput @oneOf {
+  byId: ID
+  byName: String
+}
+
+input PageInput {
+  limit: Int! = 20
+  role: Role = MEMBER
+}
+
+type Query {
+  user(lookup: LookupInput!): User
+  users(page: PageInput): [User!]!
+  search(q: String!): [SearchHit!]!
+}
+
+type Mutation {
+  updateUserName(id: ID!, name: String!): User!
+}

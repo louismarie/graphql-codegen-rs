@@ -1,0 +1,34 @@
+fragment OrgBadge on Organization {
+  id
+  slug
+}
+
+fragment MemberDetails on Member {
+  id
+  email
+  org {
+    ...OrgBadge
+  }
+}
+
+query LoadActor($id: ID!, $withDetails: Boolean!) {
+  actor(id: $id) {
+    __typename
+    ... on Organization {
+      ...OrgBadge
+      seats
+    }
+    ... on Member {
+      ...MemberDetails @include(if: $withDetails)
+    }
+  }
+  entities {
+    id
+    ... on Organization {
+      ...OrgBadge
+    }
+    ... on Member {
+      ...MemberDetails
+    }
+  }
+}

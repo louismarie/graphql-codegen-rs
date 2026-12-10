@@ -1,0 +1,33 @@
+"""Workspace Multi-Target API"""
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+interface Node {
+  id: ID!
+}
+
+type Account implements Node {
+  id: ID!
+  email: String!
+  plan: PlanTier!
+  createdAt: DateTime!
+}
+
+type Query {
+  account(id: ID!): Account
+  accounts: [Account!]!
+}
+
+type Mutation {
+  upgradeAccount(id: ID!, plan: PlanTier!): Account!
+}

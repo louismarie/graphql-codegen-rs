@@ -1,0 +1,22 @@
+interface Entity {
+  id: ID!
+}
+
+type Organization implements Entity {
+  id: ID!
+  slug: String!
+  seats: Int!
+}
+
+type Member implements Entity {
+  id: ID!
+  email: String!
+  org: Organization!
+}
+
+union Actor = Organization | Member
+
+type Query {
+  actor(id: ID!): Actor
+  entities: [Entity!]!
+}

@@ -1,0 +1,3 @@
+{
+  "6db833e9d1fed218d518f2920a8f1551297909d9": "fragment ProfileChip on Profile { displayName id } query GetProfile($id: ID!) { profile(id: $id) { bio ...ProfileChip } }"
+}

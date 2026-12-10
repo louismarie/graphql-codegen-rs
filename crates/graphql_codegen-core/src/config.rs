@@ -883,6 +883,33 @@ pub struct CodegenConfig {
     /// `schema-ast`: strip all descriptions from the printed schema (default: `false`).
     #[serde(default)]
     pub disable_descriptions: bool,
+    // -------------------------------------------------------------------------
+    // `introspection` plugin options
+    // -------------------------------------------------------------------------
+    /// `introspection`: include descriptions in emitted introspection JSON (default: `true`).
+    #[serde(default)]
+    pub descriptions: Option<bool>,
+    /// `introspection`: include `isRepeatable` on directives (default: `true`).
+    #[serde(default)]
+    pub directive_is_repeatable: Option<bool>,
+    /// `introspection`: include `description` on `__schema` (default: `false`).
+    #[serde(default)]
+    pub schema_description: Option<bool>,
+    /// `introspection`: include `specifiedByURL` on types (default: `false`).
+    #[serde(default)]
+    pub specified_by_url: Option<bool>,
+    /// `introspection`: minify JSON output (default: `false`).
+    #[serde(default)]
+    pub minify: bool,
+    // -------------------------------------------------------------------------
+    // `typescript-operations` / `typed-document-node` document flattening
+    // -------------------------------------------------------------------------
+    /// Flatten generated operation selection sets using Relay-style fragment inlining & deduplication.
+    #[serde(default)]
+    pub flatten_generated_types: bool,
+    /// When `flattenGeneratedTypes` is enabled, also emit flattened fragment types.
+    #[serde(default)]
+    pub flatten_generated_types_include_fragments: bool,
 }
 
 impl CodegenConfig {

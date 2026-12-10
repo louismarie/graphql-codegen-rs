@@ -1,0 +1,14 @@
+type Product @key(fields: "upc") @key(fields: "sku package") {
+  upc: ID!
+  sku: String!
+  package: String!
+  name: String! @override(from: "legacy-catalog")
+  weight: Int! @shareable
+  priceCents: Int! @shareable
+  internalMargin: Float @inaccessible
+}
+
+extend type Query {
+  product(upc: ID!): Product
+  topProducts(first: Int = 5): [Product!]!
+}

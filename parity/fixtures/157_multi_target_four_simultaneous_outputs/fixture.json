@@ -1,0 +1,24 @@
+{
+  "mode": "multi-target",
+  "introspectionConfig": {
+    "schemaDescription": true,
+    "specifiedByUrl": true
+  },
+  "presetConfig": {
+    "persistedDocuments": {
+      "mode": "replaceDocumentWithHash",
+      "hashPropertyName": "hash"
+    }
+  },
+  "resolversConfig": {
+    "scalars": {
+      "DateTime": "string"
+    },
+    "enumsAsTypes": true,
+    "useTypeImports": true,
+    "contextType": "./models#ServerContext",
+    "mappers": {
+      "Account": "./models#AccountRecord"
+    }
+  }
+}

@@ -1,0 +1,230 @@
+"""GitHub GraphQL v4 style Relay schema."""
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+scalar URI @specifiedBy(url: "https://tools.ietf.org/html/rfc3986")
+
+enum IssueState {
+  OPEN
+  CLOSED
+}
+
+enum PullRequestState {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+enum MergeableState {
+  MERGEABLE
+  CONFLICTING
+  UNKNOWN
+}
+
+enum ReactionContent {
+  THUMBS_UP
+  THUMBS_DOWN
+  LAUGH
+  HOORAY
+  HEART
+  ROCKET
+}
+
+enum OrderDirection {
+  ASC
+  DESC
+}
+
+enum RepositoryOrderField {
+  CREATED_AT
+  UPDATED_AT
+  STARGAZERS
+  NAME
+}
+
+interface Node {
+  id: ID!
+}
+
+interface Actor {
+  login: String!
+  avatarUrl(size: Int): URI!
+  url: URI!
+}
+
+interface Comment {
+  id: ID!
+  author: Actor
+  body: String!
+  createdAt: DateTime!
+}
+
+interface Reactable {
+  reactionCount: Int!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type User implements Node & Actor {
+  id: ID!
+  login: String!
+  name: String
+  bio: String
+  avatarUrl(size: Int): URI!
+  url: URI!
+  repositories(first: Int = 20, after: String, orderBy: RepositoryOrder): RepositoryConnection!
+}
+
+type Bot implements Node & Actor {
+  id: ID!
+  login: String!
+  avatarUrl(size: Int): URI!
+  url: URI!
+}
+
+type Label implements Node {
+  id: ID!
+  name: String!
+  color: String!
+}
+
+type IssueComment implements Node & Comment & Reactable {
+  id: ID!
+  author: Actor
+  body: String!
+  createdAt: DateTime!
+  reactionCount: Int!
+}
+
+type IssueCommentEdge {
+  cursor: String!
+  node: IssueComment
+}
+
+type IssueCommentConnection {
+  edges: [IssueCommentEdge]
+  nodes: [IssueComment]
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type Issue implements Node & Reactable {
+  id: ID!
+  number: Int!
+  title: String!
+  body: String!
+  state: IssueState!
+  author: Actor
+  labels(first: Int = 10): [Label!]!
+  comments(first: Int = 20, after: String): IssueCommentConnection!
+  reactionCount: Int!
+  createdAt: DateTime!
+}
+
+type PullRequest implements Node & Reactable {
+  id: ID!
+  number: Int!
+  title: String!
+  body: String!
+  state: PullRequestState!
+  mergeable: MergeableState!
+  isDraft: Boolean!
+  additions: Int!
+  deletions: Int!
+  author: Actor
+  comments(first: Int = 20, after: String): IssueCommentConnection!
+  reactionCount: Int!
+  createdAt: DateTime!
+}
+
+type Repository implements Node {
+  id: ID!
+  name: String!
+  nameWithOwner: String!
+  description: String
+  stargazerCount: Int!
+  forkCount: Int!
+  isPrivate: Boolean!
+  owner: Actor!
+  issue(number: Int!): Issue
+  pullRequest(number: Int!): PullRequest
+  issueOrPullRequest(number: Int!): IssueOrPullRequest
+  issues(first: Int = 20, after: String, states: [IssueState!], filterBy: IssueFilters): IssueConnection!
+}
+
+type RepositoryEdge {
+  cursor: String!
+  node: Repository
+}
+
+type RepositoryConnection {
+  edges: [RepositoryEdge]
+  nodes: [Repository]
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type IssueEdge {
+  cursor: String!
+  node: Issue
+}
+
+type IssueConnection {
+  edges: [IssueEdge]
+  nodes: [Issue]
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+union IssueOrPullRequest = Issue | PullRequest
+union SearchResultItem = Issue | PullRequest | Repository | User
+
+type SearchResultItemEdge {
+  cursor: String!
+  node: SearchResultItem
+}
+
+type SearchResultItemConnection {
+  edges: [SearchResultItemEdge]
+  pageInfo: PageInfo!
+  issueCount: Int!
+  repositoryCount: Int!
+}
+
+input RepositoryOrder {
+  field: RepositoryOrderField!
+  direction: OrderDirection!
+}
+
+input IssueFilters {
+  assignee: String
+  createdBy: String
+  labels: [String!]
+  since: DateTime
+  states: [IssueState!]
+}
+
+input AddCommentInput {
+  subjectId: ID!
+  body: String!
+  clientMutationId: String
+}
+
+type AddCommentPayload {
+  clientMutationId: String
+  commentEdge: IssueCommentEdge
+}
+
+type Query {
+  viewer: User!
+  node(id: ID!): Node
+  repository(owner: String!, name: String!): Repository
+  search(query: String!, first: Int = 20, after: String): SearchResultItemConnection!
+}
+
+type Mutation {
+  addComment(input: AddCommentInput!): AddCommentPayload
+}

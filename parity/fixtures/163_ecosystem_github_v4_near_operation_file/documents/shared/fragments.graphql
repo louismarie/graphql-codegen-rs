@@ -1,0 +1,12 @@
+fragment RelayPageInfo on PageInfo {
+  hasNextPage
+  hasPreviousPage
+  startCursor
+  endCursor
+}
+
+fragment ActorSummary on Actor {
+  login
+  avatarUrl(size: 48)
+  url
+}

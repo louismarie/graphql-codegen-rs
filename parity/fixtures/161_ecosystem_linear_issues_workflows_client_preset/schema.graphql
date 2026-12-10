@@ -1,0 +1,189 @@
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+enum WorkflowStateType {
+  BACKLOG
+  UNSTARTED
+  STARTED
+  COMPLETED
+  CANCELED
+}
+
+enum IssueRelationType {
+  BLOCKS
+  DUPLICATE
+  RELATED
+}
+
+interface Node {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  email: String!
+  displayName: String!
+  active: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Team implements Node {
+  id: ID!
+  key: String!
+  name: String!
+  states: [WorkflowState!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WorkflowState implements Node {
+  id: ID!
+  name: String!
+  color: String!
+  position: Float!
+  type: WorkflowStateType!
+  team: Team!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type IssueLabel implements Node {
+  id: ID!
+  name: String!
+  color: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Comment implements Node {
+  id: ID!
+  body: String!
+  user: User
+  issue: Issue!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type IssueRelation implements Node {
+  id: ID!
+  type: IssueRelationType!
+  issue: Issue!
+  relatedIssue: Issue!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Issue implements Node {
+  id: ID!
+  identifier: String!
+  number: Int!
+  title: String!
+  description: String
+  priority: Int!
+  estimate: Float
+  state: WorkflowState!
+  team: Team!
+  assignee: User
+  labels: [IssueLabel!]!
+  comments(first: Int = 25, after: String): CommentConnection!
+  relations: [IssueRelation!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type CommentConnection {
+  nodes: [Comment!]!
+  pageInfo: PageInfo!
+}
+
+type IssueConnection {
+  nodes: [Issue!]!
+  pageInfo: PageInfo!
+}
+
+type IssueNotification implements Node {
+  id: ID!
+  readAt: DateTime
+  issue: Issue!
+  actor: User
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ProjectNotification implements Node {
+  id: ID!
+  readAt: DateTime
+  projectName: String!
+  actor: User
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+union Notification = IssueNotification | ProjectNotification
+
+input StringComparator {
+  eq: String
+  containsIgnoreCase: String
+  in: [String!]
+}
+
+input NumberComparator {
+  eq: Float
+  gte: Float
+  lte: Float
+}
+
+input WorkflowStateFilter {
+  name: StringComparator
+  type: StringComparator
+}
+
+input IssueFilter {
+  and: [IssueFilter!]
+  or: [IssueFilter!]
+  title: StringComparator
+  priority: NumberComparator
+  state: WorkflowStateFilter
+}
+
+input IssueCreateInput {
+  teamId: String!
+  title: String!
+  description: String
+  priority: Int = 0
+  stateId: String
+  assigneeId: String
+  labelIds: [String!]
+}
+
+input IssueUpdateInput {
+  title: String
+  description: String
+  priority: Int
+  stateId: String
+  assigneeId: String
+}
+
+type IssuePayload {
+  success: Boolean!
+  issue: Issue
+}
+
+type Query {
+  issue(id: String!): Issue
+  issues(first: Int = 50, after: String, filter: IssueFilter): IssueConnection!
+  notifications(includeRead: Boolean = false): [Notification!]!
+}
+
+type Mutation {
+  issueCreate(input: IssueCreateInput!): IssuePayload!
+  issueUpdate(id: String!, input: IssueUpdateInput!): IssuePayload!
+}

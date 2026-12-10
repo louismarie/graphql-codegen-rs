@@ -1,0 +1,16 @@
+mutation PostIssueComment($input: AddCommentInput!) {
+  addComment(input: $input) {
+    clientMutationId
+    commentEdge {
+      cursor
+      node {
+        id
+        body
+        createdAt
+        author {
+          ...ActorSummary
+        }
+      }
+    }
+  }
+}

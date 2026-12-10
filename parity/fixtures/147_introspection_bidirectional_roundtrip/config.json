@@ -1,0 +1,6 @@
+{
+  "scalars": {
+    "DateTime": "string"
+  },
+  "enumsAsTypes": true
+}

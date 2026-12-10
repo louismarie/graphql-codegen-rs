@@ -1,0 +1,61 @@
+fragment MoneyChunk on MoneyV2 {
+  amount
+  currencyCode
+}
+
+query StorefrontCartSnapshot($cartId: ID!, $handle: String!, $metaIds: [HasMetafieldsIdentifier!]!) {
+  cart(id: $cartId) {
+    id
+    checkoutUrl
+    totalQuantity
+    cost {
+      subtotalAmount {
+        ...MoneyChunk
+      }
+      totalAmount {
+        ...MoneyChunk
+      }
+    }
+    lines(first: 25) {
+      id
+      quantity
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+          sku
+          title
+          price {
+            ...MoneyChunk
+          }
+        }
+      }
+    }
+  }
+  product(handle: $handle) {
+    id
+    title
+    vendor
+    metafields(identifiers: $metaIds) {
+      namespace
+      key
+      value
+    }
+    media(first: 5) {
+      __typename
+      alt
+      ... on MediaImage {
+        id
+        image {
+          url
+        }
+      }
+      ... on Video {
+        id
+        previewImage {
+          url
+        }
+      }
+    }
+  }
+}

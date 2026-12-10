@@ -10,15 +10,19 @@
 //! or excessive nesting depth returns a typed [`CodegenError`].
 
 use crate::ast::{
-    Argument, Definition, Directive, Document, EnumTypeDefinition, EnumValueDefinition,
-    FieldDefinition, InputObjectTypeDefinition, InputValueDefinition, ObjectTypeDefinition,
-    OperationKind, ScalarTypeDefinition, SchemaDefinition, Type, TypeDefinition,
-    UnionTypeDefinition, Value,
+    print_value, Argument, Definition, Directive, DirectiveDefinition, Document,
+    EnumTypeDefinition, EnumValueDefinition, FieldDefinition, InputObjectTypeDefinition,
+    InputValueDefinition, ObjectTypeDefinition, OperationKind, ScalarTypeDefinition,
+    SchemaDefinition, Type, TypeDefinition, UnionTypeDefinition, Value,
 };
+use crate::config::CodegenConfig;
+use crate::naming::natural_compare;
 use crate::parser::{parse_value, MAX_DEPTH};
-use crate::schema::Schema;
-use crate::CodegenError;
+use crate::schema::{DirectiveDef, FieldDef, InputValue, NamedType, Schema, TypeDef};
+use crate::{CodegenError, PluginOutput};
 use serde::Deserialize;
+use serde_json::{Map, Value as JsonValue};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 /// Standard GraphQL Introspection query (matches `graphql-js` `getIntrospectionQuery()`).
@@ -248,6 +252,24 @@ struct IntrospectionSchema {
     subscription_type: Option<NamedRef>,
     #[serde(default)]
     types: Vec<IntrospectionType>,
+    #[serde(default)]
+    directives: Vec<IntrospectionDirective>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct IntrospectionDirective {
+    name: String,
+    description: Option<String>,
+    #[serde(default)]
+    is_repeatable: bool,
+    #[serde(default)]
+    is_deprecated: bool,
+    deprecation_reason: Option<String>,
+    #[serde(default)]
+    locations: Vec<String>,
+    #[serde(default)]
+    args: Vec<IntrospectionInputValue>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -261,6 +283,8 @@ struct IntrospectionType {
     kind: String,
     name: String,
     description: Option<String>,
+    #[serde(rename = "specifiedByURL")]
+    specified_by_url: Option<String>,
     fields: Option<Vec<IntrospectionField>>,
     input_fields: Option<Vec<IntrospectionInputValue>>,
     interfaces: Option<Vec<IntrospectionTypeRef>>,
@@ -473,14 +497,30 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
             continue;
         }
         let type_def = match t.kind.as_str() {
-            "SCALAR" => TypeDefinition::Scalar(ScalarTypeDefinition {
-                // Upstream `buildClientSchema` leaves `astNode` undefined on scalars so the
-                // `typescript` plugin does not emit JSDoc comments inside `export type Scalars`.
-                description: None,
-                name: t.name.clone(),
-                directives: Vec::new(),
-                span: crate::ast::Span::default(),
-            }),
+            "SCALAR" => {
+                let mut directives = Vec::new();
+                if let Some(url) = &t.specified_by_url {
+                    directives.push(Directive {
+                        name: "specifiedBy".to_string(),
+                        arguments: vec![Argument {
+                            name: "url".to_string(),
+                            value: Value::String {
+                                value: url.clone(),
+                                block: false,
+                            },
+                            span: crate::ast::Span::default(),
+                        }],
+                    });
+                }
+                TypeDefinition::Scalar(ScalarTypeDefinition {
+                    // Upstream `buildClientSchema` leaves `astNode` undefined on scalars so the
+                    // `typescript` plugin does not emit JSDoc comments inside `export type Scalars`.
+                    description: None,
+                    name: t.name.clone(),
+                    directives,
+                    span: crate::ast::Span::default(),
+                })
+            }
             "OBJECT" => {
                 let interfaces = t
                     .interfaces
@@ -594,6 +634,29 @@ pub fn parse_introspection_json(json: &str) -> Result<Document, CodegenError> {
         definitions.push(Definition::Type(type_def));
     }
 
+    for dir in &schema.directives {
+        if matches!(
+            dir.name.as_str(),
+            "include" | "skip" | "deprecated" | "specifiedBy" | "oneOf"
+        ) {
+            continue;
+        }
+        let mut arguments = Vec::with_capacity(dir.args.len());
+        let dir_owner = format!("@{}", dir.name);
+        for arg in &dir.args {
+            arguments.push(convert_input_value(&dir_owner, arg)?);
+        }
+        definitions.push(Definition::Directive(DirectiveDefinition {
+            description: dir.description.clone(),
+            name: dir.name.clone(),
+            arguments,
+            directives: deprecation_directives(dir.is_deprecated, &dir.deprecation_reason),
+            repeatable: dir.is_repeatable,
+            locations: dir.locations.clone(),
+            span: crate::ast::Span::default(),
+        }));
+    }
+
     Ok(Document { definitions })
 }
 
@@ -688,6 +751,714 @@ pub fn fetch_introspection_schema(
 ) -> Result<Schema, CodegenError> {
     let json = fetch_introspection_json(url, headers)?;
     schema_from_introspection_json(&json)
+}
+
+// =================================================================================================
+// `@graphql-codegen/introspection` plugin (matches v7.0.0 + graphql-js v17.1.0 byte-for-byte)
+// =================================================================================================
+
+const DEFAULT_INTROSPECTION_DEPRECATION_REASON: &str = "No longer supported";
+const INTROSPECTION_TYPE_DEPTH: usize = 9;
+
+fn builtin_scalar_description(name: &str) -> Option<&'static str> {
+    match name {
+        "Int" => Some(
+            "The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1.",
+        ),
+        "Float" => Some(
+            "The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).",
+        ),
+        "String" => Some(
+            "The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.",
+        ),
+        "Boolean" => Some("The `Boolean` scalar type represents `true` or `false`."),
+        "ID" => Some(
+            "The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `\"4\"`) or integer (such as `4`) input value will be accepted as an ID.",
+        ),
+        _ => None,
+    }
+}
+
+fn specified_directives() -> Vec<DirectiveDef> {
+    let non_null = |name: &str| Type::NonNull(Box::new(Type::Named(name.to_string())));
+    vec![
+        DirectiveDef {
+            name: "deprecated".to_string(),
+            description: Some(
+                "Marks an element of a GraphQL schema as no longer supported.".to_string(),
+            ),
+            args: vec![InputValue {
+                name: "reason".to_string(),
+                description: Some(
+                    "Explains why this element was deprecated, usually also including a suggestion for how to access supported similar data. Formatted using the Markdown syntax, as specified by [CommonMark](https://commonmark.org/)."
+                        .to_string(),
+                ),
+                ty: non_null("String"),
+                default_value: Some(Value::String {
+                    value: DEFAULT_INTROSPECTION_DEPRECATION_REASON.to_string(),
+                    block: false,
+                }),
+                deprecation: None,
+                directives: Vec::new(),
+            }],
+            directives: Vec::new(),
+            repeatable: false,
+            locations: vec![
+                "FIELD_DEFINITION".to_string(),
+                "ARGUMENT_DEFINITION".to_string(),
+                "INPUT_FIELD_DEFINITION".to_string(),
+                "ENUM_VALUE".to_string(),
+                "DIRECTIVE_DEFINITION".to_string(),
+            ],
+        },
+        DirectiveDef {
+            name: "include".to_string(),
+            description: Some(
+                "Directs the executor to include this field or fragment only when the `if` argument is true."
+                    .to_string(),
+            ),
+            args: vec![InputValue {
+                name: "if".to_string(),
+                description: Some("Included when true.".to_string()),
+                ty: non_null("Boolean"),
+                default_value: None,
+                deprecation: None,
+                directives: Vec::new(),
+            }],
+            directives: Vec::new(),
+            repeatable: false,
+            locations: vec![
+                "FIELD".to_string(),
+                "FRAGMENT_SPREAD".to_string(),
+                "INLINE_FRAGMENT".to_string(),
+            ],
+        },
+        DirectiveDef {
+            name: "oneOf".to_string(),
+            description: Some(
+                "Indicates exactly one field must be supplied and this field must not be `null`."
+                    .to_string(),
+            ),
+            args: Vec::new(),
+            directives: Vec::new(),
+            repeatable: false,
+            locations: vec!["INPUT_OBJECT".to_string()],
+        },
+        DirectiveDef {
+            name: "skip".to_string(),
+            description: Some(
+                "Directs the executor to skip this field or fragment when the `if` argument is true."
+                    .to_string(),
+            ),
+            args: vec![InputValue {
+                name: "if".to_string(),
+                description: Some("Skipped when true.".to_string()),
+                ty: non_null("Boolean"),
+                default_value: None,
+                deprecation: None,
+                directives: Vec::new(),
+            }],
+            directives: Vec::new(),
+            repeatable: false,
+            locations: vec![
+                "FIELD".to_string(),
+                "FRAGMENT_SPREAD".to_string(),
+                "INLINE_FRAGMENT".to_string(),
+            ],
+        },
+        DirectiveDef {
+            name: "specifiedBy".to_string(),
+            description: Some(
+                "Exposes a URL that specifies the behavior of this scalar.".to_string(),
+            ),
+            args: vec![InputValue {
+                name: "url".to_string(),
+                description: Some(
+                    "The URL that specifies the behavior of this scalar.".to_string(),
+                ),
+                ty: non_null("String"),
+                default_value: None,
+                deprecation: None,
+                directives: Vec::new(),
+            }],
+            directives: Vec::new(),
+            repeatable: false,
+            locations: vec!["SCALAR".to_string()],
+        },
+    ]
+}
+
+fn deprecation_info(directives: &[Directive]) -> (bool, Option<String>) {
+    let Some(dir) = directives.iter().find(|d| d.name == "deprecated") else {
+        return (false, None);
+    };
+    let reason = dir
+        .arguments
+        .iter()
+        .find_map(|a| {
+            if a.name == "reason" {
+                if let Value::String { value, .. } = &a.value {
+                    return Some(value.clone());
+                }
+            }
+            None
+        })
+        .unwrap_or_else(|| DEFAULT_INTROSPECTION_DEPRECATION_REASON.to_string());
+    (true, Some(reason))
+}
+
+fn specified_by_url_of(directives: &[Directive]) -> Option<String> {
+    let dir = directives.iter().find(|d| d.name == "specifiedBy")?;
+    dir.arguments.iter().find_map(|a| {
+        if a.name == "url" {
+            if let Value::String { value, .. } = &a.value {
+                return Some(value.clone());
+            }
+        }
+        None
+    })
+}
+
+fn opt_str_json(s: Option<&str>) -> JsonValue {
+    match s {
+        Some(v) => JsonValue::String(v.to_string()),
+        None => JsonValue::Null,
+    }
+}
+
+fn type_kind_str(schema: &Schema, name: &str) -> &'static str {
+    match schema.get(name).map(|t| &t.def) {
+        Some(TypeDef::Scalar) => "SCALAR",
+        Some(TypeDef::Object(_)) => "OBJECT",
+        Some(TypeDef::Interface(_)) => "INTERFACE",
+        Some(TypeDef::Union(_)) => "UNION",
+        Some(TypeDef::Enum(_)) => "ENUM",
+        Some(TypeDef::InputObject(_)) => "INPUT_OBJECT",
+        None => "SCALAR",
+    }
+}
+
+/// Builds a `TypeRef` JSON object matching `graphql-js` `getIntrospectionQuery` (`typeDepth: 9`).
+/// Note that level 0 emits `{ kind, name, ofType }`, whereas nested `ofType` levels emit
+/// `{ name, kind, ofType }` (and level 9 omits `ofType`), matching upstream `TypeRef` verbatim.
+fn build_type_ref(schema: &Schema, ty: &Type, level: usize) -> JsonValue {
+    let (kind, name, inner): (&str, Option<&str>, Option<&Type>) = match ty {
+        Type::NonNull(inner) => ("NON_NULL", None, Some(inner.as_ref())),
+        Type::List(inner) => ("LIST", None, Some(inner.as_ref())),
+        Type::Named(n) => (type_kind_str(schema, n), Some(n.as_str()), None),
+    };
+    let mut map = Map::new();
+    if level == 0 {
+        map.insert("kind".to_string(), JsonValue::String(kind.to_string()));
+        map.insert("name".to_string(), opt_str_json(name));
+    } else {
+        map.insert("name".to_string(), opt_str_json(name));
+        map.insert("kind".to_string(), JsonValue::String(kind.to_string()));
+    }
+    if level < INTROSPECTION_TYPE_DEPTH {
+        let of_type = match inner {
+            Some(sub) => build_type_ref(schema, sub, level + 1),
+            None => JsonValue::Null,
+        };
+        map.insert("ofType".to_string(), of_type);
+    }
+    JsonValue::Object(map)
+}
+
+fn build_named_type_ref(kind: &str, name: &str) -> JsonValue {
+    let mut map = Map::new();
+    map.insert("kind".to_string(), JsonValue::String(kind.to_string()));
+    map.insert("name".to_string(), JsonValue::String(name.to_string()));
+    map.insert("ofType".to_string(), JsonValue::Null);
+    JsonValue::Object(map)
+}
+
+fn build_input_value_json(
+    schema: &Schema,
+    iv: &InputValue,
+    include_descriptions: bool,
+) -> JsonValue {
+    let mut map = Map::new();
+    map.insert("name".to_string(), JsonValue::String(iv.name.clone()));
+    if include_descriptions {
+        map.insert(
+            "description".to_string(),
+            opt_str_json(iv.description.as_deref()),
+        );
+    }
+    map.insert("type".to_string(), build_type_ref(schema, &iv.ty, 0));
+    let default_val = iv.default_value.as_ref().map(|v| {
+        let mut buf = String::new();
+        print_value(v, &mut buf);
+        buf
+    });
+    map.insert(
+        "defaultValue".to_string(),
+        opt_str_json(default_val.as_deref()),
+    );
+    let (is_dep, dep_reason) = deprecation_info(&iv.directives);
+    map.insert("isDeprecated".to_string(), JsonValue::Bool(is_dep));
+    map.insert(
+        "deprecationReason".to_string(),
+        opt_str_json(dep_reason.as_deref()),
+    );
+    JsonValue::Object(map)
+}
+
+fn build_field_json(schema: &Schema, f: &FieldDef, include_descriptions: bool) -> JsonValue {
+    let mut map = Map::new();
+    map.insert("name".to_string(), JsonValue::String(f.name.clone()));
+    if include_descriptions {
+        map.insert(
+            "description".to_string(),
+            opt_str_json(f.description.as_deref()),
+        );
+    }
+    let args: Vec<JsonValue> = f
+        .args
+        .iter()
+        .map(|a| build_input_value_json(schema, a, include_descriptions))
+        .collect();
+    map.insert("args".to_string(), JsonValue::Array(args));
+    map.insert("type".to_string(), build_type_ref(schema, &f.ty, 0));
+    let (is_dep, dep_reason) = deprecation_info(&f.directives);
+    map.insert("isDeprecated".to_string(), JsonValue::Bool(is_dep));
+    map.insert(
+        "deprecationReason".to_string(),
+        opt_str_json(dep_reason.as_deref()),
+    );
+    JsonValue::Object(map)
+}
+
+fn is_removed_by_federation(t: &NamedType, federation: bool) -> bool {
+    if !federation {
+        return false;
+    }
+    match &t.def {
+        TypeDef::Union(_) => t.name == "_Entity" || t.name == "_Any",
+        TypeDef::Object(_) => t.name == "_Service",
+        _ => false,
+    }
+}
+
+fn collect_referenced_builtin_scalars(
+    schema: &Schema,
+    directives: &[DirectiveDef],
+    federation: bool,
+) -> BTreeSet<String> {
+    // `String` and `Boolean` are always referenced by introspection meta-types and built-in directives.
+    let mut used = BTreeSet::new();
+    used.insert("String".to_string());
+    used.insert("Boolean".to_string());
+
+    let mut mark_type = |ty: &Type| {
+        let name = ty.named();
+        if crate::schema::BUILT_IN_SCALARS.contains(&name) {
+            used.insert(name.to_string());
+        }
+    };
+
+    for t in &schema.types {
+        if t.built_in || is_removed_by_federation(t, federation) {
+            continue;
+        }
+        let is_query = schema.query_type.as_deref() == Some(t.name.as_str());
+        match &t.def {
+            TypeDef::Object(o) | TypeDef::Interface(o) => {
+                for f in &o.fields {
+                    if federation && is_query && (f.name == "_entities" || f.name == "_service") {
+                        continue;
+                    }
+                    mark_type(&f.ty);
+                    for a in &f.args {
+                        mark_type(&a.ty);
+                    }
+                }
+            }
+            TypeDef::InputObject(i) => {
+                for f in &i.fields {
+                    mark_type(&f.ty);
+                }
+            }
+            _ => {}
+        }
+    }
+    for d in directives {
+        for a in &d.args {
+            mark_type(&a.ty);
+        }
+    }
+    used
+}
+
+fn validate_introspection_output(output_path: Option<&str>) -> Result<(), CodegenError> {
+    let Some(path) = output_path else {
+        return Ok(());
+    };
+    let ext = std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| format!(".{e}"))
+        .unwrap_or_default();
+    if ext != ".json" {
+        return Err(CodegenError::Config(
+            "Plugin \"introspection\" requires extension to be \".json\"!".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn collect_type_dfs<'a>(
+    schema: &'a Schema,
+    name: &str,
+    federation: bool,
+    seen: &mut BTreeSet<String>,
+    order: &mut Vec<&'a NamedType>,
+) {
+    if seen.contains(name) {
+        return;
+    }
+    let Some(t) = schema.get(name) else {
+        return;
+    };
+    if is_removed_by_federation(t, federation) {
+        return;
+    }
+    seen.insert(t.name.clone());
+    order.push(t);
+    let is_query = schema.query_type.as_deref() == Some(t.name.as_str());
+    match &t.def {
+        TypeDef::Union(members) => {
+            for m in members {
+                collect_type_dfs(schema, m, federation, seen, order);
+            }
+        }
+        TypeDef::Object(o) | TypeDef::Interface(o) => {
+            for iface in &o.interfaces {
+                collect_type_dfs(schema, iface, federation, seen, order);
+            }
+            for f in &o.fields {
+                if federation && is_query && (f.name == "_entities" || f.name == "_service") {
+                    continue;
+                }
+                collect_type_dfs(schema, f.ty.named(), federation, seen, order);
+                for a in &f.args {
+                    collect_type_dfs(schema, a.ty.named(), federation, seen, order);
+                }
+            }
+        }
+        TypeDef::InputObject(i) => {
+            for f in &i.fields {
+                collect_type_dfs(schema, f.ty.named(), federation, seen, order);
+            }
+        }
+        TypeDef::Scalar | TypeDef::Enum(_) => {}
+    }
+}
+
+/// Emits the `@graphql-codegen/introspection` plugin output matching `@graphql-codegen/introspection@7.0.0`
+/// and `graphql@17.1.0` `introspectionFromSchema` byte-for-byte.
+pub fn introspection_plugin(
+    schema: &Schema,
+    cfg: &CodegenConfig,
+    output_path: Option<&str>,
+) -> Result<PluginOutput, CodegenError> {
+    validate_introspection_output(output_path)?;
+
+    let include_descriptions = cfg.descriptions.unwrap_or(true);
+    let include_directive_is_repeatable = cfg.directive_is_repeatable.unwrap_or(true);
+    let include_schema_description =
+        cfg.schema_description.unwrap_or(false) && include_descriptions;
+    let include_specified_by_url = cfg.specified_by_url.unwrap_or(false);
+    let federation = cfg.federation;
+
+    // Build effective directive list: specified directives + user directives (user overrides).
+    let directives: Vec<DirectiveDef> = if federation {
+        // When `federation: true`, `@graphql-codegen/core` merges `federationSpec` and
+        // `removeFederation` rebuilds the schema via `mapSchema` without re-sorting, placing
+        // user/federation directives before `specifiedDirectives` (`include`, `skip`,
+        // `deprecated`, `specifiedBy`, `oneOf`).
+        let mut out: Vec<DirectiveDef> = Vec::new();
+        let mut seen_dirs: BTreeSet<String> = BTreeSet::new();
+        let fed_order = ["external", "requires", "provides", "key"];
+        for name in fed_order {
+            if let Some(d) = schema.directive_defs.iter().find(|d| d.name == name) {
+                if seen_dirs.insert(d.name.clone()) {
+                    out.push(d.clone());
+                }
+            }
+        }
+        for d in &schema.directive_defs {
+            if seen_dirs.insert(d.name.clone()) {
+                out.push(d.clone());
+            }
+        }
+        let spec = specified_directives();
+        for name in ["include", "skip", "deprecated", "specifiedBy", "oneOf"] {
+            if let Some(d) = spec.iter().find(|d| d.name == name) {
+                if seen_dirs.insert(d.name.clone()) {
+                    out.push(d.clone());
+                }
+            }
+        }
+        out
+    } else {
+        let mut dir_map: BTreeMap<String, DirectiveDef> = BTreeMap::new();
+        for d in specified_directives() {
+            dir_map.insert(d.name.clone(), d);
+        }
+        for d in &schema.directive_defs {
+            dir_map.insert(d.name.clone(), d.clone());
+        }
+        let mut list: Vec<DirectiveDef> = dir_map.into_values().collect();
+        list.sort_by(|a, b| natural_compare(&a.name, &b.name));
+        list
+    };
+
+    let included_types: Vec<&NamedType> = if federation {
+        let mut seen = BTreeSet::new();
+        let mut order = Vec::new();
+        for t in &schema.types {
+            if !t.built_in && !is_removed_by_federation(t, true) {
+                collect_type_dfs(schema, &t.name, true, &mut seen, &mut order);
+            }
+        }
+        for root in [
+            &schema.query_type,
+            &schema.mutation_type,
+            &schema.subscription_type,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            collect_type_dfs(schema, root, true, &mut seen, &mut order);
+        }
+        for d in &directives {
+            for a in &d.args {
+                collect_type_dfs(schema, a.ty.named(), true, &mut seen, &mut order);
+            }
+        }
+        for name in crate::schema::INTROSPECTION_TYPES_DISCOVERY_ORDER {
+            collect_type_dfs(schema, name, true, &mut seen, &mut order);
+        }
+        order
+    } else {
+        let referenced_scalars = collect_referenced_builtin_scalars(schema, &directives, false);
+        let mut list: Vec<&NamedType> = schema
+            .types
+            .iter()
+            .filter(|t| {
+                if t.built_in && !t.name.starts_with("__") {
+                    return referenced_scalars.contains(&t.name);
+                }
+                true
+            })
+            .collect();
+        list.sort_by(|a, b| natural_compare(&a.name, &b.name));
+        list
+    };
+
+    let mut types_json = Vec::with_capacity(included_types.len());
+    for t in &included_types {
+        let is_query = schema.query_type.as_deref() == Some(t.name.as_str());
+        let kind = match &t.def {
+            TypeDef::Scalar => "SCALAR",
+            TypeDef::Object(_) => "OBJECT",
+            TypeDef::Interface(_) => "INTERFACE",
+            TypeDef::Union(_) => "UNION",
+            TypeDef::Enum(_) => "ENUM",
+            TypeDef::InputObject(_) => "INPUT_OBJECT",
+        };
+        let mut obj = Map::new();
+        obj.insert("kind".to_string(), JsonValue::String(kind.to_string()));
+        obj.insert("name".to_string(), JsonValue::String(t.name.clone()));
+        if include_descriptions {
+            let desc = if t.built_in && matches!(t.def, TypeDef::Scalar) {
+                builtin_scalar_description(&t.name)
+            } else {
+                t.description.as_deref()
+            };
+            obj.insert("description".to_string(), opt_str_json(desc));
+        }
+        if include_specified_by_url {
+            let url = if matches!(t.def, TypeDef::Scalar) {
+                specified_by_url_of(&t.directives)
+            } else {
+                None
+            };
+            obj.insert("specifiedByURL".to_string(), opt_str_json(url.as_deref()));
+        }
+        let is_one_of = match &t.def {
+            TypeDef::InputObject(i) => JsonValue::Bool(i.one_of),
+            _ => JsonValue::Null,
+        };
+        obj.insert("isOneOf".to_string(), is_one_of);
+
+        let fields_val = match &t.def {
+            TypeDef::Object(o) | TypeDef::Interface(o) => {
+                let arr: Vec<JsonValue> = o
+                    .fields
+                    .iter()
+                    .filter(|f| {
+                        !(federation && is_query && (f.name == "_entities" || f.name == "_service"))
+                    })
+                    .map(|f| build_field_json(schema, f, include_descriptions))
+                    .collect();
+                JsonValue::Array(arr)
+            }
+            _ => JsonValue::Null,
+        };
+        obj.insert("fields".to_string(), fields_val);
+
+        let input_fields_val = match &t.def {
+            TypeDef::InputObject(i) => {
+                let arr: Vec<JsonValue> = i
+                    .fields
+                    .iter()
+                    .map(|iv| build_input_value_json(schema, iv, include_descriptions))
+                    .collect();
+                JsonValue::Array(arr)
+            }
+            _ => JsonValue::Null,
+        };
+        obj.insert("inputFields".to_string(), input_fields_val);
+
+        let interfaces_val = match &t.def {
+            TypeDef::Object(o) | TypeDef::Interface(o) => {
+                let arr: Vec<JsonValue> = o
+                    .interfaces
+                    .iter()
+                    .map(|iface| build_named_type_ref("INTERFACE", iface))
+                    .collect();
+                JsonValue::Array(arr)
+            }
+            _ => JsonValue::Null,
+        };
+        obj.insert("interfaces".to_string(), interfaces_val);
+
+        let enum_values_val = match &t.def {
+            TypeDef::Enum(vals) => {
+                let arr: Vec<JsonValue> = vals
+                    .iter()
+                    .map(|ev| {
+                        let mut m = Map::new();
+                        m.insert("name".to_string(), JsonValue::String(ev.name.clone()));
+                        if include_descriptions {
+                            m.insert(
+                                "description".to_string(),
+                                opt_str_json(ev.description.as_deref()),
+                            );
+                        }
+                        let (is_dep, dep_reason) = deprecation_info(&ev.directives);
+                        m.insert("isDeprecated".to_string(), JsonValue::Bool(is_dep));
+                        m.insert(
+                            "deprecationReason".to_string(),
+                            opt_str_json(dep_reason.as_deref()),
+                        );
+                        JsonValue::Object(m)
+                    })
+                    .collect();
+                JsonValue::Array(arr)
+            }
+            _ => JsonValue::Null,
+        };
+        obj.insert("enumValues".to_string(), enum_values_val);
+
+        let possible_types_val = match &t.def {
+            TypeDef::Interface(_) | TypeDef::Union(_) => {
+                let arr: Vec<JsonValue> = schema
+                    .possible_types(&t.name)
+                    .into_iter()
+                    .filter(|member| !(federation && *member == "_Service"))
+                    .map(|member| build_named_type_ref("OBJECT", member))
+                    .collect();
+                JsonValue::Array(arr)
+            }
+            _ => JsonValue::Null,
+        };
+        obj.insert("possibleTypes".to_string(), possible_types_val);
+
+        types_json.push(JsonValue::Object(obj));
+    }
+
+    let mut dirs_json = Vec::with_capacity(directives.len());
+    for d in &directives {
+        let mut obj = Map::new();
+        obj.insert("name".to_string(), JsonValue::String(d.name.clone()));
+        if include_descriptions {
+            obj.insert(
+                "description".to_string(),
+                opt_str_json(d.description.as_deref()),
+            );
+        }
+        if include_directive_is_repeatable {
+            obj.insert("isRepeatable".to_string(), JsonValue::Bool(d.repeatable));
+        }
+        let (is_dep, dep_reason) = deprecation_info(&d.directives);
+        obj.insert("isDeprecated".to_string(), JsonValue::Bool(is_dep));
+        obj.insert(
+            "deprecationReason".to_string(),
+            opt_str_json(dep_reason.as_deref()),
+        );
+        let locs: Vec<JsonValue> = d
+            .locations
+            .iter()
+            .map(|l| JsonValue::String(l.clone()))
+            .collect();
+        obj.insert("locations".to_string(), JsonValue::Array(locs));
+        let args: Vec<JsonValue> = d
+            .args
+            .iter()
+            .map(|a| build_input_value_json(schema, a, include_descriptions))
+            .collect();
+        obj.insert("args".to_string(), JsonValue::Array(args));
+        dirs_json.push(JsonValue::Object(obj));
+    }
+
+    let root_ref = |opt: &Option<String>| -> JsonValue {
+        match opt {
+            Some(name) => {
+                let mut m = Map::new();
+                m.insert("name".to_string(), JsonValue::String(name.clone()));
+                m.insert("kind".to_string(), JsonValue::String("OBJECT".to_string()));
+                JsonValue::Object(m)
+            }
+            None => JsonValue::Null,
+        }
+    };
+
+    let mut schema_obj = Map::new();
+    if include_schema_description {
+        schema_obj.insert(
+            "description".to_string(),
+            opt_str_json(schema.description.as_deref()),
+        );
+    }
+    schema_obj.insert("queryType".to_string(), root_ref(&schema.query_type));
+    schema_obj.insert("mutationType".to_string(), root_ref(&schema.mutation_type));
+    schema_obj.insert(
+        "subscriptionType".to_string(),
+        root_ref(&schema.subscription_type),
+    );
+    schema_obj.insert("types".to_string(), JsonValue::Array(types_json));
+    schema_obj.insert("directives".to_string(), JsonValue::Array(dirs_json));
+
+    let mut root_obj = Map::new();
+    root_obj.insert("__schema".to_string(), JsonValue::Object(schema_obj));
+    let root_val = JsonValue::Object(root_obj);
+
+    let content = if cfg.minify {
+        serde_json::to_string(&root_val)
+    } else {
+        serde_json::to_string_pretty(&root_val)
+    }
+    .map_err(|e| CodegenError::Schema(format!("failed to serialize introspection JSON: {e}")))?;
+
+    Ok(PluginOutput {
+        prepend: Vec::new(),
+        content,
+        append: Vec::new(),
+    })
 }
 
 #[cfg(test)]
@@ -977,5 +1748,171 @@ mod tests {
         assert!(schema_from_introspection_json("{}").is_err());
         assert!(schema_from_introspection_json(r#"{"errors":[{"message":"forbidden"}]}"#).is_err());
         assert!(schema_from_introspection_json("not json").is_err());
+    }
+
+    #[test]
+    fn bidirectional_sdl_introspection_roundtrip_is_byte_for_byte_identical() {
+        let sdl = r#"
+"""Public API Schema"""
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+directive @cacheControl(maxAge: Int = 60) repeatable on FIELD_DEFINITION | OBJECT
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+
+enum Role {
+  ADMIN
+  MEMBER
+  LEGACY @deprecated(reason: "Use MEMBER")
+}
+
+interface Node {
+  id: ID!
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  role: Role!
+  createdAt: DateTime!
+  oldBio: String @deprecated(reason: "Removed")
+}
+
+type Post implements Node {
+  id: ID!
+  title: String!
+  author: User!
+}
+
+union SearchResult = User | Post
+
+input LookupInput @oneOf {
+  byId: ID
+  byName: String
+}
+
+input FilterInput {
+  role: Role = MEMBER
+  limit: Int! = 20
+}
+
+type Query {
+  user(lookup: LookupInput!): User
+  users(filter: FilterInput): [User!]!
+  search(q: String!): [SearchResult!]!
+}
+
+type Mutation {
+  renameUser(id: ID!, name: String!): User!
+}
+"#;
+        let ops = r#"
+query GetDashboard($lookup: LookupInput!, $filter: FilterInput, $q: String!) {
+  user(lookup: $lookup) {
+    id
+    name
+    role
+    createdAt
+  }
+  users(filter: $filter) {
+    id
+    name
+  }
+  search(q: $q) {
+    __typename
+    ... on User { id name }
+    ... on Post { id title author { name } }
+  }
+}
+"#;
+        let schema_from_sdl = crate::build_schema(&[Source::new("schema.graphql", sdl)])
+            .expect("build schema from sdl");
+        let docs = parse_documents(&[Source::new("ops.graphql", ops)]).expect("parse ops");
+
+        // 1. Emit full introspection JSON from SDL schema
+        let intro_cfg = CodegenConfig {
+            schema_description: Some(true),
+            specified_by_url: Some(true),
+            directive_is_repeatable: Some(true),
+            ..Default::default()
+        };
+        let intro_json = crate::generate_with_output_path(
+            &schema_from_sdl,
+            &[],
+            &[Plugin::Introspection],
+            &intro_cfg,
+            Some("introspection.json"),
+        )
+        .expect("emit introspection json");
+
+        // 2. Reload schema from the emitted introspection JSON
+        let schema_from_json =
+            schema_from_introspection_json(&intro_json).expect("reload schema from introspection");
+
+        // 3. Regenerate TS types + operations from both schemas and prove byte-for-byte identity
+        let ts_cfg = CodegenConfig {
+            scalars: [(
+                "DateTime".to_string(),
+                crate::ScalarMapping::Single("string".to_string()),
+            )]
+            .into_iter()
+            .collect(),
+            ..Default::default()
+        };
+        let ts_sdl = generate_with(&schema_from_sdl, &docs, &[Plugin::Typescript], &ts_cfg)
+            .expect("ts from sdl");
+        let ts_json = generate_with(&schema_from_json, &docs, &[Plugin::Typescript], &ts_cfg)
+            .expect("ts from json");
+        assert_eq!(
+            ts_sdl, ts_json,
+            "TS types must be byte-for-byte identical after round-trip"
+        );
+
+        let ops_sdl = generate_with(
+            &schema_from_sdl,
+            &docs,
+            &[Plugin::TypescriptOperations],
+            &ts_cfg,
+        )
+        .expect("ops from sdl");
+        let ops_json = generate_with(
+            &schema_from_json,
+            &docs,
+            &[Plugin::TypescriptOperations],
+            &ts_cfg,
+        )
+        .expect("ops from json");
+        assert_eq!(
+            ops_sdl, ops_json,
+            "TS operations must be byte-for-byte identical after round-trip"
+        );
+
+        // 4. Re-emit introspection JSON from reloaded schema -> byte-for-byte identical!
+        let intro_json_2 = crate::generate_with_output_path(
+            &schema_from_json,
+            &[],
+            &[Plugin::Introspection],
+            &intro_cfg,
+            Some("introspection.json"),
+        )
+        .expect("re-emit introspection json");
+        assert_eq!(
+            intro_json, intro_json_2,
+            "Introspection JSON must be idempotent across double round-trip"
+        );
+
+        // 5. Reject non-.json output paths
+        let err = crate::generate_with_output_path(
+            &schema_from_sdl,
+            &[],
+            &[Plugin::Introspection],
+            &intro_cfg,
+            Some("introspection.ts"),
+        )
+        .expect_err("non-.json output must be rejected");
+        assert!(err.to_string().contains(".json"));
     }
 }

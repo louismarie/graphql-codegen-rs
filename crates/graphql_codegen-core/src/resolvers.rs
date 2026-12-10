@@ -15,7 +15,9 @@ use crate::naming::{
 use crate::parser::parse_document;
 use crate::schema::{DirectiveDef, FieldDef, InputValue, NamedType, Schema, TypeDef};
 use crate::{CodegenError, PluginOutput};
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 const OMIT_TYPE: &str = "export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;";
 const REQUIRE_FIELDS_TYPE: &str =
@@ -537,7 +539,7 @@ struct ResolverCtx<'a> {
     root_type_names: HashSet<String>,
     types_with_is_type_of: HashSet<String>,
     should_map_type_cache: HashMap<String, bool>,
-    abstract_check_cache: HashMap<String, AbstractCheck>,
+    abstract_check_cache: HashMap<String, Rc<Cell<AbstractCheck>>>,
     global_declarations: Vec<String>,
     has_referenced_union_types: bool,
     has_referenced_interface_types: bool,
@@ -764,16 +766,18 @@ impl<'a> ResolverCtx<'a> {
     }
 
     fn check_object_has_abstract_recursively(&mut self, type_name: &str) -> bool {
-        if let Some(status) = self.abstract_check_cache.get(type_name).copied() {
-            if status == AbstractCheck::Yes {
-                return true;
-            }
-            if status == AbstractCheck::No {
-                return false;
+        if let Some(cell) = self.abstract_check_cache.get(type_name) {
+            match cell.get() {
+                AbstractCheck::Yes => return true,
+                AbstractCheck::No => return false,
+                AbstractCheck::Checking => {}
             }
         }
-        self.abstract_check_cache
-            .insert(type_name.to_string(), AbstractCheck::Checking);
+        let parent_cell = self
+            .abstract_check_cache
+            .entry(type_name.to_string())
+            .or_insert_with(|| Rc::new(Cell::new(AbstractCheck::Checking)))
+            .clone();
         let mut found = false;
         let fields: Vec<String> = self
             .schema
@@ -785,40 +789,57 @@ impl<'a> ResolverCtx<'a> {
             if field_base == type_name {
                 continue;
             }
-            if let Some(st) = self.abstract_check_cache.get(&field_base).copied() {
-                if st == AbstractCheck::Yes {
+            if let Some(existing_cell) = self.abstract_check_cache.get(&field_base).cloned() {
+                if existing_cell.get() == AbstractCheck::Yes {
                     found = true;
-                    self.abstract_check_cache
-                        .insert(type_name.to_string(), AbstractCheck::Yes);
+                    if let Some(cur) = self.abstract_check_cache.get(type_name) {
+                        cur.set(AbstractCheck::Yes);
+                    }
                 }
                 continue;
             }
+            let field_cell = Rc::new(Cell::new(AbstractCheck::Checking));
             self.abstract_check_cache
-                .insert(field_base.clone(), AbstractCheck::Checking);
+                .insert(field_base.clone(), Rc::clone(&field_cell));
             if self.schema.is_interface(&field_base) || self.schema.is_union(&field_base) {
                 found = true;
-                self.abstract_check_cache
-                    .insert(field_base, AbstractCheck::Yes);
-                self.abstract_check_cache
-                    .insert(type_name.to_string(), AbstractCheck::Yes);
+                field_cell.set(AbstractCheck::Yes);
+                if let Some(cur) = self.abstract_check_cache.get(type_name) {
+                    cur.set(AbstractCheck::Yes);
+                }
                 continue;
             }
             if self.schema.is_object(&field_base) {
+                // Mirror upstream `base-resolvers-visitor.js` shared mutable reference assignment:
+                // while parent is still `'checking'`, alias parent's cache cell to the child's cell.
+                let still_checking = self
+                    .abstract_check_cache
+                    .get(type_name)
+                    .map(|c| c.get() == AbstractCheck::Checking)
+                    .unwrap_or(false);
+                if still_checking {
+                    self.abstract_check_cache
+                        .insert(type_name.to_string(), Rc::clone(&field_cell));
+                }
                 if self.check_object_has_abstract_recursively(&field_base) {
                     found = true;
-                    self.abstract_check_cache
-                        .insert(field_base, AbstractCheck::Yes);
-                    self.abstract_check_cache
-                        .insert(type_name.to_string(), AbstractCheck::Yes);
+                    if let Some(fc) = self.abstract_check_cache.get(&field_base) {
+                        fc.set(AbstractCheck::Yes);
+                    }
+                    if let Some(cur) = self.abstract_check_cache.get(type_name) {
+                        cur.set(AbstractCheck::Yes);
+                    }
                 }
                 continue;
             }
-            self.abstract_check_cache
-                .insert(field_base, AbstractCheck::No);
+            field_cell.set(AbstractCheck::No);
         }
         if !found {
-            self.abstract_check_cache
-                .insert(type_name.to_string(), AbstractCheck::No);
+            if let Some(cur) = self.abstract_check_cache.get(type_name) {
+                cur.set(AbstractCheck::No);
+            } else {
+                parent_cell.set(AbstractCheck::No);
+            }
         }
         found
     }

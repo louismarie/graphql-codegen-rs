@@ -1,0 +1,21 @@
+interface Node {
+  id: ID!
+}
+
+type User implements Node {
+  id: ID!
+  name: String!
+  email: String
+}
+
+type Comment implements Node {
+  id: ID!
+  text: String!
+  author: User!
+}
+
+union FeedEntry = User | Comment
+
+type Query {
+  feed: [FeedEntry!]!
+}

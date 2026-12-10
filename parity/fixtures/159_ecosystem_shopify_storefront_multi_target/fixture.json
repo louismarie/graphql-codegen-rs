@@ -1,0 +1,26 @@
+{
+  "mode": "multi-target",
+  "introspectionConfig": {
+    "schemaDescription": true,
+    "specifiedByUrl": true
+  },
+  "presetConfig": {
+    "persistedDocuments": {
+      "mode": "replaceDocumentWithHash"
+    }
+  },
+  "resolversConfig": {
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string",
+      "URL": "string"
+    },
+    "enumsAsTypes": true,
+    "useTypeImports": true,
+    "contextType": "./shopify-models#StorefrontContext",
+    "mappers": {
+      "Product": "./shopify-models#ProductModel",
+      "Cart": "./shopify-models#CartModel"
+    }
+  }
+}

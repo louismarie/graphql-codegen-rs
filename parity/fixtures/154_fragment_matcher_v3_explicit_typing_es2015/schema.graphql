@@ -1,0 +1,7 @@
+interface Node { id: ID! }
+interface Ownable { ownerId: ID! }
+type Repo implements Node & Ownable { id: ID! ownerId: ID! name: String! }
+type Gist implements Node & Ownable { id: ID! ownerId: ID! slug: String! }
+type Bot implements Node { id: ID! handle: String! }
+union SearchHit = Repo | Gist | Bot
+type Query { hit: SearchHit }

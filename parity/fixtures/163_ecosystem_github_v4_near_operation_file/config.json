@@ -1,0 +1,8 @@
+{
+  "scalars": {
+    "DateTime": "string",
+    "URI": "string"
+  },
+  "useTypeImports": true,
+  "inlineFragmentTypes": "combine"
+}

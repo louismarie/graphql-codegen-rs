@@ -1,0 +1,20 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.6", import: ["@key", "@external", "@requires", "@provides", "@shareable", "@override", "@inaccessible", "@tag"])
+
+scalar DateTime
+
+interface AccountNode {
+  id: ID!
+}
+
+type User implements AccountNode @key(fields: "id") @key(fields: "email") {
+  id: ID!
+  email: String! @tag(name: "pii")
+  name: String! @shareable
+  createdAt: DateTime!
+}
+
+type Query {
+  me: User
+  user(id: ID!): User
+}

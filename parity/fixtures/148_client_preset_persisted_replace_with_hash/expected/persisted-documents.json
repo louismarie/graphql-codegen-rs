@@ -1,0 +1,4 @@
+{
+  "sha256:a903b593386e4ffc03082e90bae939890aac863a3ce2cad127109bf072b66ec3": "fragment AuthorBadge on Author { avatarUrl handle id } fragment BookCard on Book { author { ...AuthorBadge } id pages title } query SearchCatalog($q: String!) { catalog(query: $q) { __typename ... on Author { ...AuthorBadge } ... on Book { ...BookCard } } }",
+  "sha256:c2371340bf2978af761024e38939b64f847cba71add6cc6950fb77a3d192098b": "fragment AuthorBadge on Author { avatarUrl handle id } fragment BookCard on Book { author { ...AuthorBadge } id pages title } mutation RenameBook($id: ID!, $title: String!) { renameBook(id: $id, title: $title) { ...BookCard } }"
+}

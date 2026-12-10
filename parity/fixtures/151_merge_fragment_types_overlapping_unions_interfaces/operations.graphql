@@ -1,0 +1,34 @@
+fragment CommonMedia on Media {
+  id
+  url
+}
+
+query GetMediaLibrary {
+  media {
+    ...CommonMedia
+    ... on Video {
+      durationSec
+    }
+    ... on Audio {
+      durationSec
+    }
+  }
+  attachments {
+    ... on Image {
+      id
+      url
+      width
+      height
+    }
+    ... on Video {
+      id
+      url
+      durationSec
+    }
+    ... on Audio {
+      id
+      url
+      durationSec
+    }
+  }
+}

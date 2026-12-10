@@ -206,6 +206,7 @@ pub struct DirectiveDefinition {
     pub description: Option<String>,
     pub name: String,
     pub arguments: Vec<InputValueDefinition>,
+    pub directives: Vec<Directive>,
     pub repeatable: bool,
     pub locations: Vec<String>,
     #[serde(skip)]

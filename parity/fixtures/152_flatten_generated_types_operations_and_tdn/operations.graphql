@@ -1,0 +1,39 @@
+fragment UserCore on User {
+  id
+  name
+}
+
+fragment UserContact on User {
+  id
+  email
+  avatar
+}
+
+fragment UnusedFrag on User {
+  id
+}
+
+fragment SearchEntry on SearchResult {
+  ... on User {
+    ...UserCore
+    ...UserContact
+  }
+  ... on Post {
+    id
+    title
+    author {
+      ...UserCore
+      ...UserContact
+    }
+  }
+}
+
+query SearchAll($q: String!, $withBody: Boolean!) {
+  search(q: $q) {
+    ...SearchEntry
+    ... on Post {
+      id
+      body @include(if: $withBody)
+    }
+  }
+}

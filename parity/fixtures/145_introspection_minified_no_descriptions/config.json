@@ -1,0 +1,7 @@
+{
+  "minify": true,
+  "descriptions": false,
+  "schemaDescription": true,
+  "specifiedByUrl": true,
+  "directiveIsRepeatable": false
+}

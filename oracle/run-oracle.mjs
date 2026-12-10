@@ -62,6 +62,7 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/typescript-resolvers',
   '@graphql-codegen/typed-document-node',
   '@graphql-codegen/fragment-matcher',
+  '@graphql-codegen/introspection',
   '@graphql-codegen/schema-ast',
   '@graphql-codegen/client-preset',
   '@graphql-codegen/near-operation-file-preset',
@@ -161,7 +162,11 @@ function loadFixture(dir) {
     schemaSource: meta.schemaSource ?? 'file',
     headers: meta.headers ?? {},
     add: meta.add ?? [],
+    addAfter: meta.addAfter ?? [],
+    jsModule: Boolean(meta.jsModule),
     presetConfig: meta.presetConfig ?? {},
+    resolversConfig: meta.resolversConfig ?? null,
+    introspectionConfig: meta.introspectionConfig ?? null,
     expectError: Boolean(meta.expectError),
     schemaPath,
     schemaJsonPath: existsSync(schemaJsonPath) ? schemaJsonPath : null,
@@ -349,17 +354,137 @@ async function runUpstreamInner(fixtureDir, fx) {
       return result;
     }
 
+    if (fx.mode === 'introspection') {
+      const generates = {
+        [join(fixtureDir, '__oracle_intro__', 'introspection.json')]: {
+          plugins: ['introspection'],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'introspection-roundtrip') {
+      const tmpDir = join(REPO_ROOT, 'parity', 'tmp', 'oracle-roundtrip', fixtureDir.split(/[\\/]/).pop());
+      mkdirSync(tmpDir, { recursive: true });
+      const introFile = join(tmpDir, 'introspection.json');
+      const step1 = await generate(
+        {
+          schema: schemaSpec,
+          generates: {
+            [introFile]: {
+              plugins: ['introspection'],
+              config: fx.introspectionConfig ?? {},
+            },
+          },
+          silent: true,
+          cwd: ORACLE_DIR,
+          pluginLoader: name => import(require.resolve(name)),
+        },
+        false,
+      );
+      const introContent = step1[0].content;
+      writeFileSync(introFile, introContent);
+
+      const step2Cfg = {
+        schema: introFile,
+        generates: {
+          [join(tmpDir, 'types.ts')]: {
+            plugins: ['typescript'],
+            config: fx.config,
+          },
+          [join(tmpDir, 'operations.ts')]: {
+            plugins: ['typescript-operations'],
+            config: fx.config,
+          },
+        },
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        step2Cfg.documents = fx.documents;
+      }
+      const step2 = await generate(step2Cfg, false);
+      const result = { 'introspection.json': introContent };
+      for (const f of step2) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'multi-target') {
+      const outRoot = join(fixtureDir, '__oracle_mt__');
+      const gqlDir = join(outRoot, 'gql') + '/';
+      const generates = {
+        [join(outRoot, 'schema.graphql')]: {
+          plugins: ['schema-ast'],
+          config: {},
+        },
+        [join(outRoot, 'introspection.json')]: {
+          plugins: ['introspection'],
+          config: fx.introspectionConfig ?? {},
+        },
+        [gqlDir]: {
+          preset: 'client',
+          presetConfig: fx.presetConfig,
+          config: fx.config,
+        },
+        [join(outRoot, 'resolvers.ts')]: {
+          plugins: ['typescript', 'typescript-resolvers'],
+          config: fx.resolversConfig ?? fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        documents: fx.documents,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const rel = relative(outRoot, f.filename).replaceAll('\\', '/');
+        result[rel] = f.content;
+      }
+      return result;
+    }
+
     if (fx.mode === 'fragment-matcher') {
       const generates = {
         [join(fixtureDir, '__oracle_fm__', 'possibleTypes.json')]: {
           plugins: ['fragment-matcher'],
           config: fx.config,
         },
-        [join(fixtureDir, '__oracle_fm__', 'possibleTypes.ts')]: {
+      };
+      if (fx.jsModule) {
+        generates[join(fixtureDir, '__oracle_fm__', 'possibleTypes.js')] = {
           plugins: ['fragment-matcher'],
           config: fx.config,
-        },
-      };
+        };
+      }
+      if (!fx.jsModule || fx.config.module !== 'commonjs') {
+        generates[join(fixtureDir, '__oracle_fm__', 'possibleTypes.ts')] = {
+          plugins: ['fragment-matcher'],
+          config: fx.config,
+        };
+      }
       const config = {
         schema: schemaSpec,
         generates,
@@ -417,13 +542,14 @@ async function runUpstreamInner(fixtureDir, fx) {
 
     if (fx.mode === 'typed-document-node') {
       const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const addAfterPlugins = (fx.addAfter ?? []).map(a => ({ add: a }));
       const generates = {
         [join(fixtureDir, '__oracle_tdn__', 'types.ts')]: {
-          plugins: [...addPlugins, 'typescript'],
+          plugins: [...addPlugins, 'typescript', ...addAfterPlugins],
           config: fx.config,
         },
         [join(fixtureDir, '__oracle_tdn__', 'documents.ts')]: {
-          plugins: [...addPlugins, 'typescript-operations', 'typed-document-node'],
+          plugins: [...addPlugins, 'typescript-operations', ...addAfterPlugins, 'typed-document-node'],
           config: fx.config,
         },
       };
@@ -447,13 +573,14 @@ async function runUpstreamInner(fixtureDir, fx) {
     }
 
     const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+    const addAfterPlugins = (fx.addAfter ?? []).map(a => ({ add: a }));
     const generates = {
       [join(fixtureDir, '__oracle__', 'types.ts')]: {
-        plugins: [...addPlugins, 'typescript'],
+        plugins: [...addPlugins, 'typescript', ...addAfterPlugins],
         config: fx.config,
       },
       [join(fixtureDir, '__oracle__', 'operations.ts')]: {
-        plugins: [...addPlugins, 'typescript-operations'],
+        plugins: [...addPlugins, 'typescript-operations', ...addAfterPlugins],
         config: fx.config,
       },
     };
@@ -655,7 +782,10 @@ async function cmdRecord(flags, ids) {
       tscSummary = { project: { pass: true, errors: [] } };
       ok = true;
     } else if (
-      (fx.mode === 'standard' || fx.mode === 'vue-apollo' || fx.mode === 'react-apollo') &&
+      (fx.mode === 'standard' ||
+        fx.mode === 'introspection-roundtrip' ||
+        fx.mode === 'vue-apollo' ||
+        fx.mode === 'react-apollo') &&
       !fx.consumerPath &&
       !fx.supportDir
     ) {

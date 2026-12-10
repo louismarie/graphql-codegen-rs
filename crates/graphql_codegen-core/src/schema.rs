@@ -33,6 +33,8 @@ pub struct Schema {
     /// All named types (built-in scalars included), sorted by `naturalCompare`.
     pub types: Vec<NamedType>,
     index: HashMap<String, usize>,
+    /// Optional schema-level description from `"""...""" schema { ... }`.
+    pub description: Option<String>,
     pub query_type: Option<String>,
     pub mutation_type: Option<String>,
     pub subscription_type: Option<String>,
@@ -148,6 +150,7 @@ pub struct DirectiveDef {
     pub name: String,
     pub description: Option<String>,
     pub args: Vec<InputValue>,
+    pub directives: Vec<Directive>,
     pub repeatable: bool,
     pub locations: Vec<String>,
 }
@@ -252,6 +255,23 @@ struct Pending {
     def: TypeDef,
 }
 
+fn same_directive(a: &Directive, b: &Directive) -> bool {
+    a.name == b.name
+        && a.arguments.len() == b.arguments.len()
+        && a.arguments
+            .iter()
+            .zip(b.arguments.iter())
+            .all(|(x, y)| x.name == y.name && x.value == y.value)
+}
+
+fn push_unique_directives(target: &mut Vec<Directive>, incoming: &[Directive]) {
+    for d in incoming {
+        if !target.iter().any(|e| same_directive(e, d)) {
+            target.push(d.clone());
+        }
+    }
+}
+
 fn merge_fields(
     type_name: &str,
     target: &mut Vec<FieldDef>,
@@ -265,11 +285,7 @@ fn merge_fields(
                     f.name, existing.ty, f.ty
                 )));
             }
-            for d in &f.directives {
-                if !existing.directives.contains(d) {
-                    existing.directives.push(d.clone());
-                }
-            }
+            push_unique_directives(&mut existing.directives, &f.directives);
             continue;
         }
         target.push(convert_field(f));
@@ -290,11 +306,7 @@ fn merge_input_fields(
                     f.name
                 )));
             }
-            for d in &f.directives {
-                if !existing.directives.contains(d) {
-                    existing.directives.push(d.clone());
-                }
-            }
+            push_unique_directives(&mut existing.directives, &f.directives);
             continue;
         }
         target.push(convert_input_value(f));
@@ -365,7 +377,7 @@ fn merge_type(
     if entry.description.is_none() {
         entry.description.clone_from(description);
     }
-    entry.directives.extend(src_directives.iter().cloned());
+    push_unique_directives(&mut entry.directives, src_directives);
     match (&mut entry.def, def) {
         (TypeDef::Scalar, TypeDefinition::Scalar(_)) => {}
         (TypeDef::Object(target), TypeDefinition::Object(src))
@@ -411,6 +423,7 @@ impl Schema {
         let mut pending: BTreeMap<String, Pending> = BTreeMap::new();
         let mut order: Vec<String> = Vec::new();
         let mut roots: BTreeMap<OperationKind, String> = BTreeMap::new();
+        let mut schema_description: Option<String> = None;
         let mut schema_directives: Vec<Directive> = Vec::new();
         let mut directive_defs_map: BTreeMap<String, DirectiveDef> = BTreeMap::new();
         let mut has_schema_definition = false;
@@ -423,6 +436,9 @@ impl Schema {
                     Definition::Schema(s) | Definition::SchemaExtension(s) => {
                         if matches!(def, Definition::Schema(_)) {
                             has_schema_definition = true;
+                            if s.description.is_some() {
+                                schema_description = s.description.clone();
+                            }
                         }
                         schema_directives.extend(s.directives.iter().cloned());
                         for (kind, name) in &s.operation_types {
@@ -441,6 +457,7 @@ impl Schema {
                                 name: d.name.clone(),
                                 description: d.description.clone(),
                                 args,
+                                directives: d.directives.clone(),
                                 repeatable: d.repeatable,
                                 locations,
                             },
@@ -523,6 +540,7 @@ impl Schema {
         let mut schema = Schema {
             types,
             index,
+            description: schema_description,
             query_type: None,
             mutation_type: None,
             subscription_type: None,
@@ -837,6 +855,7 @@ impl Schema {
                 name: "external".to_string(),
                 description: None,
                 args: Vec::new(),
+                directives: Vec::new(),
                 repeatable: false,
                 locations: vec!["FIELD_DEFINITION".to_string()],
             });
@@ -846,6 +865,7 @@ impl Schema {
                 name: "requires".to_string(),
                 description: None,
                 args: vec![fields_arg("requires")],
+                directives: Vec::new(),
                 repeatable: false,
                 locations: vec!["FIELD_DEFINITION".to_string()],
             });
@@ -855,6 +875,7 @@ impl Schema {
                 name: "provides".to_string(),
                 description: None,
                 args: vec![fields_arg("provides")],
+                directives: Vec::new(),
                 repeatable: false,
                 locations: vec!["FIELD_DEFINITION".to_string()],
             });
@@ -864,8 +885,9 @@ impl Schema {
                 name: "key".to_string(),
                 description: None,
                 args: vec![fields_arg("key")],
+                directives: Vec::new(),
                 repeatable: false,
-                locations: vec!["INTERFACE".to_string(), "OBJECT".to_string()],
+                locations: vec!["OBJECT".to_string(), "INTERFACE".to_string()],
             });
         let mut directive_defs: Vec<DirectiveDef> = existing_dirs.into_values().collect();
         directive_defs.sort_by(|a, b| natural_compare(&a.name, &b.name));

@@ -1,0 +1,5 @@
+interface Node { id: ID! }
+type Widget implements Node { id: ID! label: String! }
+type Gadget implements Node { id: ID! sku: String! }
+union Product = Widget | Gadget
+type Query { products: [Product!]! }

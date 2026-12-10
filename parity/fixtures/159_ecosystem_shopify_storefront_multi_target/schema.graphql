@@ -1,0 +1,202 @@
+"""Shopify Storefront style GraphQL schema."""
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time")
+scalar Decimal
+scalar URL @specifiedBy(url: "https://tools.ietf.org/html/rfc3986")
+
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+  CAD
+  JPY
+}
+
+enum CountryCode {
+  US
+  FR
+  GB
+  CA
+  JP
+}
+
+enum MediaContentType {
+  IMAGE
+  VIDEO
+  EXTERNAL_VIDEO
+  MODEL_3D
+}
+
+interface Node {
+  id: ID!
+}
+
+interface HasMetafields {
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(identifiers: [HasMetafieldsIdentifier!]!): [Metafield]!
+}
+
+interface Media {
+  alt: String
+  mediaContentType: MediaContentType!
+}
+
+type MoneyV2 {
+  amount: Decimal!
+  currencyCode: CurrencyCode!
+}
+
+type Image {
+  id: ID
+  url: URL!
+  altText: String
+  width: Int
+  height: Int
+}
+
+type MediaImage implements Node & Media {
+  id: ID!
+  alt: String
+  mediaContentType: MediaContentType!
+  image: Image
+}
+
+type Video implements Node & Media {
+  id: ID!
+  alt: String
+  mediaContentType: MediaContentType!
+  previewImage: Image
+}
+
+type Metafield implements Node {
+  id: ID!
+  namespace: String!
+  key: String!
+  value: String!
+  type: String!
+  updatedAt: DateTime!
+}
+
+type SelectedOption {
+  name: String!
+  value: String!
+}
+
+type ProductVariant implements Node & HasMetafields {
+  id: ID!
+  title: String!
+  sku: String
+  availableForSale: Boolean!
+  price: MoneyV2!
+  compareAtPrice: MoneyV2
+  selectedOptions: [SelectedOption!]!
+  image: Image
+  product: Product!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(identifiers: [HasMetafieldsIdentifier!]!): [Metafield]!
+}
+
+type Product implements Node & HasMetafields {
+  id: ID!
+  handle: String!
+  title: String!
+  description: String!
+  vendor: String!
+  availableForSale: Boolean!
+  featuredImage: Image
+  media(first: Int = 10): [Media!]!
+  variants(first: Int = 25): [ProductVariant!]!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(identifiers: [HasMetafieldsIdentifier!]!): [Metafield]!
+}
+
+union Merchandise = ProductVariant
+
+type Attribute {
+  key: String!
+  value: String
+}
+
+type CartCost {
+  subtotalAmount: MoneyV2!
+  totalAmount: MoneyV2!
+  totalTaxAmount: MoneyV2
+  totalDutyAmount: MoneyV2
+}
+
+type CartLine implements Node {
+  id: ID!
+  quantity: Int!
+  merchandise: Merchandise!
+  attributes: [Attribute!]!
+  cost: CartLineCost!
+}
+
+type CartLineCost {
+  amountPerQuantity: MoneyV2!
+  totalAmount: MoneyV2!
+}
+
+type CartBuyerIdentity {
+  email: String
+  countryCode: CountryCode
+}
+
+type Cart implements Node {
+  id: ID!
+  checkoutUrl: URL!
+  totalQuantity: Int!
+  note: String
+  buyerIdentity: CartBuyerIdentity!
+  cost: CartCost!
+  lines(first: Int = 50): [CartLine!]!
+  attributes: [Attribute!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type CartUserError {
+  field: [String!]
+  message: String!
+}
+
+type CartCreatePayload {
+  cart: Cart
+  userErrors: [CartUserError!]!
+}
+
+input HasMetafieldsIdentifier {
+  namespace: String!
+  key: String!
+}
+
+input AttributeInput {
+  key: String!
+  value: String!
+}
+
+input CartLineInput {
+  merchandiseId: ID!
+  quantity: Int = 1
+  attributes: [AttributeInput!]
+}
+
+input CartBuyerIdentityInput {
+  email: String
+  countryCode: CountryCode
+}
+
+input CartInput {
+  lines: [CartLineInput!]
+  note: String
+  attributes: [AttributeInput!]
+  buyerIdentity: CartBuyerIdentityInput
+}
+
+type Query {
+  product(handle: String!): Product
+  cart(id: ID!): Cart
+}
+
+type Mutation {
+  cartCreate(input: CartInput): CartCreatePayload
+}

@@ -1,0 +1,6 @@
+{
+  "apolloClientVersion": 3,
+  "useExplicitTyping": true,
+  "module": "es2015",
+  "deterministic": true
+}

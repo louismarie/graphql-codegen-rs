@@ -1,0 +1,9 @@
+{
+  "scalars": {
+    "uuid": "string",
+    "timestamptz": "string",
+    "numeric": "number"
+  },
+  "namingConvention": "keep",
+  "useTypeImports": true
+}

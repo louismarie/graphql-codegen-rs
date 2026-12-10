@@ -87,7 +87,15 @@ struct FixtureMeta {
     #[serde(default)]
     add: Vec<serde_json::Value>,
     #[serde(default)]
+    add_after: Vec<serde_json::Value>,
+    #[serde(default)]
+    js_module: bool,
+    #[serde(default)]
     preset_config: serde_json::Value,
+    #[serde(default)]
+    resolvers_config: Option<serde_json::Value>,
+    #[serde(default)]
+    introspection_config: Option<serde_json::Value>,
     #[serde(default)]
     verify_cache_noop: bool,
     #[serde(default)]
@@ -184,6 +192,9 @@ enum FixtureMode {
     Resolvers,
     FragmentMatcher,
     SchemaAst,
+    Introspection,
+    IntrospectionRoundtrip,
+    MultiTarget,
     Fullstack,
 }
 
@@ -199,6 +210,9 @@ impl FixtureMode {
             FixtureMode::Resolvers => "resolvers",
             FixtureMode::FragmentMatcher => "fragment-matcher",
             FixtureMode::SchemaAst => "schema-ast",
+            FixtureMode::Introspection => "introspection",
+            FixtureMode::IntrospectionRoundtrip => "introspection-roundtrip",
+            FixtureMode::MultiTarget => "multi-target",
             FixtureMode::Fullstack => "fullstack",
         }
     }
@@ -208,11 +222,15 @@ impl FixtureMode {
 struct FixtureInputs {
     mode: FixtureMode,
     http_introspection: bool,
+    js_module: bool,
     verify_cache_noop: bool,
     expect_error: bool,
     headers: Vec<(String, String)>,
     add_plugins: Vec<Plugin>,
+    add_after_plugins: Vec<Plugin>,
     preset_config: serde_json::Value,
+    resolvers_config: Option<CodegenConfig>,
+    introspection_config: Option<CodegenConfig>,
     schema: Vec<Source>,
     documents: Vec<Source>,
     config: CodegenConfig,
@@ -285,10 +303,14 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "resolvers" => FixtureMode::Resolvers,
         "fragment-matcher" => FixtureMode::FragmentMatcher,
         "schema-ast" => FixtureMode::SchemaAst,
+        "introspection" => FixtureMode::Introspection,
+        "introspection-roundtrip" => FixtureMode::IntrospectionRoundtrip,
+        "multi-target" => FixtureMode::MultiTarget,
         "fullstack" => FixtureMode::Fullstack,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
     };
     let http_introspection = meta.schema_source == "http-introspection";
+    let js_module = meta.js_module;
     let verify_cache_noop = meta.verify_cache_noop;
     let expect_error = meta.expect_error;
     let headers: Vec<(String, String)> = meta.headers.into_iter().collect();
@@ -296,6 +318,18 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     for item in &meta.add {
         add_plugins.push(Plugin::Add(AddPluginConfig::from_value(item)?));
     }
+    let mut add_after_plugins = Vec::with_capacity(meta.add_after.len());
+    for item in &meta.add_after {
+        add_after_plugins.push(Plugin::Add(AddPluginConfig::from_value(item)?));
+    }
+    let resolvers_config = match meta.resolvers_config {
+        Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
+        None => None,
+    };
+    let introspection_config = match meta.introspection_config {
+        Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
+        None => None,
+    };
 
     let docs_dir = dir.join("documents");
     let ops_path = dir.join("operations.graphql");
@@ -349,11 +383,15 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     Ok(FixtureInputs {
         mode,
         http_introspection,
+        js_module,
         verify_cache_noop,
         expect_error,
         headers,
         add_plugins,
+        add_after_plugins,
         preset_config: meta.preset_config,
+        resolvers_config,
+        introspection_config,
         schema,
         documents,
         config,
@@ -547,8 +585,10 @@ fn generate_fixture(
             let documents = parse_documents(&inputs.documents)?;
             let mut ts_plugins = inputs.add_plugins.clone();
             ts_plugins.push(Plugin::Typescript);
+            ts_plugins.extend(inputs.add_after_plugins.clone());
             let mut ops_plugins = inputs.add_plugins.clone();
             ops_plugins.push(Plugin::TypescriptOperations);
+            ops_plugins.extend(inputs.add_after_plugins.clone());
 
             let types_ts = generate_with(&schema, &documents, &ts_plugins, &inputs.config)?;
             let ops_ts = generate_with(&schema, &documents, &ops_plugins, &inputs.config)?;
@@ -581,8 +621,10 @@ fn generate_fixture(
             let documents = parse_documents(&inputs.documents)?;
             let mut ts_plugins = inputs.add_plugins.clone();
             ts_plugins.push(Plugin::Typescript);
+            ts_plugins.extend(inputs.add_after_plugins.clone());
             let mut doc_plugins = inputs.add_plugins.clone();
             doc_plugins.push(Plugin::TypescriptOperations);
+            doc_plugins.extend(inputs.add_after_plugins.clone());
             doc_plugins.push(Plugin::TypedDocumentNode);
 
             let types_ts = generate_with(&schema, &documents, &ts_plugins, &inputs.config)?;
@@ -653,16 +695,28 @@ fn generate_fixture(
                 &inputs.config,
                 Some("possibleTypes.json"),
             )?;
-            let ts_out = generate_with_output_path(
-                &schema,
-                &[],
-                &[Plugin::FragmentMatcher],
-                &inputs.config,
-                Some("possibleTypes.ts"),
-            )?;
             let mut out = BTreeMap::new();
             out.insert("possibleTypes.json".to_string(), json_out);
-            out.insert("possibleTypes.ts".to_string(), ts_out);
+            if inputs.js_module {
+                let js_out = generate_with_output_path(
+                    &schema,
+                    &[],
+                    &[Plugin::FragmentMatcher],
+                    &inputs.config,
+                    Some("possibleTypes.js"),
+                )?;
+                out.insert("possibleTypes.js".to_string(), js_out);
+            }
+            if !inputs.js_module || inputs.config.module.as_deref() != Some("commonjs") {
+                let ts_out = generate_with_output_path(
+                    &schema,
+                    &[],
+                    &[Plugin::FragmentMatcher],
+                    &inputs.config,
+                    Some("possibleTypes.ts"),
+                )?;
+                out.insert("possibleTypes.ts".to_string(), ts_out);
+            }
             Ok(out)
         }
         FixtureMode::SchemaAst => {
@@ -675,6 +729,95 @@ fn generate_fixture(
             )?;
             let mut out = BTreeMap::new();
             out.insert("schema.graphql".to_string(), sdl);
+            Ok(out)
+        }
+        FixtureMode::Introspection => {
+            let intro = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::Introspection],
+                &inputs.config,
+                Some("introspection.json"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("introspection.json".to_string(), intro);
+            Ok(out)
+        }
+        FixtureMode::IntrospectionRoundtrip => {
+            let intro_cfg = inputs.introspection_config.clone().unwrap_or_default();
+            let intro = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::Introspection],
+                &intro_cfg,
+                Some("introspection.json"),
+            )?;
+            let reloaded = graphql_codegen_core::schema_from_introspection_json(&intro)?;
+            let documents = parse_documents(&inputs.documents)?;
+            let types_from_json =
+                generate_with(&reloaded, &documents, &[Plugin::Typescript], &inputs.config)?;
+            let ops_from_json = generate_with(
+                &reloaded,
+                &documents,
+                &[Plugin::TypescriptOperations],
+                &inputs.config,
+            )?;
+            // Also assert bidirectional parity: SDL -> TS == SDL -> introspection JSON -> load -> TS
+            let types_from_sdl =
+                generate_with(&schema, &documents, &[Plugin::Typescript], &inputs.config)?;
+            let ops_from_sdl = generate_with(
+                &schema,
+                &documents,
+                &[Plugin::TypescriptOperations],
+                &inputs.config,
+            )?;
+            if types_from_json != types_from_sdl {
+                return Err("bidirectional round-trip mismatch in types.ts vs direct SDL".into());
+            }
+            if ops_from_json != ops_from_sdl {
+                return Err(
+                    "bidirectional round-trip mismatch in operations.ts vs direct SDL".into(),
+                );
+            }
+            let mut out = BTreeMap::new();
+            out.insert("introspection.json".to_string(), intro);
+            out.insert("types.ts".to_string(), types_from_json);
+            out.insert("operations.ts".to_string(), ops_from_json);
+            Ok(out)
+        }
+        FixtureMode::MultiTarget => {
+            let sdl = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::SchemaAst],
+                &CodegenConfig::default(),
+                Some("schema.graphql"),
+            )?;
+            let intro_cfg = inputs.introspection_config.clone().unwrap_or_default();
+            let intro = generate_with_output_path(
+                &schema,
+                &[],
+                &[Plugin::Introspection],
+                &intro_cfg,
+                Some("introspection.json"),
+            )?;
+            let preset_cfg = parse_client_preset_cfg(&inputs.preset_config);
+            let client =
+                generate_client_preset(&schema, &inputs.documents, &inputs.config, &preset_cfg)?;
+            let res_cfg = inputs.resolvers_config.as_ref().unwrap_or(&inputs.config);
+            let resolvers_ts = generate_with(
+                &schema,
+                &[],
+                &[Plugin::Typescript, Plugin::TypescriptResolvers],
+                res_cfg,
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("schema.graphql".to_string(), sdl);
+            out.insert("introspection.json".to_string(), intro);
+            for (k, v) in client.files {
+                out.insert(format!("gql/{k}"), v);
+            }
+            out.insert("resolvers.ts".to_string(), resolvers_ts);
             Ok(out)
         }
         FixtureMode::Fullstack => {
@@ -1181,7 +1324,8 @@ fn run_verify(strict: bool, live_oracle: bool) -> Result<(), Box<dyn std::error:
 
                     let case_rust_dir = rust_out_dir.join(&c.id);
                     let written = write_output_map(&case_rust_dir, &outputs)?;
-                    if inputs.mode == FixtureMode::Standard
+                    if (inputs.mode == FixtureMode::Standard
+                        || inputs.mode == FixtureMode::IntrospectionRoundtrip)
                         && inputs.consumer_path.is_none()
                         && inputs.support_dir.is_none()
                     {
@@ -1423,7 +1567,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 

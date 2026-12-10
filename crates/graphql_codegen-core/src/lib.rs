@@ -23,6 +23,7 @@ pub mod mappers;
 pub mod naming;
 pub mod near_operation_file;
 pub mod operations;
+pub mod optimize;
 pub mod parser;
 pub mod react_apollo;
 pub mod resolvers;
@@ -50,8 +51,9 @@ pub use extract::{
     ExtractedDocument, ExtractionResult, ExtractionWarning,
 };
 pub use introspection::{
-    fetch_introspection_json, fetch_introspection_schema, is_http_url, is_introspection_json,
-    parse_introspection_json, schema_from_introspection_json, INTROSPECTION_QUERY,
+    fetch_introspection_json, fetch_introspection_schema, introspection_plugin, is_http_url,
+    is_introspection_json, parse_introspection_json, schema_from_introspection_json,
+    INTROSPECTION_QUERY,
 };
 pub use near_operation_file::{
     generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
@@ -136,6 +138,9 @@ pub enum Plugin {
     /// `@graphql-codegen/schema-ast` (merged GraphQL SDL printer)
     #[serde(rename = "schema-ast")]
     SchemaAst,
+    /// `@graphql-codegen/introspection` (GraphQL Introspection JSON emitter)
+    #[serde(rename = "introspection")]
+    Introspection,
     /// `@graphql-codegen/add`
     #[serde(rename = "add")]
     Add(AddPluginConfig),
@@ -162,12 +167,13 @@ impl Plugin {
             }
             "fragment-matcher" | "@graphql-codegen/fragment-matcher" => Ok(Plugin::FragmentMatcher),
             "schema-ast" | "@graphql-codegen/schema-ast" => Ok(Plugin::SchemaAst),
+            "introspection" | "@graphql-codegen/introspection" => Ok(Plugin::Introspection),
             "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
                 "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -192,6 +198,7 @@ impl Plugin {
             Plugin::TypescriptResolvers => "typescript-resolvers",
             Plugin::FragmentMatcher => "fragment-matcher",
             Plugin::SchemaAst => "schema-ast",
+            Plugin::Introspection => "introspection",
             Plugin::Add(_) => "add",
         }
     }
@@ -527,6 +534,9 @@ pub fn generate_with_output_path(
                 output_path,
                 plugins.len() == 1,
             )?,
+            Plugin::Introspection => {
+                introspection::introspection_plugin(effective_schema, config, output_path)?
+            }
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });
     }

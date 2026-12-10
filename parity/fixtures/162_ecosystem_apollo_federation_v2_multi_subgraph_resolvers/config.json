@@ -1,0 +1,15 @@
+{
+  "federation": true,
+  "scalars": {
+    "DateTime": "string"
+  },
+  "useTypeImports": true,
+  "contextType": "./fed-models#SubgraphContext",
+  "mappers": {
+    "User": "./fed-models#UserEntity",
+    "Product": "./fed-models#ProductEntity"
+  },
+  "optionalResolveType": true,
+  "makeResolverTypeCallable": true,
+  "useIndexSignature": true
+}
