@@ -1,0 +1,76 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmask"
+    },
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#MigrationCtx",
+    "mappers": {
+      "WorkspaceAccount": "./models#AccountModel"
+    },
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "UUID": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "UUID": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "UUID": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "PhasedMigrationOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "namePrefix": "Mig",
+    "nameSuffix": "Doc",
+    "fragmentPrefix": "MigFrag",
+    "fragmentSuffix": "Doc",
+    "gqlImport": "@apollo/client#gql",
+    "pureMagicComment": true
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmask"
+    },
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#SmartGridCtx",
+    "mappers": {
+      "SmartMeter": "./models#SmartMeterRow"
+    },
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Decimal": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Decimal": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Decimal": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "SmartGridOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "namePrefix": "Grid",
+    "nameSuffix": "Doc",
+    "fragmentPrefix": "GridFrag",
+    "fragmentSuffix": "Doc",
+    "gqlImport": "@apollo/client#gql",
+    "pureMagicComment": true
+  }
+}

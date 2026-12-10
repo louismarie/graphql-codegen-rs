@@ -1,0 +1,72 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+scalar DateTime
+
+enum TrialPhase {
+  PHASE_I
+  PHASE_II
+  PHASE_III
+  PHASE_IV
+}
+
+interface Identifiable {
+  id: ID!
+}
+
+interface Audited implements Identifiable {
+  id: ID!
+  updatedAt: DateTime!
+}
+
+interface ClinicalEntity implements Identifiable {
+  id: ID!
+  protocolCode: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type Biospecimen implements Identifiable & Audited & ClinicalEntity {
+  id: ID!
+  updatedAt: DateTime!
+  protocolCode: String!
+  sampleBarcode: String!
+  phase: TrialPhase!
+}
+
+type SpecimenEdge {
+  cursor: String!
+  node: Biospecimen!
+}
+
+type SpecimenConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [SpecimenEdge!]!
+  nodes: [Biospecimen!]!
+}
+
+type Query {
+  specimen(id: ID!): Biospecimen
+  specimens(first: Int, after: String): SpecimenConnection!
+    @cost(weight: "4")
+    @listSize(assumedSize: 100, slicingArguments: ["first"], sizedFields: ["edges", "nodes"])
+  clinicalEntities: [ClinicalEntity!]!
+}
+
+type Mutation {
+  advanceTrialPhase(specimenId: ID!, phase: TrialPhase!): Biospecimen!
+}
+
+type Subscription {
+  specimenUpdated(protocolCode: String!): Biospecimen!
+}

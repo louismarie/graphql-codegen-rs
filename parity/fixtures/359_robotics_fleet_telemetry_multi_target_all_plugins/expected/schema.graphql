@@ -1,0 +1,68 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+type AutonomousBot implements RobotUnit {
+  batteryPct: Float64!
+  callsign: String!
+  frames(limit: Int = 10): [TelemetryFrame!]!
+  id: ID!
+  role: FleetRole!
+}
+
+type BotConnection {
+  edges: [BotEdge!]!
+  nodes: [AutonomousBot!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type BotEdge {
+  cursor: String!
+  node: AutonomousBot!
+}
+
+scalar DateTime
+
+enum FleetRole {
+  CARRIER
+  INSPECTOR
+  PICKER
+}
+
+scalar Float64
+
+input MissionTargetInput @oneOf {
+  dockStationId: ID
+  waypointCode: String
+}
+
+type Mutation {
+  assignMission(botId: ID!, target: MissionTargetInput!): AutonomousBot!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  bot(id: ID!): AutonomousBot
+  fleet(after: String, first: Int): BotConnection!
+}
+
+interface RobotUnit {
+  callsign: String!
+  id: ID!
+}
+
+type Subscription {
+  botTelemetry(botId: ID!): TelemetryFrame!
+}
+
+type TelemetryFrame {
+  batteryPct: Float64!
+  id: ID!
+  recordedAt: DateTime!
+  speedMps: Float64!
+}

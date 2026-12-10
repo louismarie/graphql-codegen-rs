@@ -50,6 +50,8 @@ jobs:
         run: CI_LIVE_ORACLE=1 cargo test --locked -p graphql_codegen-cli --test graphql_request_http
       - name: Federation v2 compose & verify-query CLI strict tsc verification
         run: CI_LIVE_ORACLE=1 cargo test --locked -p graphql_codegen-cli --test compose_verify_cli
+      - name: Static query cost/@listSize & migrate-plan CLI strict tsc verification
+        run: CI_LIVE_ORACLE=1 cargo test --locked -p graphql_codegen-cli --test cost_migrate_cli
       - name: Verify npm wrapper CLI launcher
         run: |
           cargo build --release -p graphql_codegen-cli

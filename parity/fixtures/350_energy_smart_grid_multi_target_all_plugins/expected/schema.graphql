@@ -1,0 +1,69 @@
+directive @auth(requires: String!) on FIELD_DEFINITION
+
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+directive @rateLimit(max: Int!, windowSeconds: Int!) on FIELD_DEFINITION
+
+scalar DateTime
+
+scalar Decimal
+
+interface GridAsset {
+  id: ID!
+  substationCode: String!
+}
+
+type MeterConnection {
+  edges: [MeterEdge!]!
+  nodes: [SmartMeter!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type MeterEdge {
+  cursor: String!
+  node: SmartMeter!
+}
+
+type MeterReading {
+  capturedAt: DateTime!
+  id: ID!
+  kwh: Decimal!
+  meterId: ID!
+}
+
+enum MeterStatus {
+  DEGRADED
+  OFFLINE
+  ONLINE
+}
+
+type Mutation {
+  dispatchCurtailment(meterId: ID!, targetKw: Decimal!): SmartMeter!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  meter(id: ID!): SmartMeter
+  meters(after: String, first: Int): MeterConnection!
+  readings(limit: Int = 24, meterId: ID!): [MeterReading!]!
+}
+
+type SmartMeter implements GridAsset {
+  currentKw: Decimal!
+  id: ID!
+  lastReadingAt: DateTime!
+  serialNumber: String!
+  status: MeterStatus!
+  substationCode: String!
+}
+
+type Subscription {
+  liveMeterReading(meterId: ID!): MeterReading!
+}

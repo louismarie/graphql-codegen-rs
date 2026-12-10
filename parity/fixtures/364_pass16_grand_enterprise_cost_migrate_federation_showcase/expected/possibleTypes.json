@@ -1,0 +1,11 @@
+{
+  "possibleTypes": {
+    "PlatformFeedItem": [
+      "IncidentNotice",
+      "ServiceCluster"
+    ],
+    "PlatformNode": [
+      "ServiceCluster"
+    ]
+  }
+}

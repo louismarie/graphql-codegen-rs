@@ -1,0 +1,1 @@
+subscription WatchGrandCostEvents($clusterId: ID!) { clusterCostEvents(clusterId: $clusterId) { id operationName staticCost measuredAt } }

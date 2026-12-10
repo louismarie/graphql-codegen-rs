@@ -1,0 +1,57 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+scalar Decimal
+
+type FillConnection {
+  edges: [FillEdge!]!
+  nodes: [TradeFill!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type FillEdge {
+  cursor: String!
+  node: TradeFill!
+}
+
+type Mutation {
+  submitOrder(pricing: OrderPriceInput!, quantity: Decimal!, side: Side!, symbol: String!): TradeFill!
+}
+
+input OrderPriceInput @oneOf {
+  limitPrice: Decimal
+  marketOrder: Boolean
+  stopTrigger: Decimal
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  fill(id: ID!): TradeFill
+  fills(after: String, first: Int, symbol: String!): FillConnection!
+}
+
+enum Side {
+  BUY
+  SELL
+}
+
+type Subscription {
+  tape(symbol: String!): TradeFill!
+}
+
+scalar Timestamp
+
+type TradeFill {
+  executedAt: Timestamp!
+  fillPrice: Decimal!
+  id: ID!
+  quantity: Decimal!
+  side: Side!
+  symbol: String!
+}

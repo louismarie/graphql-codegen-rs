@@ -1,0 +1,11 @@
+{
+  "useTypeImports": true,
+  "identifierName": "EnterpriseGraphOps",
+  "useConsts": true,
+  "throwOnDuplicate": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Float64": "number"
+  }
+}

@@ -1,0 +1,75 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+schema {
+  query: ErpQuery
+  mutation: ErpMutation
+  subscription: ErpSubscription
+}
+
+scalar DateTime
+scalar WeightKg
+
+enum CustomsStatus {
+  DECLARED
+  INSPECTION
+  CLEARED
+  HELD
+}
+
+input ShipmentLookupInput @oneOf {
+  billOfLading: String
+  containerNumber: String
+}
+
+interface TrackableCargo {
+  id: ID!
+  originPort: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type ContainerShipment implements TrackableCargo {
+  id: ID!
+  originPort: String!
+  destinationPort: String!
+  grossWeight: WeightKg!
+  status: CustomsStatus!
+  eta: DateTime!
+}
+
+type ShipmentEdge {
+  cursor: String!
+  node: ContainerShipment!
+}
+
+type ShipmentConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [ShipmentEdge!]!
+  nodes: [ContainerShipment!]!
+}
+
+type ErpQuery {
+  shipment(lookup: ShipmentLookupInput!): ContainerShipment
+  shipments(first: Int, after: String): ShipmentConnection!
+    @cost(weight: "4")
+    @listSize(assumedSize: 50, slicingArguments: ["first"], sizedFields: ["edges", "nodes"])
+}
+
+type ErpMutation {
+  clearCustoms(shipmentId: ID!, inspectorNote: String): ContainerShipment!
+}
+
+type ErpSubscription {
+  customsStatusStream(shipmentId: ID!): ContainerShipment!
+}

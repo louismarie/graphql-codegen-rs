@@ -1,0 +1,6 @@
+{
+  "sha256:7320c7b0f4166d08fd26974e807d5c6434d4154458b10e84000e7faa96c571bb": "fragment ProdCard on Product { currency id name price sku } query SearchCostCatalog($term: String!) { searchCatalog(term: $term, limit: 8) { __typename ... on BundleHit { bundleCode discountPct id } ... on DeepAnalyticsHit { cohort id } ... on Product { ...ProdCard } } }",
+  "sha256:d2448c2540065cab542d3974285474788de9b28fda0141fe3f2b4f627b998b2d": "fragment ProdCard on Product { currency id name price sku } query ListCostProducts($first: Int = 10) { products(first: $first) { edges { cursor node { reviews(limit: 5) { createdAt id rating } ...ProdCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:c32090efe82b780c24cf19c60f3595e406896e2ac43cf3644d0403a3dffb98f0": "fragment ProdCard on Product { currency id name price sku } mutation PlaceCostOrder($payment: CheckoutPaymentInput!, $productId: ID!) { placeQuickOrder(productId: $productId, payment: $payment) { ...ProdCard } }",
+  "sha256:b9c2af723728bfa75722dab26dd2e5ab9f1599a29f579084b3ab6c827a1eb904": "subscription WatchCostPrice($sku: String!) { productPriceChanged(sku: $sku) { id price sku } }"
+}

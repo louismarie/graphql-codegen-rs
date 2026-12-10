@@ -1,0 +1,1 @@
+subscription WatchMigratedAccount($accountId: UUID!) { accountUpdated(accountId: $accountId) { ...AccSummary } }

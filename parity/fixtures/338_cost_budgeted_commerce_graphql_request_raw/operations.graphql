@@ -1,0 +1,7 @@
+fragment ProdCore on Product { id sku name price currency }
+query GetProductById($id: ID!) {
+  product(id: $id) { ...ProdCore reviews(limit: 5) { id rating body createdAt } }
+}
+mutation CreateQuickOrder($productId: ID!, $payment: CheckoutPaymentInput!) {
+  placeQuickOrder(productId: $productId, payment: $payment) { ...ProdCore }
+}

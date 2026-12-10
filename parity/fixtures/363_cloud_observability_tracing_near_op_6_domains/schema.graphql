@@ -1,0 +1,57 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+scalar DateTime
+scalar DurationMs
+
+enum AlertSeverity {
+  INFO
+  WARN
+  CRITICAL
+}
+
+interface TelemetrySignal {
+  id: ID!
+  serviceName: String!
+}
+
+type SpanTrace implements TelemetrySignal {
+  id: ID!
+  serviceName: String!
+  traceId: String!
+  duration: DurationMs!
+  startedAt: DateTime!
+}
+
+type AlertRule implements TelemetrySignal {
+  id: ID!
+  serviceName: String!
+  severity: AlertSeverity!
+  thresholdMs: DurationMs!
+}
+
+type SloReport {
+  id: ID!
+  serviceName: String!
+  availabilityPct: Float!
+}
+
+type Query {
+  traces(serviceName: String!, limit: Int = 50): [SpanTrace!]! @listSize(assumedSize: 200, slicingArguments: ["limit"])
+  alerts(severity: AlertSeverity): [AlertRule!]!
+  sloReport(serviceName: String!): SloReport
+}
+
+type Mutation {
+  acknowledgeAlert(id: ID!): AlertRule!
+}
+
+type Subscription {
+  liveAlerts(serviceName: String!): AlertRule!
+}

@@ -1,0 +1,59 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+input AccountLookupInput @oneOf {
+  accountId: UUID
+  orgSlug: String
+}
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time.html")
+
+interface Entity {
+  createdAt: DateTime!
+  id: UUID!
+}
+
+type Member implements Entity {
+  createdAt: DateTime!
+  displayName: String!
+  fullName: String! @deprecated(reason: "Use displayName")
+  id: UUID!
+  role: String!
+}
+
+type Mutation {
+  updateBilling(accountId: UUID!, input: UpdateBillingInput!): WorkspaceAccount!
+}
+
+type Query {
+  account(lookup: AccountLookupInput!): WorkspaceAccount
+  accounts(limit: Int = 20): [WorkspaceAccount!]!
+}
+
+type Subscription {
+  accountUpdated(accountId: UUID!): WorkspaceAccount!
+}
+
+enum SubscriptionTier {
+  ENTERPRISE
+  GROWTH
+  LEGACY_TEAM @deprecated(reason: "Migrate to GROWTH or ENTERPRISE")
+  STARTER
+}
+
+scalar UUID
+
+input UpdateBillingInput {
+  billingContactEmail: String
+  legacyBillingEmail: String @deprecated(reason: "Use billingContactEmail instead")
+  plan: SubscriptionTier!
+}
+
+type WorkspaceAccount implements Entity {
+  createdAt: DateTime!
+  id: UUID!
+  members(first: Int, includeArchived: Boolean @deprecated(reason: "Use statusFilter instead"), statusFilter: String = "ACTIVE"): [Member!]!
+  slug: String!
+  tier: SubscriptionTier!
+}

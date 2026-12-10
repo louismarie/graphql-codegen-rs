@@ -1,0 +1,76 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmask"
+    },
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#ErpCtx",
+    "mappers": {
+      "ContainerShipment": "./models#ShipmentRow"
+    },
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "WeightKg": "number"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "WeightKg": "number"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "WeightKg": "number"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "CustomsErpOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "namePrefix": "Erp",
+    "nameSuffix": "Doc",
+    "fragmentPrefix": "ErpFrag",
+    "fragmentSuffix": "Doc",
+    "gqlImport": "@apollo/client#gql",
+    "pureMagicComment": true
+  }
+}

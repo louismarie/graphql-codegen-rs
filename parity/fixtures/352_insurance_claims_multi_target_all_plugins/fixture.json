@@ -1,0 +1,76 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmask"
+    },
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#ClaimsCtx",
+    "mappers": {
+      "Claim": "./models#ClaimRecord"
+    },
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Money": "number"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Money": "number"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Money": "number"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "InsuranceClaimsOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "namePrefix": "Ins",
+    "nameSuffix": "Doc",
+    "fragmentPrefix": "InsFrag",
+    "fragmentSuffix": "Doc",
+    "gqlImport": "@apollo/client#gql",
+    "pureMagicComment": true
+  }
+}

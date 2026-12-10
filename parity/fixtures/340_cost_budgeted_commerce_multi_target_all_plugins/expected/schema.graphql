@@ -1,0 +1,94 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+type BundleHit {
+  bundleCode: String!
+  discountPct: Int!
+  id: ID!
+}
+
+input CatalogFilterInput {
+  currency: CurrencyCode = USD
+  minPrice: Money
+  query: String
+  regexTag: String
+}
+
+union CatalogSearchHit = BundleHit | DeepAnalyticsHit | Product
+
+input CheckoutPaymentInput @oneOf {
+  bankAccountId: ID
+  cardToken: String
+  giftCardCode: String
+}
+
+enum CurrencyCode {
+  EUR
+  GBP
+  JPY
+  USD
+}
+
+scalar DateTime
+
+type DeepAnalyticsHit {
+  cohort: String!
+  events(limit: Int = 5): [Review!]!
+  id: ID!
+}
+
+scalar Money
+
+type Mutation {
+  placeQuickOrder(payment: CheckoutPaymentInput!, productId: ID!): Product!
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+}
+
+type Product implements Node {
+  currency: CurrencyCode!
+  id: ID!
+  name: String!
+  price: Money!
+  reviews(limit: Int = 10): [Review!]!
+  sku: String!
+}
+
+type ProductConnection {
+  edges: [ProductEdge!]!
+  nodes: [Product!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ProductEdge {
+  cursor: String!
+  node: Product!
+}
+
+type Query {
+  product(id: ID!): Product
+  products(after: String, filter: CatalogFilterInput, first: Int, last: Int): ProductConnection!
+  searchCatalog(limit: Int = 10, term: String!): [CatalogSearchHit!]!
+}
+
+type Review implements Node {
+  body: String!
+  createdAt: DateTime!
+  id: ID!
+  rating: Int!
+}
+
+type Subscription {
+  productPriceChanged(sku: String!): Product!
+}

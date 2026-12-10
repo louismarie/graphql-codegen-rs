@@ -1,0 +1,17 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "extensionsType": "unknown",
+  "documentMode": "documentNodeImportFragments",
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Money": {
+      "input": "number",
+      "output": "number"
+    }
+  }
+}

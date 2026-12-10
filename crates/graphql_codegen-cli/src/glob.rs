@@ -1,8 +1,71 @@
-//! Deterministic path & glob expansion (`*`, `?`, `**`) with zero external dependencies.
+//! Deterministic path & glob expansion (`*`, `?`, `**`, `{a,b}`) with zero external dependencies.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+
+/// Safety limit on brace expansion combinations to avoid exponential blowup on adversarial globs.
+const MAX_BRACE_EXPANSIONS: usize = 64;
+
+/// Expands balanced `{a,b,c}` brace groups into concrete glob patterns (bounded by
+/// [`MAX_BRACE_EXPANSIONS`]). Unbalanced braces are left literal.
+fn expand_braces(pattern: &str) -> Vec<String> {
+    let mut work = vec![pattern.to_string()];
+    let mut out = Vec::new();
+    while let Some(cur) = work.pop() {
+        if out.len() + work.len() >= MAX_BRACE_EXPANSIONS {
+            out.push(cur);
+            continue;
+        }
+        if let Some((open, close, alts)) = find_first_brace_group(&cur) {
+            let prefix = &cur[..open];
+            let suffix = &cur[close + 1..];
+            for alt in alts.into_iter().rev() {
+                work.push(format!("{prefix}{alt}{suffix}"));
+            }
+        } else {
+            out.push(cur);
+        }
+    }
+    out
+}
+
+/// Finds the first top-level balanced `{a,b}` group containing at least one `,`.
+fn find_first_brace_group(s: &str) -> Option<(usize, usize, Vec<&str>)> {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'{' {
+            let mut depth = 0usize;
+            let mut part_start = i + 1;
+            let mut parts: Vec<&str> = Vec::new();
+            let mut j = i;
+            while j < bytes.len() {
+                match bytes[j] {
+                    b'{' => depth += 1,
+                    b',' if depth == 1 => {
+                        parts.push(&s[part_start..j]);
+                        part_start = j + 1;
+                    }
+                    b'}' => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            if !parts.is_empty() {
+                                parts.push(&s[part_start..j]);
+                                return Some((i, j, parts));
+                            }
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    None
+}
 
 /// Resolves a list of file paths or glob patterns relative to `base_dir`, returning sorted,
 /// deduplicated file paths. Patterns prefixed with `!` exclude matching files.
@@ -53,10 +116,26 @@ pub fn expand_patterns_lenient(base_dir: &Path, patterns: &[String]) -> Vec<Path
 }
 
 fn has_glob_meta(s: &str) -> bool {
-    s.contains('*') || s.contains('?')
+    s.contains('*') || s.contains('?') || (s.contains('{') && s.contains('}'))
 }
 
 fn expand_one(base_dir: &Path, pattern: &str) -> Result<Vec<PathBuf>, String> {
+    let expanded_patterns = expand_braces(pattern);
+    if expanded_patterns.len() > 1 {
+        let mut combined = BTreeSet::new();
+        for sub in expanded_patterns {
+            if let Ok(paths) = expand_one_single(base_dir, &sub) {
+                for p in paths {
+                    combined.insert(p);
+                }
+            }
+        }
+        return Ok(combined.into_iter().collect());
+    }
+    expand_one_single(base_dir, pattern)
+}
+
+fn expand_one_single(base_dir: &Path, pattern: &str) -> Result<Vec<PathBuf>, String> {
     let normalized = pattern.replace('\\', "/");
     if !has_glob_meta(&normalized) {
         let p = PathBuf::from(pattern);
@@ -221,5 +300,28 @@ mod tests {
         assert!(wildcard_match("op_?.gql", "op_1.gql"));
         assert!(!wildcard_match("op_?.gql", "op_12.gql"));
         assert!(wildcard_match("*query*.*", "user_query.graphql"));
+    }
+
+    #[test]
+    fn brace_expansion_handles_multi_extension_globs() {
+        assert_eq!(
+            expand_braces("src/**/*.{graphql,ts,tsx,vue}"),
+            vec![
+                "src/**/*.graphql",
+                "src/**/*.ts",
+                "src/**/*.tsx",
+                "src/**/*.vue",
+            ]
+        );
+        assert_eq!(expand_braces("src/a.graphql"), vec!["src/a.graphql"]);
+        assert_eq!(
+            expand_braces("packages/{web,api}/src/*.{ts,tsx}"),
+            vec![
+                "packages/web/src/*.ts",
+                "packages/web/src/*.tsx",
+                "packages/api/src/*.ts",
+                "packages/api/src/*.tsx",
+            ]
+        );
     }
 }

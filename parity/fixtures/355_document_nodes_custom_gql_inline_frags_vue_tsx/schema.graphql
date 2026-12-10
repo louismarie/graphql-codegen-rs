@@ -1,0 +1,74 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+scalar DateTime
+scalar Float64
+
+enum FleetRole {
+  PICKER
+  CARRIER
+  INSPECTOR
+}
+
+input MissionTargetInput @oneOf {
+  waypointCode: String
+  dockStationId: ID
+}
+
+interface RobotUnit {
+  id: ID!
+  callsign: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type TelemetryFrame {
+  id: ID!
+  batteryPct: Float64!
+  speedMps: Float64!
+  recordedAt: DateTime!
+}
+
+type AutonomousBot implements RobotUnit {
+  id: ID!
+  callsign: String!
+  role: FleetRole!
+  batteryPct: Float64!
+  frames(limit: Int = 10): [TelemetryFrame!]! @listSize(assumedSize: 60, slicingArguments: ["limit"])
+}
+
+type BotEdge {
+  cursor: String!
+  node: AutonomousBot!
+}
+
+type BotConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [BotEdge!]!
+  nodes: [AutonomousBot!]!
+}
+
+type Query {
+  bot(id: ID!): AutonomousBot
+  fleet(first: Int, after: String): BotConnection!
+    @cost(weight: "5")
+    @listSize(assumedSize: 100, slicingArguments: ["first"], sizedFields: ["edges", "nodes"])
+}
+
+type Mutation {
+  assignMission(botId: ID!, target: MissionTargetInput!): AutonomousBot!
+}
+
+type Subscription {
+  botTelemetry(botId: ID!): TelemetryFrame!
+}

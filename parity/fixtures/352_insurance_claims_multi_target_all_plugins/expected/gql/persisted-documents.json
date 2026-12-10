@@ -1,0 +1,5 @@
+{
+  "sha256:9d1fd11b5f79a7a80a74708b71237303fe0acb50d78849bb4952ba2e02f18f7b": "fragment ClaimSummary on Claim { claimNumber claimedAmount filedAt id state } mutation ExecuteSettlement($amount: Money!, $claimId: ID!, $method: SettlementMethodInput!) { settleClaim(claimId: $claimId, amount: $amount, method: $method) { ...ClaimSummary } }",
+  "sha256:18f67ea2931aea5be7206cdaa3d2f2392581de137679834df9059f352a591ad7": "fragment ClaimSummary on Claim { claimNumber claimedAmount filedAt id state } query ListClaimsPage($first: Int = 25) { claims(first: $first) { edges { cursor node { policy { __typename ... on AutoPolicy { id policyNumber vin } ... on PropertyPolicy { id parcelId policyNumber } } ...ClaimSummary } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:e89b58cbb095da0c851bb4831cc6d1da5cf1ba44a9c01e43831e88d47bcd1a38": "fragment ClaimSummary on Claim { claimNumber claimedAmount filedAt id state } subscription WatchClaimState($claimId: ID!) { claimStateChanged(claimId: $claimId) { ...ClaimSummary } }"
+}

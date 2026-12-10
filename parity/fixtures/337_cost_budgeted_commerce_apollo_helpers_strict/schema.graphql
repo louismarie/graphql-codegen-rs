@@ -1,0 +1,103 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+scalar DateTime
+scalar Money
+
+enum CurrencyCode {
+  USD
+  EUR
+  GBP
+  JPY
+}
+
+input CatalogFilterInput {
+  query: String
+  minPrice: Money
+  regexTag: String @cost(weight: "4")
+  currency: CurrencyCode = USD
+}
+
+input CheckoutPaymentInput @oneOf {
+  cardToken: String
+  bankAccountId: ID
+  giftCardCode: String
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Review implements Node {
+  id: ID!
+  rating: Int!
+  body: String!
+  createdAt: DateTime!
+}
+
+type Product implements Node @cost(weight: "2") {
+  id: ID!
+  sku: String!
+  name: String!
+  price: Money!
+  currency: CurrencyCode!
+  reviews(limit: Int = 10): [Review!]!
+    @cost(weight: "3")
+    @listSize(assumedSize: 25, slicingArguments: ["limit"])
+}
+
+type ProductEdge {
+  cursor: String!
+  node: Product!
+}
+
+type ProductConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [ProductEdge!]!
+  nodes: [Product!]!
+}
+
+type BundleHit {
+  id: ID!
+  bundleCode: String!
+  discountPct: Int!
+}
+
+type DeepAnalyticsHit @cost(weight: "12") {
+  id: ID!
+  cohort: String!
+  events(limit: Int = 5): [Review!]! @listSize(assumedSize: 50, slicingArguments: ["limit"])
+}
+
+union CatalogSearchHit = Product | BundleHit | DeepAnalyticsHit
+
+type Query {
+  product(id: ID!): Product
+  products(first: Int, last: Int, after: String, filter: CatalogFilterInput @cost(weight: "2")): ProductConnection!
+    @cost(weight: "5")
+    @listSize(assumedSize: 100, slicingArguments: ["first", "last"], sizedFields: ["edges", "nodes"])
+  searchCatalog(term: String!, limit: Int = 10): [CatalogSearchHit!]!
+    @listSize(assumedSize: 20, slicingArguments: ["limit"])
+}
+
+type Mutation {
+  placeQuickOrder(productId: ID!, payment: CheckoutPaymentInput!): Product!
+}
+
+type Subscription {
+  productPriceChanged(sku: String!): Product!
+}

@@ -17,6 +17,7 @@ pub mod cache;
 pub mod client_preset;
 pub mod compose;
 pub mod config;
+pub mod cost;
 pub mod diff;
 pub mod doctor;
 pub mod document_nodes;
@@ -29,6 +30,7 @@ pub mod graphql_request;
 pub mod introspection;
 pub mod lexer;
 pub mod mappers;
+pub mod migrate_plan;
 pub mod named_operations_object;
 pub mod naming;
 pub mod near_operation_file;
@@ -68,6 +70,11 @@ pub use config::{
     ResolversNonOptionalTypename, ResolversNonOptionalTypenameObject, ScalarMapping,
     SkipDocumentsValidation, SkipDocumentsValidationObject,
 };
+pub use cost::{
+    analyze_cost, analyze_project_cost, CostBudgets, CostHotspot, CostOptions, CostReport,
+    CostSummary, CostViolation, OperationCostReport, DEFAULT_COST_LIST_SIZE,
+    DEFAULT_COST_MAX_DEPTH, DEFAULT_MAX_ALIASES, DEFAULT_MAX_COST, MAX_COST_LIST_MULTIPLIER,
+};
 pub use diff::{
     diff_schemas, is_input_type_change_breaking, is_output_type_change_breaking, ChangeType,
     Criticality, SchemaChange, SchemaDiffReport,
@@ -86,15 +93,20 @@ pub use introspection::{
     is_introspection_json, parse_introspection_json, schema_from_introspection_json,
     INTROSPECTION_QUERY,
 };
+pub use migrate_plan::{
+    plan_project_migration, plan_schema_migration, ChangeImpact, MigrationPhase,
+    MigrationPlanReport, MigrationPlanSummary, MigrationStep, OperationImpact, PhaseGroup,
+};
 pub use near_operation_file::{
     generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
 };
 pub use sarif::{
-    audit_report_to_sarif, compose_report_to_sarif, diff_report_to_sarif,
-    diff_report_to_sarif_with_sources, normalize_sarif_uri, SarifArtifactLocation, SarifDriver,
-    SarifLocation, SarifLog, SarifLogicalLocation, SarifMessage, SarifPhysicalLocation,
-    SarifRegion, SarifReportingConfiguration, SarifResult, SarifRule, SarifRun, SarifTool,
-    SARIF_SCHEMA_URI, SARIF_TOOL_INFORMATION_URI, SARIF_TOOL_NAME, SARIF_VERSION,
+    audit_report_to_sarif, compose_report_to_sarif, cost_report_to_sarif, diff_report_to_sarif,
+    diff_report_to_sarif_with_sources, migration_plan_to_sarif, normalize_sarif_uri,
+    SarifArtifactLocation, SarifDriver, SarifLocation, SarifLog, SarifLogicalLocation,
+    SarifMessage, SarifPhysicalLocation, SarifRegion, SarifReportingConfiguration, SarifResult,
+    SarifRule, SarifRun, SarifTool, SARIF_SCHEMA_URI, SARIF_TOOL_INFORMATION_URI, SARIF_TOOL_NAME,
+    SARIF_VERSION,
 };
 pub use schema::Schema;
 pub use validate::{

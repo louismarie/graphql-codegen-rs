@@ -1,0 +1,5 @@
+{
+  "sha256:5fd5ca094c2d84b9fad4b3c009d1be170fd6b044cf05239722f3c51011ceb7da": "fragment ShipmentCard on ContainerShipment { destinationPort eta grossWeight id originPort status } mutation ApproveCustoms($note: String, $shipmentId: ID!) { clearCustoms(shipmentId: $shipmentId, inspectorNote: $note) { ...ShipmentCard } }",
+  "sha256:5e3ba97ce61e61618cd360afd9c806f47d31010ff20c10dd3326f5b1c35c307c": "fragment ShipmentCard on ContainerShipment { destinationPort eta grossWeight id originPort status } query ListCustomsShipments($first: Int = 25) { shipments(first: $first) { edges { cursor node { ...ShipmentCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:c36201dcc03b301602bb364f5fa359aab6a790bf7aaba185ba85b7c6494babb7": "fragment ShipmentCard on ContainerShipment { destinationPort eta grossWeight id originPort status } subscription WatchCustoms($shipmentId: ID!) { customsStatusStream(shipmentId: $shipmentId) { ...ShipmentCard } }"
+}

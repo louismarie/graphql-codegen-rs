@@ -1,0 +1,6 @@
+{
+  "sha256:eb33ade076dbf0564aa074807cf6904442456f37af4a55f85e296e1f19a2d5c9": "fragment EndpointInfo on InferenceEndpoint { id modelName region state tokensProcessed updatedAt } mutation ScaleMlEndpoint($minReplicas: Int!, $target: ModelTargetInput!) { scaleEndpoint(target: $target, minReplicas: $minReplicas) { ...EndpointInfo } }",
+  "sha256:7f2c7e38aefc4772cdcac3934bfe6b531f3592a4bcada873987e1a11ece6e90f": "fragment EndpointInfo on InferenceEndpoint { id modelName region state tokensProcessed updatedAt } query ListInferenceEndpoints($first: Int = 20) { endpoints(first: $first) { edges { cursor node { config ...EndpointInfo } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:58a39ac201d95bc99efa6aefbf4473135e544210eaa6c794d432c3e6a9163766": "query RecentMlTraces($endpointId: ID!, $limit: Int = 25) { recentTraces(endpointId: $endpointId, limit: $limit) { id latencyMs recordedAt tokenCount } }",
+  "sha256:3787afdfcaf40d3c172f3077c0ebc455bbd31ce988a850e2809dc97e61492483": "subscription StreamMlTraces($endpointId: ID!) { traceStream(endpointId: $endpointId) { id latencyMs tokenCount } }"
+}

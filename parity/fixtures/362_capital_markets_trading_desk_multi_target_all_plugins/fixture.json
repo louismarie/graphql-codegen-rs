@@ -1,0 +1,76 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "includeApolloClientHelpers": true,
+  "includeDocumentNodes": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmask"
+    },
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#DeskCtx",
+    "mappers": {
+      "TradeFill": "./models#FillModel"
+    },
+    "scalars": {
+      "Timestamp": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Decimal": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "Timestamp": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Decimal": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "documentMode": "plainString",
+    "scalars": {
+      "Timestamp": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Decimal": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "TradingDeskOps",
+    "useConsts": true
+  },
+  "apolloClientHelpersConfig": {
+    "useTypeImports": true,
+    "requireKeyFields": true,
+    "requirePoliciesForAllTypes": true
+  },
+  "documentNodesConfig": {
+    "namePrefix": "Desk",
+    "nameSuffix": "Doc",
+    "fragmentPrefix": "DeskFrag",
+    "fragmentSuffix": "Doc",
+    "gqlImport": "@apollo/client#gql",
+    "pureMagicComment": true
+  }
+}

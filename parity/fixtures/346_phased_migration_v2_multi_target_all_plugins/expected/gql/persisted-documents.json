@@ -1,0 +1,5 @@
+{
+  "sha256:6b1d1ceefc582f69fca3d35ff8a5c3a5900fc6aa233653d6fcc797aaed486e36": "fragment AccSummary on WorkspaceAccount { createdAt id slug tier } mutation UpdateMigratedBilling($accountId: UUID!, $input: UpdateBillingInput!) { updateBilling(accountId: $accountId, input: $input) { ...AccSummary } }",
+  "sha256:e5a6dbce0e09f096e920054b2e84975beb0c2e3518579f7548e649530ea19509": "fragment AccSummary on WorkspaceAccount { createdAt id slug tier } query GetMigratedAccount($lookup: AccountLookupInput!) { account(lookup: $lookup) { members(first: 25) { displayName id role } ...AccSummary } }",
+  "sha256:f575e52355d7b84dc602cc70442cbde1b358227231e790c19128509d1a1604d3": "fragment AccSummary on WorkspaceAccount { createdAt id slug tier } subscription WatchMigratedAccount($accountId: UUID!) { accountUpdated(accountId: $accountId) { ...AccSummary } }"
+}

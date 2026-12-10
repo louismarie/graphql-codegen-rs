@@ -1,0 +1,79 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+type AutoPolicy implements PolicyDocument {
+  id: ID!
+  policyNumber: String!
+  vin: String!
+}
+
+type Claim {
+  claimNumber: String!
+  claimedAmount: Money!
+  filedAt: DateTime!
+  id: ID!
+  policy: CoveredPolicy!
+  state: ClaimState!
+}
+
+type ClaimConnection {
+  edges: [ClaimEdge!]!
+  nodes: [Claim!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ClaimEdge {
+  cursor: String!
+  node: Claim!
+}
+
+enum ClaimState {
+  APPROVED
+  DENIED
+  OPEN
+  SETTLED
+  UNDER_REVIEW
+}
+
+union CoveredPolicy = AutoPolicy | PropertyPolicy
+
+scalar DateTime
+
+scalar Money
+
+type Mutation {
+  settleClaim(amount: Money!, claimId: ID!, method: SettlementMethodInput!): Claim!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+interface PolicyDocument {
+  id: ID!
+  policyNumber: String!
+}
+
+type PropertyPolicy implements PolicyDocument {
+  id: ID!
+  parcelId: String!
+  policyNumber: String!
+}
+
+type Query {
+  claim(id: ID!): Claim
+  claims(after: String, first: Int, state: ClaimState): ClaimConnection!
+}
+
+input SettlementMethodInput @oneOf {
+  achRoutingNumber: String
+  checkMailingZip: String
+  wireReference: String
+}
+
+type Subscription {
+  claimStateChanged(claimId: ID!): Claim!
+}

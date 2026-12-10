@@ -1,0 +1,4 @@
+{
+  "sha256:c5f9b1a7e095bc627d7ede166f40c6e2d4a58d92579bc7be3d5a69e3a2beaf1b": "fragment ClusterCard on ServiceCluster { id monthlyCost name region tier } query LoadClusterIncremental($id: ID!) { cluster(id: $id) { ...ClusterCard ... on ServiceCluster @defer(label: \"metrics\") { metrics(limit: 10) @stream(initialCount: 2) { id measuredAt operationName staticCost } } } }",
+  "sha256:39075f5f72ab97ee97e10768882abfe1a31f9037cb6e82d77fdf599ddb5c7188": "fragment ClusterCard on ServiceCluster { id monthlyCost name region tier } mutation SetClusterQuota($allocation: QuotaAllocationInput!, $clusterId: ID!) { updateClusterQuota(clusterId: $clusterId, allocation: $allocation) { ...ClusterCard } }"
+}

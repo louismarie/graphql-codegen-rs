@@ -1,0 +1,1 @@
+query D4Traces($id: ID!) { recentTraces(endpointId: $id, limit: 15) { id latencyMs tokenCount } }

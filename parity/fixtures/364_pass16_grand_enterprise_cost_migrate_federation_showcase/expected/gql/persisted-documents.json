@@ -1,0 +1,6 @@
+{
+  "sha256:f0ac739b19cb4775131a4934484d5c257cfca36c64310b659c38d148348c6987": "fragment GrandClusterCard on ServiceCluster { id monthlyCost name region tier } query LoadPlatformFeed($limit: Int = 10) { platformFeed(limit: $limit) { __typename ... on IncidentNotice { createdAt id summary } ... on ServiceCluster { ...GrandClusterCard } } }",
+  "sha256:70c568eff0abaa84fe20052cc2614ca74f01eb0532dec52f9ab5ef5dd1312ce5": "fragment GrandClusterCard on ServiceCluster { id monthlyCost name region tier } query ListGrandClusters($first: Int = 20) { clusters(first: $first) { edges { cursor node { metrics(limit: 10) { id measuredAt operationName staticCost } ...GrandClusterCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:373730a02867040d09bf2421bf650d7eabad11d057ebb787dc64458d861cdb63": "subscription WatchGrandCostEvents($clusterId: ID!) { clusterCostEvents(clusterId: $clusterId) { id measuredAt operationName staticCost } }",
+  "sha256:dfe860f8addd11c00d38f19193898436191c082f55db210ce5e25feeabadb911": "fragment GrandClusterCard on ServiceCluster { id monthlyCost name region tier } mutation AllocateClusterQuota($allocation: QuotaAllocationInput!, $clusterId: ID!) { updateClusterQuota(clusterId: $clusterId, allocation: $allocation) { ...GrandClusterCard } }"
+}

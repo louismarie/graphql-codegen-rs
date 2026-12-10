@@ -1,0 +1,1 @@
+subscription WatchTelemetry($botId: ID!) { botTelemetry(botId: $botId) { id batteryPct speedMps recordedAt } }

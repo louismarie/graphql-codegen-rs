@@ -1,0 +1,11 @@
+{
+  "useTypeImports": true,
+  "strictScalars": true,
+  "scalars": {
+    "Timestamp": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Decimal": "string"
+  }
+}

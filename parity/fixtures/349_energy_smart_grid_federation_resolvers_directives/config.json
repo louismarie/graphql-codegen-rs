@@ -1,0 +1,26 @@
+{
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "enumsAsConst": true,
+  "contextType": "./context#GridContext",
+  "directiveContextTypes": [
+    "auth#./context#AuthenticatedGridContext"
+  ],
+  "fieldContextTypes": [
+    "Query.readings#./context#RateLimitedContext"
+  ],
+  "mappers": {
+    "SmartMeter": "./models#MeterEntity"
+  },
+  "optionalResolveType": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Decimal": {
+      "input": "string",
+      "output": "string"
+    }
+  }
+}

@@ -1,0 +1,64 @@
+/* eslint-disable */
+import * as types from './graphql';
+import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+
+/**
+ * Map of all GraphQL operations in the project.
+ *
+ * This map has several performance disadvantages:
+ * 1. It is not tree-shakeable, so it will include all operations in the project.
+ * 2. It is not minifiable, so the string of a GraphQL query will be multiple times inside the bundle.
+ * 3. It does not support dead code elimination, so it will add unused operations.
+ *
+ * Therefore it is highly recommended to use the babel or swc plugin for production.
+ * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
+ */
+type Documents = {
+    "\n  mutation AssignBotMission($botId: ID!, $target: MissionTargetInput!) {\n    assignMission(botId: $botId, target: $target) { ...BotBadge }\n  }\n": typeof types.AssignBotMissionDocument,
+    "fragment BotBadge on AutonomousBot { id callsign role batteryPct }": typeof types.BotBadgeFragmentDoc,
+    "\n  query QueryFleet($first: Int = 20) {\n    fleet(first: $first) { totalCount pageInfo { hasNextPage endCursor } edges { cursor node { ...BotBadge frames(limit: 5) { id batteryPct speedMps recordedAt } } } }\n  }\n": typeof types.QueryFleetDocument,
+    "subscription WatchTelemetry($botId: ID!) {\n  botTelemetry(botId: $botId) {\n    id\n    batteryPct\n    speedMps\n    recordedAt\n  }\n}": typeof types.WatchTelemetryDocument,
+};
+const documents: Documents = {
+    "\n  mutation AssignBotMission($botId: ID!, $target: MissionTargetInput!) {\n    assignMission(botId: $botId, target: $target) { ...BotBadge }\n  }\n": types.AssignBotMissionDocument,
+    "fragment BotBadge on AutonomousBot { id callsign role batteryPct }": types.BotBadgeFragmentDoc,
+    "\n  query QueryFleet($first: Int = 20) {\n    fleet(first: $first) { totalCount pageInfo { hasNextPage endCursor } edges { cursor node { ...BotBadge frames(limit: 5) { id batteryPct speedMps recordedAt } } } }\n  }\n": types.QueryFleetDocument,
+    "subscription WatchTelemetry($botId: ID!) {\n  botTelemetry(botId: $botId) {\n    id\n    batteryPct\n    speedMps\n    recordedAt\n  }\n}": types.WatchTelemetryDocument,
+};
+
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ *
+ *
+ * @example
+ * ```ts
+ * const query = graphql(`query GetUser($id: ID!) { user(id: $id) { name } }`);
+ * ```
+ *
+ * The query argument is unknown!
+ * Please regenerate the types.
+ */
+export function graphql(source: string): unknown;
+
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AssignBotMission($botId: ID!, $target: MissionTargetInput!) {\n    assignMission(botId: $botId, target: $target) { ...BotBadge }\n  }\n"): (typeof documents)["\n  mutation AssignBotMission($botId: ID!, $target: MissionTargetInput!) {\n    assignMission(botId: $botId, target: $target) { ...BotBadge }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "fragment BotBadge on AutonomousBot { id callsign role batteryPct }"): (typeof documents)["fragment BotBadge on AutonomousBot { id callsign role batteryPct }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query QueryFleet($first: Int = 20) {\n    fleet(first: $first) { totalCount pageInfo { hasNextPage endCursor } edges { cursor node { ...BotBadge frames(limit: 5) { id batteryPct speedMps recordedAt } } } }\n  }\n"): (typeof documents)["\n  query QueryFleet($first: Int = 20) {\n    fleet(first: $first) { totalCount pageInfo { hasNextPage endCursor } edges { cursor node { ...BotBadge frames(limit: 5) { id batteryPct speedMps recordedAt } } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "subscription WatchTelemetry($botId: ID!) {\n  botTelemetry(botId: $botId) {\n    id\n    batteryPct\n    speedMps\n    recordedAt\n  }\n}"): (typeof documents)["subscription WatchTelemetry($botId: ID!) {\n  botTelemetry(botId: $botId) {\n    id\n    batteryPct\n    speedMps\n    recordedAt\n  }\n}"];
+
+export function graphql(source: string) {
+  return (documents as any)[source] ?? {};
+}
+
+export type DocumentType<TDocumentNode extends DocumentNode<any, any>> = TDocumentNode extends DocumentNode<  infer TType,  any>  ? TType  : never;

@@ -2006,6 +2006,186 @@
       "category": "ecosystem",
       "description": "Pass 15 Grand Composed Supergraph Showcase: 4-subgraph Federation v2 composed API schema with Relay cursor connections + @oneOf + @defer/@stream + split scalars + .vue/.tsx/.ts/.graphql emitting ALL 15 targets.",
       "fixture": "fixtures/334_pass15_grand_composed_supergraph_all_plugins_showcase"
+    },
+    {
+      "id": "335_cost_budgeted_commerce_client_preset",
+      "category": "client-preset",
+      "description": "Cost-budgeted commerce API (@cost + @listSize with Relay sizedFields + union search) feeding client-preset with fragment masking, persistedDocuments, split scalars, and .tsx/.vue extraction.",
+      "fixture": "fixtures/335_cost_budgeted_commerce_client_preset"
+    },
+    {
+      "id": "336_cost_budgeted_commerce_resolvers_mappers",
+      "category": "resolvers",
+      "description": "Cost-budgeted commerce schema (@cost + @listSize + @oneOf) feeding typescript-resolvers with contextType, mappers, useIndexSignature, and split scalars.",
+      "fixture": "fixtures/336_cost_budgeted_commerce_resolvers_mappers"
+    },
+    {
+      "id": "337_cost_budgeted_commerce_apollo_helpers_strict",
+      "category": "apollo-client-helpers",
+      "description": "Cost-budgeted commerce Relay schema feeding typescript-apollo-client-helpers with StrictTypedTypePolicies, requireKeyFields, and requirePoliciesForAllTypes.",
+      "fixture": "fixtures/337_cost_budgeted_commerce_apollo_helpers_strict"
+    },
+    {
+      "id": "338_cost_budgeted_commerce_graphql_request_raw",
+      "category": "graphql-request",
+      "description": "Cost-budgeted commerce schema (@cost + @listSize + @oneOf) feeding typescript-graphql-request with rawRequest: true, extensionsType, and plainString mode.",
+      "fixture": "fixtures/338_cost_budgeted_commerce_graphql_request_raw"
+    },
+    {
+      "id": "339_cost_budgeted_commerce_near_op_5_domains",
+      "category": "near-operation-file",
+      "description": "5-domain near-operation-file monorepo (.tsx/.vue/.ts/.graphql) on @cost/@listSize commerce schema with apollo-client-helpers base, typed-document-node, and named-operations-object.",
+      "fixture": "fixtures/339_cost_budgeted_commerce_near_op_5_domains"
+    },
+    {
+      "id": "340_cost_budgeted_commerce_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "Cost-budgeted commerce enterprise workspace (@cost + @listSize + Relay + @oneOf + polymorphic search) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/340_cost_budgeted_commerce_multi_target_all_plugins"
+    },
+    {
+      "id": "341_phased_migration_v2_deprecated_client_preset",
+      "category": "client-preset",
+      "description": "Phased zero-downtime migration v2 schema (@deprecated + replacement fields + @oneOf + @specifiedBy) feeding client-preset string mode with replaceDocumentWithHash persistedDocuments.",
+      "fixture": "fixtures/341_phased_migration_v2_deprecated_client_preset"
+    },
+    {
+      "id": "342_phased_migration_v2_near_op_file_per_op",
+      "category": "near-operation-file",
+      "description": "Phased migration v2 schema feeding near-operation-file with filePerOperation: true, typescript-document-nodes, and named-operations-object.",
+      "fixture": "fixtures/342_phased_migration_v2_near_op_file_per_op"
+    },
+    {
+      "id": "343_phased_migration_v2_generic_sdk_observable",
+      "category": "generic-sdk",
+      "description": "Phased migration v2 schema with subscriptions feeding typescript-generic-sdk with graphQLTag, custom gqlImport, rawRequest: true, and Observable.",
+      "fixture": "fixtures/343_phased_migration_v2_generic_sdk_observable"
+    },
+    {
+      "id": "344_phased_migration_v2_document_nodes_and_named_ops",
+      "category": "document-nodes",
+      "description": "Phased migration v2 schema feeding combined typescript-operations + typescript-document-nodes (documentNodeImportFragments + pureMagicComment + custom prefix/suffix) + named-operations-object.",
+      "fixture": "fixtures/344_phased_migration_v2_document_nodes_and_named_ops"
+    },
+    {
+      "id": "345_phased_migration_v2_introspection_specified_by",
+      "category": "introspection",
+      "description": "Phased migration v2 schema (@cost, @listSize, @deprecated, @specifiedBy, @oneOf) verified byte-for-byte against @graphql-codegen/introspection.",
+      "fixture": "fixtures/345_phased_migration_v2_introspection_specified_by"
+    },
+    {
+      "id": "346_phased_migration_v2_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "Phased zero-downtime migration v2 workspace emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/346_phased_migration_v2_multi_target_all_plugins"
+    },
+    {
+      "id": "347_ai_ml_inference_federation_v2_multi_target",
+      "category": "ecosystem",
+      "description": "AI/ML Inference Platform supergraph (@cost/@listSize + @oneOf + Relay + BigInt/DateTime/JSON split scalars) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/347_ai_ml_inference_federation_v2_multi_target"
+    },
+    {
+      "id": "348_ai_ml_inference_near_op_6_domains_import_all_frags",
+      "category": "near-operation-file",
+      "description": "AI/ML Inference 6-domain near-operation-file monorepo (.tsx/.vue/.ts/.graphql) with apollo-helpers base + typed-document-node + named-operations-object.",
+      "fixture": "fixtures/348_ai_ml_inference_near_op_6_domains_import_all_frags"
+    },
+    {
+      "id": "349_energy_smart_grid_federation_resolvers_directives",
+      "category": "resolvers",
+      "description": "Energy Smart Grid schema (@auth, @rateLimit, @cost, @listSize) feeding typescript-resolvers with directiveContextTypes, fieldContextTypes, enumsAsConst, mappers, and useIndexSignature.",
+      "fixture": "fixtures/349_energy_smart_grid_federation_resolvers_directives"
+    },
+    {
+      "id": "350_energy_smart_grid_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "Energy Smart Grid supergraph (@cost/@listSize + @auth/@rateLimit + Relay + live subscriptions) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/350_energy_smart_grid_multi_target_all_plugins"
+    },
+    {
+      "id": "351_insurance_claims_oneof_relay_apollo_helpers_combined",
+      "category": "apollo-client-helpers",
+      "description": "Insurance Claims schema (@oneOf + Relay + union CoveredPolicy) feeding combined typescript-operations + typescript-apollo-client-helpers with immutableTypes, enumsAsConst, and requireKeyFields.",
+      "fixture": "fixtures/351_insurance_claims_oneof_relay_apollo_helpers_combined"
+    },
+    {
+      "id": "352_insurance_claims_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "Insurance Claims supergraph (@oneOf + CoveredPolicy union + Relay + @cost/@listSize) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/352_insurance_claims_multi_target_all_plugins"
+    },
+    {
+      "id": "353_graphql_request_docnode_import_frags_oneof_scalars",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with documentMode: documentNodeImportFragments, rawRequest: true, extensionsType, @oneOf, and split input/output scalars.",
+      "fixture": "fixtures/353_graphql_request_docnode_import_frags_oneof_scalars"
+    },
+    {
+      "id": "354_generic_sdk_plain_string_enums_as_const_immutable",
+      "category": "generic-sdk",
+      "description": "typescript-generic-sdk combining plainString, rawRequest: true, enumsAsConst, immutableTypes, avoidOptionals, and addUnderscoreToArgsType.",
+      "fixture": "fixtures/354_generic_sdk_plain_string_enums_as_const_immutable"
+    },
+    {
+      "id": "355_document_nodes_custom_gql_inline_frags_vue_tsx",
+      "category": "document-nodes",
+      "description": "typescript-document-nodes with graphQLTag, custom gqlImport, inlineReferencedFragmentsInFragmentDocuments: true, custom prefixes/suffixes, and Vue 3 generic <script setup> + TSX extraction.",
+      "fixture": "fixtures/355_document_nodes_custom_gql_inline_frags_vue_tsx"
+    },
+    {
+      "id": "356_named_operations_custom_id_consts_all_root_kinds",
+      "category": "named-operations-object",
+      "description": "named-operations-object with custom identifierName, useConsts: true, throwOnDuplicate: true covering Query, Mutation, Subscription, and Fragment across .graphql/.ts/.tsx/.vue.",
+      "fixture": "fixtures/356_named_operations_custom_id_consts_all_root_kinds"
+    },
+    {
+      "id": "357_client_preset_custom_gql_tag_defer_stream_masking",
+      "category": "client-preset",
+      "description": "client-preset with custom gqlTagName (gqlDoc), custom unmaskFunctionName (readFragment), embedHashInDocument persistedDocuments, @defer/@stream, and @oneOf across .tsx/.vue.",
+      "fixture": "fixtures/357_client_preset_custom_gql_tag_defer_stream_masking"
+    },
+    {
+      "id": "358_near_op_file_name_merge_graphql_request_6_domains",
+      "category": "near-operation-file",
+      "description": "6-domain trading desk near-operation-file monorepo with fileName directory merging, apollo-helpers base, typescript-graphql-request (rawRequest), and named-operations-object.",
+      "fixture": "fixtures/358_near_op_file_name_merge_graphql_request_6_domains"
+    },
+    {
+      "id": "359_robotics_fleet_telemetry_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "Autonomous Robotics Fleet Telemetry workspace (@cost/@listSize + Relay + @oneOf + subscriptions) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/359_robotics_fleet_telemetry_multi_target_all_plugins"
+    },
+    {
+      "id": "360_supply_chain_customs_erp_custom_roots_multi_target",
+      "category": "ecosystem",
+      "description": "Global Supply Chain & Customs ERP with custom root schema (ErpQuery/ErpMutation/ErpSubscription) + @oneOf + @cost/@listSize emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/360_supply_chain_customs_erp_custom_roots_multi_target"
+    },
+    {
+      "id": "361_genomics_clinical_trials_diamond_ifaces_multi_target",
+      "category": "ecosystem",
+      "description": "Genomics & Clinical Trials platform with diamond multi-interface inheritance (Identifiable & Audited & ClinicalEntity) + Relay + @cost/@listSize emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/361_genomics_clinical_trials_diamond_ifaces_multi_target"
+    },
+    {
+      "id": "362_capital_markets_trading_desk_multi_target_all_plugins",
+      "category": "ecosystem",
+      "description": "Capital Markets Trading Desk workspace (@oneOf OrderPriceInput + Relay + streaming tape subscription + @cost/@listSize) emitting all 15 multi-target outputs.",
+      "fixture": "fixtures/362_capital_markets_trading_desk_multi_target_all_plugins"
+    },
+    {
+      "id": "363_cloud_observability_tracing_near_op_6_domains",
+      "category": "near-operation-file",
+      "description": "Cloud Observability & Tracing 6-domain near-operation-file monorepo (.tsx/.vue/.ts/.graphql) with apollo-helpers base + typescript-document-nodes + named-operations-object.",
+      "fixture": "fixtures/363_cloud_observability_tracing_near_op_6_domains"
+    },
+    {
+      "id": "364_pass16_grand_enterprise_cost_migrate_federation_showcase",
+      "category": "ecosystem",
+      "description": "Pass 16 Grand Enterprise Showcase: @cost + @listSize(sizedFields) + Relay + @oneOf + @deprecated phased migration + @specifiedBy + union feed + split scalars + .tsx/.vue/.ts/.graphql emitting ALL 15 targets.",
+      "fixture": "fixtures/364_pass16_grand_enterprise_cost_migrate_federation_showcase"
     }
   ]
 }

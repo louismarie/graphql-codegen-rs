@@ -1,0 +1,3 @@
+fragment AccountBadge on WorkspaceAccount { id slug tier }
+query InspectAccount($lookup: AccountLookupInput!) { account(lookup: $lookup) { ...AccountBadge } }
+mutation MigrateBilling($accountId: UUID!, $input: UpdateBillingInput!) { updateBilling(accountId: $accountId, input: $input) { ...AccountBadge } }

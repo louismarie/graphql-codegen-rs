@@ -1,0 +1,1 @@
+fragment TraceCore on SpanTrace { id serviceName traceId duration startedAt }

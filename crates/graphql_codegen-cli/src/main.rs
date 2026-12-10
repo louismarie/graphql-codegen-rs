@@ -7,18 +7,20 @@ mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    audit_project, audit_report_to_sarif, build_schema, compose_report_to_sarif, compose_subgraphs,
-    diagnose_workspace, diff_report_to_sarif_with_sources, diff_schemas, fetch_introspection_json,
-    format_graphql, generate_client_preset, generate_near_operation_files,
-    generate_persisted_query_manifest, generate_with_output_path, is_http_url,
-    parse_sourced_documents_with_warnings, validate_project, validate_sourced_documents,
-    verify_query, write_if_changed, AddPluginConfig, AuditOptions, AuditReport, AvoidOptionals,
-    ClientPresetConfig, CodegenConfig, ComposeOptions, DoctorTargetInput, DoctorWorkspaceInput,
-    DocumentMode, IncrementalGraph, NamingConvention, NearOperationFileConfig, PersistedAllowlist,
-    PersistedDocumentsConfig, PersistedDocumentsMode, Plugin, ScalarMapping, SchemaDiffReport,
-    SkipDocumentsValidation, Source, SourcedDocument, SubgraphInput, TsConfigOptions,
-    ValidationOptions, ValidationReport, VerifyQueryOptions, VerifyQueryRequest, WriteOutcome,
-    WriteStats, DEFAULT_LIST_MULTIPLIER, DEFAULT_MAX_SELECTION_DEPTH,
+    analyze_project_cost, audit_project, audit_report_to_sarif, build_schema,
+    compose_report_to_sarif, compose_subgraphs, cost_report_to_sarif, diagnose_workspace,
+    diff_report_to_sarif_with_sources, diff_schemas, fetch_introspection_json, format_graphql,
+    generate_client_preset, generate_near_operation_files, generate_persisted_query_manifest,
+    generate_with_output_path, is_http_url, migration_plan_to_sarif,
+    parse_sourced_documents_with_warnings, plan_project_migration, validate_project,
+    validate_sourced_documents, verify_query, write_if_changed, AddPluginConfig, AuditOptions,
+    AuditReport, AvoidOptionals, ClientPresetConfig, CodegenConfig, ComposeOptions, CostOptions,
+    DoctorTargetInput, DoctorWorkspaceInput, DocumentMode, IncrementalGraph, NamingConvention,
+    NearOperationFileConfig, PersistedAllowlist, PersistedDocumentsConfig, PersistedDocumentsMode,
+    Plugin, ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
+    SubgraphInput, TsConfigOptions, ValidationOptions, ValidationReport, VerifyQueryOptions,
+    VerifyQueryRequest, WriteOutcome, WriteStats, DEFAULT_COST_LIST_SIZE, DEFAULT_COST_MAX_DEPTH,
+    DEFAULT_LIST_MULTIPLIER, DEFAULT_MAX_ALIASES, DEFAULT_MAX_COST, DEFAULT_MAX_SELECTION_DEPTH,
     DEFAULT_VERIFY_MAX_COMPLEXITY, DEFAULT_VERIFY_MAX_DEPTH,
 };
 use serde_json::Value;
@@ -70,6 +72,134 @@ enum Command {
     /// Verify an incoming GraphQL operation or SHA-256 hash against a persisted-operations manifest allowlist with depth & complexity budgets
     #[command(name = "verify-query")]
     VerifyQuery(VerifyQueryArgs),
+    /// Compute deterministic worst-case static query cost/@listSize complexity & alias-bombing budgets across workspace operations
+    Cost(CostArgs),
+    /// Map breaking/dangerous schema changes to exact client operations (file:line:col) and emit a phased Expand -> Dual-Support -> Deprecate -> Contract migration plan
+    #[command(name = "migrate-plan")]
+    MigratePlan(MigratePlanArgs),
+}
+
+#[derive(Debug, Clone, Args)]
+struct CostArgs {
+    /// Optional path to a codegen.yml / codegen.yaml / codegen.json / codegen.ts / codegen.js configuration file
+    config: Option<PathBuf>,
+
+    /// Optional `--config` alias for the configuration file path
+    #[arg(short, long = "config", conflicts_with = "config")]
+    config_flag: Option<PathBuf>,
+
+    /// GraphQL schema file path(s), glob pattern(s), introspection JSON, or HTTP/HTTPS endpoint URL(s)
+    #[arg(short, long = "schema")]
+    schema: Vec<String>,
+
+    /// GraphQL documents file path(s) or glob pattern(s) (`.graphql`, `.gql`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`)
+    #[arg(short, long = "documents")]
+    documents: Vec<String>,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
+
+    /// Maximum allowed worst-case static operation cost (`0` disables cost cap)
+    #[arg(long, default_value_t = DEFAULT_MAX_COST)]
+    max_cost: u64,
+
+    /// Maximum allowed selection nesting depth (`0` disables depth cap)
+    #[arg(long, default_value_t = DEFAULT_COST_MAX_DEPTH)]
+    max_depth: usize,
+
+    /// Maximum allowed field alias count to block alias-bombing DoS (`0` disables alias cap)
+    #[arg(long, default_value_t = DEFAULT_MAX_ALIASES)]
+    max_aliases: usize,
+
+    /// Default base cost for scalar/enum leaf fields without `@cost`
+    #[arg(long, default_value_t = 1)]
+    scalar_cost: u64,
+
+    /// Default base cost for composite/object fields without `@cost`
+    #[arg(long, default_value_t = 1)]
+    object_cost: u64,
+
+    /// Default assumed list size for unsized list fields without `@listSize`
+    #[arg(long, default_value_t = DEFAULT_COST_LIST_SIZE)]
+    default_list_size: u64,
+
+    /// Custom per-field base cost override (`Type.field=COST` or `field=COST`, repeatable)
+    #[arg(long = "field-cost", value_name = "FIELD=COST")]
+    field_costs: Vec<String>,
+
+    /// Optional output path for the report (`-` or omitted writes to stdout)
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+
+    /// Emit machine-readable JSON cost report to stdout (shorthand for `--format json`)
+    #[arg(long)]
+    json: bool,
+
+    /// Output format (`text`, `json`, or `sarif` for OASIS SARIF 2.1.0 CI code-scanning)
+    #[arg(long, default_value = "text")]
+    format: String,
+
+    /// Allow schema/document/output paths outside the current working directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress human-readable output (exit code and JSON/SARIF stdout still apply)
+    #[arg(long)]
+    silent: bool,
+}
+
+#[derive(Debug, Clone, Args)]
+struct MigratePlanArgs {
+    /// Old/baseline GraphQL schema (SDL file, glob pattern, introspection JSON, or HTTP/HTTPS URL)
+    old_schema: String,
+
+    /// New/candidate GraphQL schema (SDL file, glob pattern, introspection JSON, or HTTP/HTTPS URL)
+    new_schema: String,
+
+    /// GraphQL documents file path(s) or glob pattern(s) (`.graphql`, `.gql`, `.ts`, `.tsx`, `.js`, `.jsx`, `.vue`)
+    #[arg(short, long = "documents")]
+    documents: Vec<String>,
+
+    /// Optional codegen.yml / codegen.ts config file from which to auto-discover workspace document globs
+    #[arg(short, long = "config")]
+    config: Option<PathBuf>,
+
+    /// Optional output path for the migration plan (`-` or omitted writes to stdout)
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+
+    /// Emit machine-readable JSON migration plan (shorthand for `--format json`)
+    #[arg(long)]
+    json: bool,
+
+    /// Output format (`text`, `markdown`, `json`, or `sarif` for OASIS SARIF 2.1.0 PR annotations)
+    #[arg(long, default_value = "text")]
+    format: String,
+
+    /// Exit with code 1 if any breaking or dangerous change impacts at least one workspace operation
+    #[arg(long)]
+    fail_on_impact: bool,
+
+    /// Exit with code 1 if any breaking schema change is detected (even with 0 scanned callers)
+    #[arg(long)]
+    fail_on_breaking: bool,
+
+    /// Exit with code 1 if any dangerous schema change is detected
+    #[arg(long)]
+    fail_on_dangerous: bool,
+
+    /// HTTP header(s) sent when introspecting a live HTTP/HTTPS schema URL (`Name: Value`, repeatable)
+    #[arg(short = 'H', long = "header", value_name = "NAME: VALUE")]
+    headers: Vec<String>,
+
+    /// Allow schema/document/output paths outside the current working directory
+    #[arg(long, alias = "allow-outside-root")]
+    allow_unsafe_paths: bool,
+
+    /// Suppress human-readable output (exit code and JSON/SARIF/Markdown stdout still apply)
+    #[arg(long)]
+    silent: bool,
 }
 
 #[derive(Debug, Clone, Args)]
@@ -4065,6 +4195,337 @@ fn run_verify_query(args: &VerifyQueryArgs) -> Result<ExitCode, String> {
     }
 }
 
+fn write_optional_report_output(
+    output: Option<&PathBuf>,
+    rendered: &str,
+    allow_unsafe_paths: bool,
+    kind: &str,
+) -> Result<(), String> {
+    if let Some(out_path) = output {
+        if out_path != Path::new("-") {
+            ensure_within_root(Path::new("."), out_path, kind, allow_unsafe_paths)?;
+            if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("failed to create directory {}: {e}", parent.display()))?;
+            }
+            fs::write(out_path, rendered)
+                .map_err(|e| format!("failed to write {}: {e}", out_path.display()))?;
+            return Ok(());
+        }
+    }
+    print!("{rendered}");
+    Ok(())
+}
+
+fn run_cost(args: &CostArgs) -> Result<ExitCode, String> {
+    let fmt = resolve_report_format(args.json, &args.format)?;
+    let config_path = args.config.as_ref().or(args.config_flag.as_ref());
+
+    let (schema_sources, doc_sources) = if let Some(cfg_path) = config_path {
+        let gen_args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            schema: args.schema.clone(),
+            headers: args.headers.clone(),
+            documents: args.documents.clone(),
+            allow_unsafe_paths: args.allow_unsafe_paths,
+            silent: args.silent,
+            ..GenerateArgs::default()
+        };
+        let resolved = resolve_targets(&gen_args)?;
+        let mut all_schema: Vec<Source> = Vec::new();
+        let mut all_docs: Vec<Source> = Vec::new();
+        let mut seen_schema: BTreeSet<String> = BTreeSet::new();
+        let mut seen_docs: BTreeSet<String> = BTreeSet::new();
+        for target in &resolved.targets {
+            for s in load_schema_sources(
+                &resolved.base_dir,
+                &target.schema_entries,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+            )? {
+                if seen_schema.insert(s.name.clone()) {
+                    all_schema.push(s);
+                }
+            }
+            for d in load_sources(
+                &resolved.base_dir,
+                &target.document_patterns,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )? {
+                if seen_docs.insert(d.name.clone()) {
+                    all_docs.push(d);
+                }
+            }
+        }
+        (all_schema, all_docs)
+    } else {
+        if args.documents.is_empty() {
+            return Err(
+                "missing `--documents <PATTERN>` (or `<codegen.yml|codegen.ts>`) for `cost`."
+                    .to_string(),
+            );
+        }
+        let cli_headers: Vec<(String, String)> = args
+            .headers
+            .iter()
+            .map(|h| parse_header_arg(h))
+            .collect::<Result<Vec<_>, _>>()?;
+        let schema_entries = schema_entries_from_cli(&args.schema, &cli_headers);
+        let schema_sources = if schema_entries.is_empty() {
+            Vec::new()
+        } else {
+            load_schema_sources(
+                Path::new("."),
+                &schema_entries,
+                true,
+                args.allow_unsafe_paths,
+            )?
+        };
+        let doc_sources = load_sources(
+            Path::new("."),
+            &args.documents,
+            true,
+            args.allow_unsafe_paths,
+            "documents pattern",
+        )?;
+        (schema_sources, doc_sources)
+    };
+
+    let mut field_costs = BTreeMap::new();
+    for raw in &args.field_costs {
+        let (k, cost) = parse_field_cost_arg(raw)?;
+        field_costs.insert(k, cost as u64);
+    }
+
+    let options = CostOptions {
+        max_cost: if args.max_cost == 0 {
+            None
+        } else {
+            Some(args.max_cost)
+        },
+        max_depth: if args.max_depth == 0 {
+            None
+        } else {
+            Some(args.max_depth)
+        },
+        max_aliases: if args.max_aliases == 0 {
+            None
+        } else {
+            Some(args.max_aliases)
+        },
+        default_scalar_cost: args.scalar_cost,
+        default_object_cost: args.object_cost,
+        default_list_size: args.default_list_size,
+        field_costs,
+        ..CostOptions::default()
+    };
+
+    let report =
+        analyze_project_cost(&schema_sources, &doc_sources, &options).map_err(|e| e.to_string())?;
+
+    match fmt {
+        ReportFormat::Json => {
+            let mut rendered = serde_json::to_string_pretty(&report)
+                .map_err(|e| format!("failed to serialize cost JSON report: {e}"))?;
+            rendered.push('\n');
+            write_optional_report_output(
+                args.output.as_ref(),
+                &rendered,
+                args.allow_unsafe_paths,
+                "cost output",
+            )?;
+        }
+        ReportFormat::Sarif => {
+            let sarif = cost_report_to_sarif(&report);
+            let mut rendered = sarif
+                .to_json_pretty()
+                .map_err(|e| format!("failed to serialize SARIF cost report: {e}"))?;
+            rendered.push('\n');
+            write_optional_report_output(
+                args.output.as_ref(),
+                &rendered,
+                args.allow_unsafe_paths,
+                "cost output",
+            )?;
+        }
+        ReportFormat::Text => {
+            if !args.silent || args.output.is_some() {
+                let rendered = report.format_human();
+                write_optional_report_output(
+                    args.output.as_ref(),
+                    &rendered,
+                    args.allow_unsafe_paths,
+                    "cost output",
+                )?;
+            }
+        }
+    }
+
+    if report.ok {
+        Ok(ExitCode::SUCCESS)
+    } else {
+        Ok(ExitCode::FAILURE)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MigratePlanFormat {
+    Text,
+    Markdown,
+    Json,
+    Sarif,
+}
+
+fn resolve_migrate_plan_format(json_flag: bool, format: &str) -> Result<MigratePlanFormat, String> {
+    match format.trim().to_ascii_lowercase().as_str() {
+        "" | "text" => Ok(if json_flag {
+            MigratePlanFormat::Json
+        } else {
+            MigratePlanFormat::Text
+        }),
+        "md" | "markdown" => {
+            if json_flag {
+                Err("cannot combine `--json` with `--format markdown`".to_string())
+            } else {
+                Ok(MigratePlanFormat::Markdown)
+            }
+        }
+        "json" => Ok(MigratePlanFormat::Json),
+        "sarif" => {
+            if json_flag {
+                Err("cannot combine `--json` with `--format sarif`".to_string())
+            } else {
+                Ok(MigratePlanFormat::Sarif)
+            }
+        }
+        other => Err(format!(
+            "unsupported --format \"{other}\" (supported: text, markdown, json, sarif)"
+        )),
+    }
+}
+
+fn run_migrate_plan(args: &MigratePlanArgs) -> Result<ExitCode, String> {
+    let fmt = resolve_migrate_plan_format(args.json, &args.format)?;
+    let cli_headers: Vec<(String, String)> = args
+        .headers
+        .iter()
+        .map(|h| parse_header_arg(h))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let old_entries = schema_entries_from_cli(std::slice::from_ref(&args.old_schema), &cli_headers);
+    let new_entries = schema_entries_from_cli(std::slice::from_ref(&args.new_schema), &cli_headers);
+    let old_sources =
+        load_schema_sources(Path::new("."), &old_entries, true, args.allow_unsafe_paths)?;
+    let new_sources =
+        load_schema_sources(Path::new("."), &new_entries, true, args.allow_unsafe_paths)?;
+
+    let mut doc_sources: Vec<Source> = Vec::new();
+    let mut seen_docs: BTreeSet<String> = BTreeSet::new();
+
+    if let Some(cfg_path) = &args.config {
+        let gen_args = GenerateArgs {
+            config: Some(cfg_path.clone()),
+            allow_unsafe_paths: args.allow_unsafe_paths,
+            silent: args.silent,
+            ..GenerateArgs::default()
+        };
+        let resolved = resolve_targets(&gen_args)?;
+        for target in &resolved.targets {
+            for d in load_sources(
+                &resolved.base_dir,
+                &target.document_patterns,
+                resolved.confine_to_root,
+                args.allow_unsafe_paths,
+                "documents pattern",
+            )? {
+                if seen_docs.insert(d.name.clone()) {
+                    doc_sources.push(d);
+                }
+            }
+        }
+    }
+
+    if !args.documents.is_empty() {
+        for d in load_sources(
+            Path::new("."),
+            &args.documents,
+            true,
+            args.allow_unsafe_paths,
+            "documents pattern",
+        )? {
+            if seen_docs.insert(d.name.clone()) {
+                doc_sources.push(d);
+            }
+        }
+    }
+
+    let report = plan_project_migration(&old_sources, &new_sources, &doc_sources)
+        .map_err(|e| e.to_string())?;
+
+    let default_schema_uri = new_sources
+        .first()
+        .map(|s| s.name.as_str())
+        .unwrap_or(&args.new_schema);
+
+    match fmt {
+        MigratePlanFormat::Json => {
+            let mut rendered = serde_json::to_string_pretty(&report)
+                .map_err(|e| format!("failed to serialize migration plan JSON: {e}"))?;
+            rendered.push('\n');
+            write_optional_report_output(
+                args.output.as_ref(),
+                &rendered,
+                args.allow_unsafe_paths,
+                "migrate-plan output",
+            )?;
+        }
+        MigratePlanFormat::Sarif => {
+            let sarif = migration_plan_to_sarif(&report, default_schema_uri);
+            let mut rendered = sarif
+                .to_json_pretty()
+                .map_err(|e| format!("failed to serialize SARIF migration plan: {e}"))?;
+            rendered.push('\n');
+            write_optional_report_output(
+                args.output.as_ref(),
+                &rendered,
+                args.allow_unsafe_paths,
+                "migrate-plan output",
+            )?;
+        }
+        MigratePlanFormat::Markdown => {
+            let rendered = report.format_markdown();
+            write_optional_report_output(
+                args.output.as_ref(),
+                &rendered,
+                args.allow_unsafe_paths,
+                "migrate-plan output",
+            )?;
+        }
+        MigratePlanFormat::Text => {
+            if !args.silent || args.output.is_some() {
+                let rendered = report.format_human();
+                write_optional_report_output(
+                    args.output.as_ref(),
+                    &rendered,
+                    args.allow_unsafe_paths,
+                    "migrate-plan output",
+                )?;
+            }
+        }
+    }
+
+    let failed = (args.fail_on_impact && report.summary.affected_operations > 0)
+        || (args.fail_on_breaking && report.summary.breaking_changes > 0)
+        || (args.fail_on_dangerous && report.summary.dangerous_changes > 0);
+    if failed {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
 fn has_direct_generate_args(args: &GenerateArgs) -> bool {
     args.config.is_some() || !args.schema.is_empty()
 }
@@ -4074,7 +4535,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, typescript-apollo-client-helpers, typescript-document-nodes, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2 compose [--format sarif], verify-query APQ allowlist gate, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], doctor [--json], --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, typescript-apollo-client-helpers, typescript-document-nodes, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, static cost/@listSize budget analyzer `cost [--format sarif]`, phased schema migration impact planner `migrate-plan [--format markdown|json|sarif]`, Federation v2 compose [--format sarif], verify-query APQ allowlist gate, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], doctor [--json], --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;
@@ -4152,6 +4613,30 @@ fn main() -> ExitCode {
         };
     }
 
+    if let Some(Command::Cost(args)) = &cli.command {
+        return match run_cost(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
+    if let Some(Command::MigratePlan(args)) = &cli.command {
+        return match run_migrate_plan(args) {
+            Ok(code) => code,
+            Err(err) => {
+                if !args.silent {
+                    eprintln!("error: {err}");
+                }
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let (silent, result) = match &cli.command {
         Some(Command::Generate(args)) => (args.silent, run_generate(args)),
         Some(Command::Validate(args)) => (args.silent, run_validate(args)),
@@ -4163,7 +4648,9 @@ fn main() -> ExitCode {
             | Command::Audit(_)
             | Command::Doctor(_)
             | Command::Compose(_)
-            | Command::VerifyQuery(_),
+            | Command::VerifyQuery(_)
+            | Command::Cost(_)
+            | Command::MigratePlan(_),
         ) => {
             unreachable!()
         }
@@ -4172,7 +4659,7 @@ fn main() -> ExitCode {
         }
         None => {
             println!(
-                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs compose`, `graphql-codegen-rs verify-query`, `graphql-codegen-rs doctor --json`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
+                "graphql-codegen-rs {} — run `graphql-codegen-rs init`, `graphql-codegen-rs generate`, `graphql-codegen-rs cost`, `graphql-codegen-rs migrate-plan`, `graphql-codegen-rs compose`, `graphql-codegen-rs verify-query`, `graphql-codegen-rs doctor --json`, `graphql-codegen-rs fmt --check`, `graphql-codegen-rs audit --json`, `graphql-codegen-rs manifest`, `graphql-codegen-rs validate`, `graphql-codegen-rs diff`, or `graphql-codegen-rs --config codegen.yml`.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;

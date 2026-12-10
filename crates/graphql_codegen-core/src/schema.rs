@@ -710,6 +710,13 @@ impl Schema {
         matches!(self.get(name).map(|t| &t.def), Some(TypeDef::Union(_)))
     }
 
+    pub fn is_abstract(&self, name: &str) -> bool {
+        matches!(
+            self.get(name).map(|t| &t.def),
+            Some(TypeDef::Interface(_) | TypeDef::Union(_))
+        )
+    }
+
     pub fn is_composite(&self, name: &str) -> bool {
         matches!(
             self.get(name).map(|t| &t.def),

@@ -1,0 +1,1 @@
+subscription WatchCustoms($shipmentId: ID!) { customsStatusStream(shipmentId: $shipmentId) { ...ShipmentCard } }

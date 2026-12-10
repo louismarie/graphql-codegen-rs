@@ -1,0 +1,6 @@
+query GetAccountBySlug($lookup: AccountLookupInput!) {
+  account(lookup: $lookup) { id slug tier createdAt }
+}
+query ListAllAccounts($limit: Int = 20) {
+  accounts(limit: $limit) { id slug tier }
+}

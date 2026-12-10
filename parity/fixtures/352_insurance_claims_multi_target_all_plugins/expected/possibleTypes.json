@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "CoveredPolicy": [
+      "AutoPolicy",
+      "PropertyPolicy"
+    ],
+    "PolicyDocument": [
+      "AutoPolicy",
+      "PropertyPolicy"
+    ]
+  }
+}

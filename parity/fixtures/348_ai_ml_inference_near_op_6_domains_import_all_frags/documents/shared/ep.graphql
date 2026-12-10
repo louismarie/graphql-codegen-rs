@@ -1,0 +1,1 @@
+fragment EpCore on InferenceEndpoint { id region modelName state }

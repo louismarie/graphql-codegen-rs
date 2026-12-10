@@ -1,0 +1,4 @@
+{
+  "sha256:ef6cbc161c666c74351b18da59a2f35652b29b03974df29a3033893cadcedbe1": "fragment ProductSummary on Product { currency id name price sku } query ListCatalogProducts($filter: CatalogFilterInput, $first: Int) { products(first: $first, filter: $filter) { edges { cursor node { reviews(limit: 5) { body createdAt id rating } ...ProductSummary } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:935075d8715f7b4b97e447ff50f3c4695c848794c5ae17801aa56910aa91dc15": "query SearchCatalogHits($limit: Int = 10, $term: String!) { searchCatalog(term: $term, limit: $limit) { __typename ... on BundleHit { bundleCode discountPct id } ... on DeepAnalyticsHit { cohort events(limit: 3) { id rating } id } ... on Product { id name price sku } } }"
+}

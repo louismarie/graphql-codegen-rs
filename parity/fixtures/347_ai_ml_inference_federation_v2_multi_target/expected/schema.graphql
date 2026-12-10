@@ -1,0 +1,74 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+scalar BigInt
+
+interface ComputeResource {
+  id: ID!
+  region: String!
+}
+
+scalar DateTime
+
+enum DeploymentState {
+  DRAINING
+  PROVISIONING
+  READY
+  SCALING
+}
+
+type EndpointConnection {
+  edges: [EndpointEdge!]!
+  nodes: [InferenceEndpoint!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type EndpointEdge {
+  cursor: String!
+  node: InferenceEndpoint!
+}
+
+type InferenceEndpoint implements ComputeResource {
+  config: JSON!
+  id: ID!
+  modelName: String!
+  region: String!
+  state: DeploymentState!
+  tokensProcessed: BigInt!
+  updatedAt: DateTime!
+}
+
+scalar JSON
+
+input ModelTargetInput @oneOf {
+  alias: String
+  modelId: ID
+}
+
+type Mutation {
+  scaleEndpoint(minReplicas: Int!, target: ModelTargetInput!): InferenceEndpoint!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  endpoint(target: ModelTargetInput!): InferenceEndpoint
+  endpoints(after: String, first: Int): EndpointConnection!
+  recentTraces(endpointId: ID!, limit: Int = 25): [TraceEvent!]!
+}
+
+type Subscription {
+  traceStream(endpointId: ID!): TraceEvent!
+}
+
+type TraceEvent {
+  id: ID!
+  latencyMs: Int!
+  recordedAt: DateTime!
+  tokenCount: Int!
+}

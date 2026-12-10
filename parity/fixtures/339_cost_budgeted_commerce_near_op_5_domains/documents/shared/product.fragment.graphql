@@ -1,0 +1,1 @@
+fragment SharedProd on Product { id sku name price currency }

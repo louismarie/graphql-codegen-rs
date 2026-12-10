@@ -1,0 +1,1 @@
+subscription WatchSpecimens($protocolCode: String!) { specimenUpdated(protocolCode: $protocolCode) { ...SpecimenCard } }

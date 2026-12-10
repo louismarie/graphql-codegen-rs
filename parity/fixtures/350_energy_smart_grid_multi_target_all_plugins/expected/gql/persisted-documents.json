@@ -1,0 +1,6 @@
+{
+  "sha256:55461e957a7a867aaf483a5907a22c6f669177c81abaadd94378ac40773610e0": "fragment MeterCard on SmartMeter { currentKw id lastReadingAt serialNumber status substationCode } mutation DispatchGridCurtailment($meterId: ID!, $targetKw: Decimal!) { dispatchCurtailment(meterId: $meterId, targetKw: $targetKw) { ...MeterCard } }",
+  "sha256:317b2bd1f3b43122bf663295547c28428bd3ab5907278f252ed978c7777a8107": "fragment MeterCard on SmartMeter { currentKw id lastReadingAt serialNumber status substationCode } query ListSmartMeters($first: Int = 50) { meters(first: $first) { edges { cursor node { ...MeterCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:462922f3cfd0c1745d9fa18d6a533117044a0ff69ba7f9e2b826a28f09c1ca9c": "query MeterHistory($limit: Int = 24, $meterId: ID!) { readings(meterId: $meterId, limit: $limit) { capturedAt id kwh } }",
+  "sha256:e6453ae0cca3f0aaa84e29e41097115703f83327a1389c319f1c6fa9f082c10b": "subscription LiveReading($meterId: ID!) { liveMeterReading(meterId: $meterId) { capturedAt id kwh } }"
+}

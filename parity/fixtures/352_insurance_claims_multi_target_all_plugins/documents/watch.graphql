@@ -1,0 +1,1 @@
+subscription WatchClaimState($claimId: ID!) { claimStateChanged(claimId: $claimId) { ...ClaimSummary } }

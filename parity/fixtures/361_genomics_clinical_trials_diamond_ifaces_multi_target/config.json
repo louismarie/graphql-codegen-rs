@@ -1,0 +1,10 @@
+{
+  "useTypeImports": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    }
+  }
+}

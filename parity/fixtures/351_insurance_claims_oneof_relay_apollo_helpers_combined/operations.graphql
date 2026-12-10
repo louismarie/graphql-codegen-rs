@@ -1,0 +1,22 @@
+query ListOpenClaims($first: Int = 20) {
+  claims(first: $first, state: OPEN) {
+    totalCount
+    edges {
+      cursor
+      node {
+        id
+        claimNumber
+        state
+        claimedAmount
+        policy {
+          __typename
+          ... on AutoPolicy { id policyNumber vin }
+          ... on PropertyPolicy { id policyNumber parcelId }
+        }
+      }
+    }
+  }
+}
+mutation SettleInsuranceClaim($claimId: ID!, $amount: Money!, $method: SettlementMethodInput!) {
+  settleClaim(claimId: $claimId, amount: $amount, method: $method) { id claimNumber state }
+}

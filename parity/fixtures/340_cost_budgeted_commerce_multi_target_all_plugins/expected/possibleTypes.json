@@ -1,0 +1,13 @@
+{
+  "possibleTypes": {
+    "CatalogSearchHit": [
+      "BundleHit",
+      "DeepAnalyticsHit",
+      "Product"
+    ],
+    "Node": [
+      "Product",
+      "Review"
+    ]
+  }
+}

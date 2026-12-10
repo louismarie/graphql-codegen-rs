@@ -1,0 +1,5 @@
+{
+  "sha256:33b0cdbe8c8bdd6e18bd851b15046420f8217f841ab565e16176a3cdac7b203d": "fragment FillSummary on TradeFill { executedAt fillPrice id quantity side symbol } mutation SubmitDeskOrder($pricing: OrderPriceInput!, $quantity: Decimal!, $side: Side!, $symbol: String!) { submitOrder( symbol: $symbol side: $side quantity: $quantity pricing: $pricing ) { ...FillSummary } }",
+  "sha256:080d8fd29bd92a91fcaeacf804b49a0b43b184df081c8302de4686c76dd3e6f4": "fragment FillSummary on TradeFill { executedAt fillPrice id quantity side symbol } query ListDeskFills($first: Int = 50, $symbol: String!) { fills(symbol: $symbol, first: $first) { edges { cursor node { ...FillSummary } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:9e1460b528dc4623cb63f1de21b096554e563ac1794d5e35c9a433ee0e767d50": "fragment FillSummary on TradeFill { executedAt fillPrice id quantity side symbol } subscription WatchMarketTape($symbol: String!) { tape(symbol: $symbol) { ...FillSummary } }"
+}

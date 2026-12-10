@@ -1,0 +1,6 @@
+mutation UpdateAccountBilling($accountId: UUID!, $input: UpdateBillingInput!) {
+  updateBilling(accountId: $accountId, input: $input) { id slug tier }
+}
+subscription OnAccountUpdated($accountId: UUID!) {
+  accountUpdated(accountId: $accountId) { id slug tier }
+}

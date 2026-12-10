@@ -1,0 +1,6 @@
+query FetchProductImmutable($id: ID!) {
+  product(id: $id) { id sku name price currency reviews(limit: 5) { id rating body createdAt } }
+}
+mutation OrderProductImmutable($productId: ID!, $payment: CheckoutPaymentInput!) {
+  placeQuickOrder(productId: $productId, payment: $payment) { id sku price }
+}

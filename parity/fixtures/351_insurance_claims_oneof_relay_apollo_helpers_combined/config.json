@@ -1,0 +1,11 @@
+{
+  "useTypeImports": true,
+  "immutableTypes": true,
+  "enumsAsConst": true,
+  "requireKeyFields": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Money": "number"
+  }
+}

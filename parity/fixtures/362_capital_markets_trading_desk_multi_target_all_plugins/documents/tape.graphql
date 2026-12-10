@@ -1,0 +1,1 @@
+subscription WatchMarketTape($symbol: String!) { tape(symbol: $symbol) { ...FillSummary } }

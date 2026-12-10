@@ -1,0 +1,4 @@
+{
+  "sha256:3ca6be43f7fca9b17899cb04fa5ee83de77a9eb189e3b2d976ee0672ed1f21a9": "fragment MemberRow on Member { createdAt displayName id role } query LoadAccountV2($lookup: AccountLookupInput!) { account(lookup: $lookup) { id members(first: 20, statusFilter: \"ACTIVE\") { ...MemberRow } slug tier } }",
+  "sha256:05093ba759998b843a65c558cb09b4ec8270ef1de733f5d186a6b5807b6df6c8": "mutation SaveBillingV2($accountId: UUID!, $input: UpdateBillingInput!) { updateBilling(accountId: $accountId, input: $input) { id slug tier } }"
+}

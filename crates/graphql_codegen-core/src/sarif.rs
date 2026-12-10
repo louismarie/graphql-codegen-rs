@@ -1,4 +1,5 @@
-//! OASIS SARIF 2.1.0 report emitter for `audit`, `diff`, and `compose` CI code-scanning integrations.
+//! OASIS SARIF 2.1.0 report emitter for `audit`, `diff`, `compose`, `cost`, and `migrate-plan`
+//! CI code-scanning integrations.
 //!
 //! Produces deterministic, schema-valid SARIF 2.1.0 JSON ready for direct upload to GitHub
 //! Code Scanning (`github/codeql-action/upload-sarif`) and GitLab SAST / Security dashboards.
@@ -7,7 +8,9 @@ use crate::ast::{Definition, TypeDefinition};
 use crate::audit::{AuditReport, AuditSeverity};
 use crate::cache::sha256_hex;
 use crate::compose::{CompositionReport, CompositionSeverity};
+use crate::cost::CostReport;
 use crate::diff::{ChangeType, Criticality, SchemaDiffReport};
+use crate::migrate_plan::MigrationPlanReport;
 use crate::{introspection, is_blank, parser, Source};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -814,6 +817,346 @@ pub fn compose_report_to_sarif(report: &CompositionReport) -> SarifLog {
     }
 }
 
+fn cost_rules() -> Vec<SarifRule> {
+    let make_rule = |id: &str, short: &str, full: &str, severity: &str| {
+        let mut props = BTreeMap::new();
+        props.insert(
+            "tags".to_string(),
+            serde_json::json!(["graphql", "security", "dos-protection", "query-cost"]),
+        );
+        props.insert("precision".to_string(), serde_json::json!("very-high"));
+        props.insert("security-severity".to_string(), serde_json::json!(severity));
+        SarifRule {
+            id: id.to_string(),
+            name: id.to_string(),
+            short_description: SarifMessage {
+                text: short.to_string(),
+            },
+            full_description: SarifMessage {
+                text: full.to_string(),
+            },
+            help_uri: Some(SARIF_TOOL_INFORMATION_URI.to_string()),
+            default_configuration: SarifReportingConfiguration { level: "error" },
+            properties: props,
+        }
+    };
+
+    vec![
+        make_rule(
+            "MaxCostExceeded",
+            "GraphQL operation worst-case static cost exceeds budget",
+            "Detects GraphQL operations whose worst-case static complexity score (honoring @cost, @listSize, sizedFields, and worst-case union/interface branches) exceeds the configured --max-cost CI budget.",
+            "7.5",
+        ),
+        make_rule(
+            "MaxDepthExceeded",
+            "GraphQL operation selection nesting depth exceeds budget",
+            "Detects GraphQL operations whose selection nesting depth across inline fragments and fragment spreads exceeds the configured --max-depth budget.",
+            "6.5",
+        ),
+        make_rule(
+            "MaxAliasesExceeded",
+            "GraphQL operation alias count exceeds alias-bombing protection budget",
+            "Detects GraphQL operations using more field aliases than allowed by --max-aliases, mitigating alias-bombing denial-of-service queries.",
+            "7.5",
+        ),
+        make_rule(
+            "CyclicFragmentSpread",
+            "GraphQL operation references a cyclic fragment spread",
+            "Detects cyclic fragment spreads whose static complexity cannot be bounded.",
+            "8.0",
+        ),
+        make_rule(
+            "TraversalBudgetExceeded",
+            "GraphQL operation exceeded static AST traversal safety budget",
+            "Detects adversarial fragment graphs that exhaust the bounded static traversal work limit.",
+            "8.0",
+        ),
+    ]
+}
+
+/// Converts a static query cost [`CostReport`] into a schema-valid OASIS SARIF 2.1.0 [`SarifLog`].
+pub fn cost_report_to_sarif(report: &CostReport) -> SarifLog {
+    let rules = cost_rules();
+    let rule_indices: BTreeMap<&str, usize> = rules
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (r.id.as_str(), i))
+        .collect();
+
+    let mut results = Vec::with_capacity(report.violations.len());
+    for violation in &report.violations {
+        let rule_index = rule_indices.get(violation.rule).copied().unwrap_or(0);
+        let (uri, start_line, start_column) = match &violation.location {
+            Some(loc) => (
+                normalize_sarif_uri(&loc.file),
+                loc.line.max(1),
+                loc.column.max(1),
+            ),
+            None => ("operations.graphql".to_string(), 1, 1),
+        };
+
+        let mut logical_locations = vec![SarifLogicalLocation {
+            name: violation.operation_name.clone(),
+            fully_qualified_name: violation.operation_name.clone(),
+            kind: "function",
+        }];
+        if let Some(hotspot) = &violation.hotspot_path {
+            logical_locations.push(SarifLogicalLocation {
+                name: hotspot.clone(),
+                fully_qualified_name: hotspot.clone(),
+                kind: "member",
+            });
+        }
+
+        let mut partial_fingerprints = BTreeMap::new();
+        partial_fingerprints.insert(
+            "primaryLocationLineHash".to_string(),
+            fingerprint(
+                violation.rule,
+                &uri,
+                start_line,
+                start_column,
+                &violation.message,
+            ),
+        );
+
+        let mut properties = BTreeMap::new();
+        properties.insert(
+            "operationName".to_string(),
+            serde_json::json!(violation.operation_name),
+        );
+        properties.insert("actual".to_string(), serde_json::json!(violation.actual));
+        properties.insert("limit".to_string(), serde_json::json!(violation.limit));
+        if let Some(hotspot) = &violation.hotspot_path {
+            properties.insert("hotspotPath".to_string(), serde_json::json!(hotspot));
+        }
+
+        results.push(SarifResult {
+            rule_id: violation.rule.to_string(),
+            rule_index,
+            level: "error",
+            message: SarifMessage {
+                text: violation.message.clone(),
+            },
+            locations: vec![SarifLocation {
+                physical_location: SarifPhysicalLocation {
+                    artifact_location: SarifArtifactLocation { uri },
+                    region: SarifRegion {
+                        start_line,
+                        start_column,
+                    },
+                },
+                logical_locations,
+            }],
+            partial_fingerprints,
+            properties,
+        });
+    }
+
+    SarifLog {
+        schema: SARIF_SCHEMA_URI,
+        version: SARIF_VERSION,
+        runs: vec![SarifRun {
+            tool: SarifTool {
+                driver: SarifDriver {
+                    name: SARIF_TOOL_NAME.to_string(),
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                    information_uri: SARIF_TOOL_INFORMATION_URI.to_string(),
+                    rules,
+                },
+            },
+            results,
+        }],
+    }
+}
+
+/// Converts a phased [`MigrationPlanReport`] into an OASIS SARIF 2.1.0 [`SarifLog`], annotating
+/// the exact client operation `file:line:col` lines impacted by breaking or dangerous schema
+/// changes (and falling back to `default_schema_uri` when a breaking/dangerous change has zero
+/// scanned workspace callers).
+pub fn migration_plan_to_sarif(report: &MigrationPlanReport, default_schema_uri: &str) -> SarifLog {
+    let fallback_uri = normalize_sarif_uri(default_schema_uri);
+    let mut rule_meta: BTreeMap<ChangeType, Criticality> = BTreeMap::new();
+    for item in &report.impacts {
+        if item.change.criticality == Criticality::Safe {
+            continue;
+        }
+        rule_meta
+            .entry(item.change.change_type)
+            .and_modify(|crit| {
+                if item.change.criticality < *crit {
+                    *crit = item.change.criticality;
+                }
+            })
+            .or_insert(item.change.criticality);
+    }
+
+    let mut rules: Vec<SarifRule> = Vec::with_capacity(rule_meta.len());
+    let mut rule_indices: BTreeMap<ChangeType, usize> = BTreeMap::new();
+    for (idx, (ct, crit)) in rule_meta.into_iter().enumerate() {
+        let id = ct.to_string();
+        let desc = format!(
+            "Schema migration impact rule for {}: {}.",
+            id,
+            change_type_description(ct)
+        );
+        let mut props = BTreeMap::new();
+        props.insert(
+            "tags".to_string(),
+            serde_json::json!(["graphql", "schema-migration", "breaking-change"]),
+        );
+        props.insert("precision".to_string(), serde_json::json!("very-high"));
+        rules.push(SarifRule {
+            id,
+            name: change_type_pascal_name(ct),
+            short_description: SarifMessage { text: desc.clone() },
+            full_description: SarifMessage { text: desc },
+            help_uri: Some(SARIF_TOOL_INFORMATION_URI.to_string()),
+            default_configuration: SarifReportingConfiguration {
+                level: criticality_to_sarif_level(crit),
+            },
+            properties: props,
+        });
+        rule_indices.insert(ct, idx);
+    }
+
+    let mut results: Vec<SarifResult> = Vec::new();
+    for item in &report.impacts {
+        if item.change.criticality == Criticality::Safe {
+            continue;
+        }
+        let rule_id = item.change.change_type.to_string();
+        let rule_index = rule_indices
+            .get(&item.change.change_type)
+            .copied()
+            .unwrap_or(0);
+        let level = criticality_to_sarif_level(item.change.criticality);
+
+        if item.affected_operations.is_empty() {
+            let msg = format!(
+                "{} (0 workspace operations impacted). Action: {}",
+                item.change.message, item.recommended_action
+            );
+            let mut partial_fingerprints = BTreeMap::new();
+            partial_fingerprints.insert(
+                "primaryLocationLineHash".to_string(),
+                fingerprint(&rule_id, &fallback_uri, 1, 1, &msg),
+            );
+            let mut properties = BTreeMap::new();
+            properties.insert(
+                "schemaPath".to_string(),
+                serde_json::json!(item.change.path),
+            );
+            properties.insert("affectedOperations".to_string(), serde_json::json!(0));
+            results.push(SarifResult {
+                rule_id,
+                rule_index,
+                level,
+                message: SarifMessage { text: msg },
+                locations: vec![SarifLocation {
+                    physical_location: SarifPhysicalLocation {
+                        artifact_location: SarifArtifactLocation {
+                            uri: fallback_uri.clone(),
+                        },
+                        region: SarifRegion {
+                            start_line: 1,
+                            start_column: 1,
+                        },
+                    },
+                    logical_locations: vec![SarifLogicalLocation {
+                        name: item.change.path.clone(),
+                        fully_qualified_name: item.change.path.clone(),
+                        kind: "member",
+                    }],
+                }],
+                partial_fingerprints,
+                properties,
+            });
+            continue;
+        }
+
+        for op in &item.affected_operations {
+            let uri = normalize_sarif_uri(&op.location.file);
+            let start_line = op.location.line.max(1);
+            let start_column = op.location.column.max(1);
+            let msg = format!(
+                "{} — impacts {} `{}` at `{}` ({}). Action: {}",
+                item.change.message,
+                op.operation_kind,
+                op.operation_name,
+                op.field_path,
+                op.usage_kind,
+                item.recommended_action
+            );
+            let mut partial_fingerprints = BTreeMap::new();
+            partial_fingerprints.insert(
+                "primaryLocationLineHash".to_string(),
+                fingerprint(&rule_id, &uri, start_line, start_column, &msg),
+            );
+            let mut properties = BTreeMap::new();
+            properties.insert(
+                "schemaPath".to_string(),
+                serde_json::json!(item.change.path),
+            );
+            properties.insert(
+                "operationName".to_string(),
+                serde_json::json!(op.operation_name),
+            );
+            properties.insert("fieldPath".to_string(), serde_json::json!(op.field_path));
+            properties.insert("usageKind".to_string(), serde_json::json!(op.usage_kind));
+            if let Some(frag) = &op.via_fragment {
+                properties.insert("viaFragment".to_string(), serde_json::json!(frag));
+            }
+            results.push(SarifResult {
+                rule_id: rule_id.clone(),
+                rule_index,
+                level,
+                message: SarifMessage { text: msg },
+                locations: vec![SarifLocation {
+                    physical_location: SarifPhysicalLocation {
+                        artifact_location: SarifArtifactLocation { uri },
+                        region: SarifRegion {
+                            start_line,
+                            start_column,
+                        },
+                    },
+                    logical_locations: vec![
+                        SarifLogicalLocation {
+                            name: op.operation_name.clone(),
+                            fully_qualified_name: op.field_path.clone(),
+                            kind: "function",
+                        },
+                        SarifLogicalLocation {
+                            name: item.change.path.clone(),
+                            fully_qualified_name: item.change.path.clone(),
+                            kind: "member",
+                        },
+                    ],
+                }],
+                partial_fingerprints,
+                properties,
+            });
+        }
+    }
+
+    SarifLog {
+        schema: SARIF_SCHEMA_URI,
+        version: SARIF_VERSION,
+        runs: vec![SarifRun {
+            tool: SarifTool {
+                driver: SarifDriver {
+                    name: SARIF_TOOL_NAME.to_string(),
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                    information_uri: SARIF_TOOL_INFORMATION_URI.to_string(),
+                    rules,
+                },
+            },
+            results,
+        }],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -968,5 +1311,90 @@ mod tests {
             assert!(!uri.starts_with("./"), "uri must be normalized: {uri}");
             assert!(loc["region"]["startLine"].as_u64().unwrap_or(0) >= 1);
         }
+    }
+
+    #[test]
+    fn cost_sarif_maps_budget_and_alias_bombing_violations() {
+        let schema = Source::new(
+            "./schemas/api.graphql",
+            "directive @cost(weight: String!) on FIELD_DEFINITION\n\
+             directive @listSize(assumedSize: Int, slicingArguments: [String!], sizedFields: [String!]) on FIELD_DEFINITION\n\
+             type Item { id: ID! title: String! }\n\
+             type ItemConnection { edges: [ItemEdge!]! }\n\
+             type ItemEdge { node: Item! }\n\
+             type Query { items(first: Int): ItemConnection! @cost(weight: \"5\") @listSize(assumedSize: 100, slicingArguments: [\"first\"], sizedFields: [\"edges\"]) }\n",
+        );
+        let doc = Source::new(
+            "./src/expensive.graphql",
+            "\nquery HeavyFeed($n: Int) {\n  a1: items(first: $n) { edges { node { id title } } }\n  a2: items(first: $n) { edges { node { id title } } }\n  a3: items(first: $n) { edges { node { id title } } }\n}\n",
+        );
+        let opts = crate::cost::CostOptions {
+            max_cost: Some(50),
+            max_depth: Some(3),
+            max_aliases: Some(2),
+            ..crate::cost::CostOptions::default()
+        };
+        let report =
+            crate::cost::analyze_project_cost(&[schema], &[doc], &opts).expect("cost analysis");
+        assert!(!report.ok);
+        let sarif = cost_report_to_sarif(&report);
+        let val: serde_json::Value =
+            serde_json::from_str(&sarif.to_json_pretty().expect("json")).expect("parse");
+
+        assert_eq!(val["$schema"], SARIF_SCHEMA_URI);
+        assert_eq!(val["version"], "2.1.0");
+        let run = &val["runs"][0];
+        let rules = run["tool"]["driver"]["rules"].as_array().expect("rules");
+        let results = run["results"].as_array().expect("results");
+        assert_eq!(results.len(), 3);
+        assert!(results.iter().any(|r| r["ruleId"] == "MaxCostExceeded"));
+        assert!(results.iter().any(|r| r["ruleId"] == "MaxDepthExceeded"));
+        assert!(results.iter().any(|r| r["ruleId"] == "MaxAliasesExceeded"));
+        for res in results {
+            let ridx = res["ruleIndex"].as_u64().expect("ruleIndex") as usize;
+            assert_eq!(rules[ridx]["id"], res["ruleId"]);
+            assert_eq!(res["level"], "error");
+            let loc = &res["locations"][0]["physicalLocation"];
+            assert_eq!(loc["artifactLocation"]["uri"], "src/expensive.graphql");
+            assert_eq!(loc["region"]["startLine"], 2);
+        }
+    }
+
+    #[test]
+    fn migration_plan_sarif_annotates_exact_impacted_client_operation_lines() {
+        let old_src = Source::new(
+            "./schema.v1.graphql",
+            "type User { id: ID! legacyName: String! }\ntype Query { user: User }\n",
+        );
+        let new_src = Source::new(
+            "./schema.v2.graphql",
+            "type User { id: ID! displayName: String! }\ntype Query { user: User }\n",
+        );
+        let doc = Source::new(
+            "./src/profile.graphql",
+            "query LoadProfile {\n  user {\n    id\n    legacyName\n  }\n}\n",
+        );
+        let plan = crate::migrate_plan::plan_project_migration(&[old_src], &[new_src], &[doc])
+            .expect("plan");
+        let sarif = migration_plan_to_sarif(&plan, "./schema.v2.graphql");
+        let val: serde_json::Value =
+            serde_json::from_str(&sarif.to_json_pretty().expect("json")).expect("parse");
+
+        assert_eq!(val["$schema"], SARIF_SCHEMA_URI);
+        assert_eq!(val["version"], "2.1.0");
+        let run = &val["runs"][0];
+        let rules = run["tool"]["driver"]["rules"].as_array().expect("rules");
+        let results = run["results"].as_array().expect("results");
+        let field_removed = results
+            .iter()
+            .find(|r| r["ruleId"] == "FIELD_REMOVED")
+            .expect("FIELD_REMOVED");
+        let ridx = field_removed["ruleIndex"].as_u64().expect("ruleIndex") as usize;
+        assert_eq!(rules[ridx]["id"], "FIELD_REMOVED");
+        assert_eq!(field_removed["level"], "error");
+        let loc = &field_removed["locations"][0]["physicalLocation"];
+        assert_eq!(loc["artifactLocation"]["uri"], "src/profile.graphql");
+        assert_eq!(loc["region"]["startLine"], 4);
+        assert_eq!(field_removed["properties"]["operationName"], "LoadProfile");
     }
 }

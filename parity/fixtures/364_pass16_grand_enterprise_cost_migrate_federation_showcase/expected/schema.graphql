@@ -1,0 +1,79 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+
+directive @listSize(assumedSize: Int, requireOneSlicingArgument: Boolean = true, sizedFields: [String!], slicingArgumentDefaultValue: Int, slicingArguments: [String!]) on FIELD_DEFINITION
+
+type ClusterConnection {
+  edges: [ClusterEdge!]!
+  nodes: [ServiceCluster!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ClusterEdge {
+  cursor: String!
+  node: ServiceCluster!
+}
+
+type CostMetric {
+  id: ID!
+  measuredAt: DateTime!
+  operationName: String!
+  staticCost: Int!
+}
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time.html")
+
+enum EnvironmentTier {
+  DEV
+  LEGACY_QA @deprecated(reason: "Use STAGING")
+  PRODUCTION
+  STAGING
+}
+
+type IncidentNotice {
+  createdAt: DateTime!
+  id: ID!
+  summary: String!
+}
+
+scalar Money
+
+type Mutation {
+  updateClusterQuota(allocation: QuotaAllocationInput!, clusterId: ID!): ServiceCluster!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+union PlatformFeedItem = IncidentNotice | ServiceCluster
+
+interface PlatformNode {
+  id: ID!
+}
+
+type Query {
+  cluster(id: ID!): ServiceCluster
+  clusters(after: String, first: Int, last: Int): ClusterConnection!
+  platformFeed(limit: Int = 10): [PlatformFeedItem!]!
+}
+
+input QuotaAllocationInput @oneOf {
+  fixedCostBudget: Int
+  unlimitedEnterpriseTier: Boolean
+}
+
+type ServiceCluster implements PlatformNode {
+  id: ID!
+  legacyRegionCode: String @deprecated(reason: "Use region")
+  metrics(limit: Int = 20): [CostMetric!]!
+  monthlyCost: Money!
+  name: String!
+  region: String!
+  tier: EnvironmentTier!
+}
+
+type Subscription {
+  clusterCostEvents(clusterId: ID!): CostMetric!
+}

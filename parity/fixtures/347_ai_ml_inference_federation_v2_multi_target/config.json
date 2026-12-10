@@ -1,0 +1,15 @@
+{
+  "useTypeImports": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "BigInt": {
+      "input": "string | number",
+      "output": "bigint"
+    },
+    "JSON": "Record<string, unknown>"
+  }
+}

@@ -1,0 +1,2 @@
+query MeterHistory($meterId: ID!, $limit: Int = 24) { readings(meterId: $meterId, limit: $limit) { id kwh capturedAt } }
+subscription LiveReading($meterId: ID!) { liveMeterReading(meterId: $meterId) { id kwh capturedAt } }

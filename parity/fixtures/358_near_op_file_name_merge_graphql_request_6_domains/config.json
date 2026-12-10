@@ -1,0 +1,10 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "documentMode": "plainString",
+  "strictScalars": true,
+  "scalars": {
+    "Timestamp": "string",
+    "Decimal": "string"
+  }
+}

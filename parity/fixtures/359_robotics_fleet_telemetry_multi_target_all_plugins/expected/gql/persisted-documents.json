@@ -1,0 +1,5 @@
+{
+  "sha256:494d583cc6080dd376551209a2f11bb57569d035a046928bd38997b6926c73b3": "fragment BotBadge on AutonomousBot { batteryPct callsign id role } mutation AssignBotMission($botId: ID!, $target: MissionTargetInput!) { assignMission(botId: $botId, target: $target) { ...BotBadge } }",
+  "sha256:0ce8c06483a80920d950672bc4de7d939d5b4651fb2e8690c2e15f88b44613d3": "fragment BotBadge on AutonomousBot { batteryPct callsign id role } query QueryFleet($first: Int = 20) { fleet(first: $first) { edges { cursor node { frames(limit: 5) { batteryPct id recordedAt speedMps } ...BotBadge } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:9e754f1e831c95c6ee1ff1d7b16558cdbb1240ef46d341e90e00445d61d11e02": "subscription WatchTelemetry($botId: ID!) { botTelemetry(botId: $botId) { batteryPct id recordedAt speedMps } }"
+}

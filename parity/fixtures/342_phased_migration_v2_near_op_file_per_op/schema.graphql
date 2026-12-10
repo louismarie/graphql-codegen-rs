@@ -1,0 +1,67 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time.html")
+scalar UUID
+
+enum SubscriptionTier {
+  STARTER
+  GROWTH
+  LEGACY_TEAM @deprecated(reason: "Migrate to GROWTH or ENTERPRISE")
+  ENTERPRISE
+}
+
+input AccountLookupInput @oneOf {
+  accountId: UUID
+  orgSlug: String
+}
+
+input UpdateBillingInput {
+  plan: SubscriptionTier!
+  legacyBillingEmail: String @deprecated(reason: "Use billingContactEmail instead")
+  billingContactEmail: String
+}
+
+interface Entity {
+  id: UUID!
+  createdAt: DateTime!
+}
+
+type Member implements Entity {
+  id: UUID!
+  createdAt: DateTime!
+  fullName: String! @deprecated(reason: "Use displayName")
+  displayName: String!
+  role: String!
+}
+
+type WorkspaceAccount implements Entity {
+  id: UUID!
+  createdAt: DateTime!
+  slug: String!
+  tier: SubscriptionTier!
+  members(
+    first: Int
+    includeArchived: Boolean @deprecated(reason: "Use statusFilter instead")
+    statusFilter: String = "ACTIVE"
+  ): [Member!]! @listSize(assumedSize: 50, slicingArguments: ["first"])
+}
+
+type Query {
+  account(lookup: AccountLookupInput!): WorkspaceAccount
+  accounts(limit: Int = 20): [WorkspaceAccount!]! @listSize(assumedSize: 100, slicingArguments: ["limit"])
+}
+
+type Mutation {
+  updateBilling(accountId: UUID!, input: UpdateBillingInput!): WorkspaceAccount!
+}
+
+type Subscription {
+  accountUpdated(accountId: UUID!): WorkspaceAccount!
+}

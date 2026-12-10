@@ -1,0 +1,1 @@
+subscription D5Stream($id: ID!) { traceStream(endpointId: $id) { id latencyMs } }

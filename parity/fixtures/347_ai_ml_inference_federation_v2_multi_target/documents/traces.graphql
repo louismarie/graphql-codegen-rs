@@ -1,0 +1,2 @@
+query RecentMlTraces($endpointId: ID!, $limit: Int = 25) { recentTraces(endpointId: $endpointId, limit: $limit) { id latencyMs tokenCount recordedAt } }
+subscription StreamMlTraces($endpointId: ID!) { traceStream(endpointId: $endpointId) { id latencyMs tokenCount } }

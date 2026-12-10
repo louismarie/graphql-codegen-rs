@@ -1,0 +1,14 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "documentMode": "plainString",
+  "enumsAsConst": true,
+  "immutableTypes": true,
+  "avoidOptionals": true,
+  "addUnderscoreToArgsType": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "Money": "number"
+  }
+}

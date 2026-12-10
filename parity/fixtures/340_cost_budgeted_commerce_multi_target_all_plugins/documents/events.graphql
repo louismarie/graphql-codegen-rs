@@ -1,0 +1,1 @@
+subscription WatchCostPrice($sku: String!) { productPriceChanged(sku: $sku) { id sku price } }

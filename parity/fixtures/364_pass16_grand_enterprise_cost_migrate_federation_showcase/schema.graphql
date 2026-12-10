@@ -1,0 +1,86 @@
+directive @cost(weight: String!) on ARGUMENT_DEFINITION | ENUM | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | OBJECT | SCALAR
+directive @listSize(
+  assumedSize: Int
+  slicingArguments: [String!]
+  sizedFields: [String!]
+  requireOneSlicingArgument: Boolean = true
+  slicingArgumentDefaultValue: Int
+) on FIELD_DEFINITION
+
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/andimarek/date-time.html")
+scalar Money
+
+enum EnvironmentTier {
+  DEV
+  STAGING
+  LEGACY_QA @deprecated(reason: "Use STAGING")
+  PRODUCTION
+}
+
+input QuotaAllocationInput @oneOf {
+  fixedCostBudget: Int
+  unlimitedEnterpriseTier: Boolean
+}
+
+interface PlatformNode {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type CostMetric {
+  id: ID!
+  operationName: String!
+  staticCost: Int!
+  measuredAt: DateTime!
+}
+
+type ServiceCluster implements PlatformNode @cost(weight: "2") {
+  id: ID!
+  name: String!
+  legacyRegionCode: String @deprecated(reason: "Use region")
+  region: String!
+  tier: EnvironmentTier!
+  monthlyCost: Money!
+  metrics(limit: Int = 20): [CostMetric!]! @listSize(assumedSize: 100, slicingArguments: ["limit"])
+}
+
+type ClusterEdge {
+  cursor: String!
+  node: ServiceCluster!
+}
+
+type ClusterConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [ClusterEdge!]!
+  nodes: [ServiceCluster!]!
+}
+
+type IncidentNotice {
+  id: ID!
+  summary: String!
+  createdAt: DateTime!
+}
+
+union PlatformFeedItem = ServiceCluster | IncidentNotice
+
+type Query {
+  cluster(id: ID!): ServiceCluster
+  clusters(first: Int, last: Int, after: String): ClusterConnection!
+    @cost(weight: "5")
+    @listSize(assumedSize: 100, slicingArguments: ["first", "last"], sizedFields: ["edges", "nodes"])
+  platformFeed(limit: Int = 10): [PlatformFeedItem!]!
+    @listSize(assumedSize: 50, slicingArguments: ["limit"])
+}
+
+type Mutation {
+  updateClusterQuota(clusterId: ID!, allocation: QuotaAllocationInput!): ServiceCluster!
+}
+
+type Subscription {
+  clusterCostEvents(clusterId: ID!): CostMetric!
+}

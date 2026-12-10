@@ -1,0 +1,17 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "extension": ".generated.ts",
+    "baseTypesPath": "types.ts",
+    "fileName": "operations"
+  },
+  "nearOpBasePlugins": [
+    "typescript",
+    "typescript-apollo-client-helpers"
+  ],
+  "nearOpPlugins": [
+    "typescript-operations",
+    "typescript-graphql-request",
+    "named-operations-object"
+  ]
+}

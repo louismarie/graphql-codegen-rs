@@ -1,0 +1,18 @@
+{
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "contextType": "./context#CommerceContext",
+  "mappers": {
+    "Product": "./models#ProductRow"
+  },
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Money": {
+      "input": "number",
+      "output": "number"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+fragment FillRow on TradeFill { id symbol side quantity fillPrice executedAt }

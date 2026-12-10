@@ -1,0 +1,13 @@
+{
+  "possibleTypes": {
+    "Audited": [
+      "Biospecimen"
+    ],
+    "ClinicalEntity": [
+      "Biospecimen"
+    ],
+    "Identifiable": [
+      "Biospecimen"
+    ]
+  }
+}

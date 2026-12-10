@@ -1,0 +1,5 @@
+{
+  "sha256:0b322b1e802c5d8b43b1ca92ff5dde41b9912ba3026ecbe8a5e8013a2bb4779f": "fragment SpecimenCard on Biospecimen { id phase protocolCode sampleBarcode updatedAt } mutation AdvanceSpecimenPhase($phase: TrialPhase!, $specimenId: ID!) { advanceTrialPhase(specimenId: $specimenId, phase: $phase) { ...SpecimenCard } }",
+  "sha256:1fb30565186e500bdcf3bd2ed50673c2a4f47cf0bafe9188a48e9a3319cd3346": "fragment SpecimenCard on Biospecimen { id phase protocolCode sampleBarcode updatedAt } query ListClinicalSpecimens($first: Int = 50) { clinicalEntities { __typename id protocolCode ... on Biospecimen { phase sampleBarcode } } specimens(first: $first) { edges { cursor node { ...SpecimenCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:13a59c23123832e30a66e3b24eddf4b96203ae75fd4871c152a67f331101e208": "fragment SpecimenCard on Biospecimen { id phase protocolCode sampleBarcode updatedAt } subscription WatchSpecimens($protocolCode: String!) { specimenUpdated(protocolCode: $protocolCode) { ...SpecimenCard } }"
+}

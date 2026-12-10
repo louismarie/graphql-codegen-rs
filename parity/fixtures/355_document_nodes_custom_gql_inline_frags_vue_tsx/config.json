@@ -1,0 +1,11 @@
+{
+  "useTypeImports": true,
+  "documentMode": "graphQLTag",
+  "gqlImport": "graphql-tag#gql",
+  "inlineReferencedFragmentsInFragmentDocuments": true,
+  "namePrefix": "Bot",
+  "nameSuffix": "Gql",
+  "fragmentPrefix": "BotFrag",
+  "fragmentSuffix": "Gql",
+  "pureMagicComment": true
+}

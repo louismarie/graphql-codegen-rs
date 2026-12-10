@@ -6,11 +6,11 @@
       "operations_bytes": 36122,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 9.359562,
-      "rust_min_ms": 7.211763,
+      "rust_median_ms": 13.64512,
+      "rust_min_ms": 13.067445000000001,
       "oracle_iters": 3,
-      "upstream_median_ms": 344.6966439999999,
-      "speedup": 36.82828790492545
+      "upstream_median_ms": 292.95692099999997,
+      "speedup": 21.469721116413776
     },
     {
       "fixture": "91_stress_1000_types",
@@ -18,11 +18,11 @@
       "operations_bytes": 156097,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 68.61102600000001,
-      "rust_min_ms": 62.62037099999999,
+      "rust_median_ms": 99.718676,
+      "rust_min_ms": 85.574922,
       "oracle_iters": 3,
-      "upstream_median_ms": 640.3460140000007,
-      "speedup": 9.33298991914216
+      "upstream_median_ms": 852.7218489999996,
+      "speedup": 8.551275279667768
     },
     {
       "fixture": "92_stress_500_vue_ts_files",
@@ -30,11 +30,11 @@
       "operations_bytes": 152869,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 32.326642,
-      "rust_min_ms": 21.151715000000003,
+      "rust_median_ms": 55.209270999999994,
+      "rust_min_ms": 45.901932,
       "oracle_iters": 3,
-      "upstream_median_ms": 1673.540962,
-      "speedup": 51.76971248668513
+      "upstream_median_ms": 2662.7511369999993,
+      "speedup": 48.230144842883355
     },
     {
       "fixture": "60_stress_2000_types_enterprise",
@@ -42,11 +42,11 @@
       "operations_bytes": 272935,
       "resolvers_bytes": 0,
       "rust_iters": 15,
-      "rust_median_ms": 88.367819,
-      "rust_min_ms": 73.607018,
+      "rust_median_ms": 143.29773300000002,
+      "rust_min_ms": 123.128544,
       "oracle_iters": 3,
-      "upstream_median_ms": 1289.5784440000002,
-      "speedup": 14.593303971890494
+      "upstream_median_ms": 2311.5972279999996,
+      "speedup": 16.13142915526793
     },
     {
       "fixture": "75_stress_resolvers_500_types",
@@ -54,19 +54,19 @@
       "operations_bytes": 0,
       "resolvers_bytes": 362669,
       "rust_iters": 15,
-      "rust_median_ms": 25.589484,
-      "rust_min_ms": 22.281830999999997,
+      "rust_median_ms": 33.26041,
+      "rust_min_ms": 27.656836000000002,
       "oracle_iters": 3,
-      "upstream_median_ms": 260.798802,
-      "speedup": 10.191639737635978
+      "upstream_median_ms": 623.7086190000005,
+      "speedup": 18.75228293938651
     }
   ],
   "incremental_watch": {
     "workspace_files": 500,
     "affected_files": 1,
     "iters": 15,
-    "median_ms": 0.090241,
-    "min_ms": 0.086632
+    "median_ms": 0.125837,
+    "min_ms": 0.110123
   },
   "monorepo_1000": {
     "total_files": 1000,
@@ -75,18 +75,18 @@
     "graphql_files": 346,
     "generated_files": 1001,
     "generated_bytes": 553537,
-    "cold_in_process_median_ms": 96.846582,
-    "cold_in_process_min_ms": 82.923699,
-    "cold_cli_ms": 487.140699,
-    "warm_cache_cli_ms": 396.147284,
-    "upstream_cold_median_ms": 3672.361225,
-    "cold_speedup": 37.91936843986915,
+    "cold_in_process_median_ms": 169.804428,
+    "cold_in_process_min_ms": 123.961775,
+    "cold_cli_ms": 953.914939,
+    "warm_cache_cli_ms": 846.655299,
+    "upstream_cold_median_ms": 11223.669590999998,
+    "cold_speedup": 66.09762609370821,
     "warm_watch_leaf_affected": 1,
-    "warm_watch_leaf_median_ms": 0.09557500000000001,
-    "warm_watch_leaf_min_ms": 0.088608,
+    "warm_watch_leaf_median_ms": 0.11349,
+    "warm_watch_leaf_min_ms": 0.10329400000000001,
     "warm_watch_fragment_affected": 11,
-    "warm_watch_fragment_median_ms": 0.7546160000000001,
-    "warm_watch_fragment_min_ms": 0.733122,
+    "warm_watch_fragment_median_ms": 0.943774,
+    "warm_watch_fragment_min_ms": 0.735801,
     "iters": 15
   }
 }

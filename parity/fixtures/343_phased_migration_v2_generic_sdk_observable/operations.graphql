@@ -1,0 +1,9 @@
+query FetchAccount($lookup: AccountLookupInput!) {
+  account(lookup: $lookup) { id slug tier members(first: 10) { id displayName role } }
+}
+mutation PatchBilling($accountId: UUID!, $input: UpdateBillingInput!) {
+  updateBilling(accountId: $accountId, input: $input) { id slug tier }
+}
+subscription StreamAccount($accountId: UUID!) {
+  accountUpdated(accountId: $accountId) { id slug tier }
+}

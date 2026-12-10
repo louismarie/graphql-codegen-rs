@@ -1,0 +1,16 @@
+{
+  "useTypeImports": true,
+  "documentMode": "documentNodeImportFragments",
+  "pureMagicComment": true,
+  "namePrefix": "V2",
+  "nameSuffix": "Document",
+  "fragmentPrefix": "V2Frag",
+  "fragmentSuffix": "Document",
+  "identifierName": "MigrationV2Ops",
+  "useConsts": true,
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

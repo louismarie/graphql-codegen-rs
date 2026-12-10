@@ -1,0 +1,19 @@
+fragment AutoFields on AutoPolicy { id policyNumber vin }
+fragment PropFields on PropertyPolicy { id policyNumber parcelId }
+query GetClaimDetails($id: ID!) {
+  claim(id: $id) {
+    id
+    claimNumber
+    state
+    claimedAmount
+    filedAt
+    policy {
+      __typename
+      ...AutoFields
+      ...PropFields
+    }
+  }
+}
+mutation PayClaim($claimId: ID!, $amount: Money!, $method: SettlementMethodInput!) {
+  settleClaim(claimId: $claimId, amount: $amount, method: $method) { id state }
+}

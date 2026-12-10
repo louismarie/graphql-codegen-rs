@@ -1,0 +1,1 @@
+export const M1 = /* GraphQL */ `mutation DeskSubmitOrder($symbol: String!, $side: Side!, $quantity: Decimal!, $pricing: OrderPriceInput!) { submitOrder(symbol: $symbol, side: $side, quantity: $quantity, pricing: $pricing) { ...FillRow } }`;

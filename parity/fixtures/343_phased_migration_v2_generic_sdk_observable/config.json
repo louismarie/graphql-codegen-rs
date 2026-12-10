@@ -1,0 +1,12 @@
+{
+  "useTypeImports": true,
+  "rawRequest": true,
+  "documentMode": "graphQLTag",
+  "gqlImport": "graphql-tag#gql",
+  "usingObservableFrom": "import type { Observable } from './observable';",
+  "strictScalars": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

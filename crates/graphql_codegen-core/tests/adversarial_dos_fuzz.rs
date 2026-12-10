@@ -1,9 +1,10 @@
 #![forbid(unsafe_code)]
 
 use graphql_codegen_core::{
-    audit_project, build_schema, format_graphql, generate, generate_with,
-    generate_with_output_path, parse_documents, parser, validate_documents, AuditOptions,
-    AvoidOptionals, CodegenConfig, CodegenRequest, DocumentMode, InlineFragmentTypes, Plugin,
+    analyze_project_cost, audit_project, build_schema, cost_report_to_sarif, format_graphql,
+    generate, generate_with, generate_with_output_path, migration_plan_to_sarif, parse_documents,
+    parser, plan_project_migration, validate_documents, AuditOptions, AvoidOptionals,
+    CodegenConfig, CodegenRequest, CostOptions, DocumentMode, InlineFragmentTypes, Plugin,
     SkipDocumentsValidation, Source,
 };
 use proptest::prelude::*;
@@ -704,4 +705,116 @@ proptest! {
         prop_assert_eq!(t1.as_ref().ok(), t2.as_ref().ok());
         prop_assert!(t1.is_ok());
     }
+}
+
+#[test]
+fn adversarial_cost_analyzer_handles_120_member_union_diamond_dag_and_alias_bombs() {
+    let mut sdl = String::from(
+        "directive @cost(weight: String!) on OBJECT | FIELD_DEFINITION\n\
+         directive @listSize(assumedSize: Int, slicingArguments: [String!]) on FIELD_DEFINITION\n",
+    );
+    let mut members = Vec::with_capacity(120);
+    for i in 0..120 {
+        let extra = if i == 119 {
+            " @cost(weight: \"50\")"
+        } else {
+            ""
+        };
+        sdl.push_str(&format!(
+            "type Member{i}{extra} {{ id: ID! items(limit: Int): [Member{i}!]! @listSize(assumedSize: 10, slicingArguments: [\"limit\"]) }}\n"
+        ));
+        members.push(format!("Member{i}"));
+    }
+    sdl.push_str(&format!("union MegaUnion = {}\n", members.join(" | ")));
+    sdl.push_str("type Query { search(limit: Int): [MegaUnion!]! @listSize(assumedSize: 10, slicingArguments: [\"limit\"]) }\n");
+
+    let mut ops = String::from(
+        "query MegaUnionQuery {\n  search(limit: 3) {\n    __typename\n    ... on Member0 { id }\n    ... on Member119 { id items(limit: 4) { id } }\n  }\n}\n",
+    );
+    ops.push_str("query AliasFlood {\n");
+    for i in 0..80 {
+        ops.push_str(&format!("  a{i}: search(limit: 1) {{ __typename }}\n"));
+    }
+    ops.push_str("}\n");
+
+    let report = analyze_project_cost(
+        &[Source::new("mega.graphql", sdl)],
+        &[Source::new("ops.graphql", ops)],
+        &CostOptions::default(),
+    )
+    .expect("cost analysis must succeed cleanly");
+    assert!(!report.ok);
+    let mega = report
+        .operations
+        .iter()
+        .find(|o| o.operation_name == "MegaUnionQuery")
+        .expect("MegaUnionQuery");
+    // Member119 is strictly the worst branch: search(1) + 3 * (Member119(50) + id(1) + items(1 + 4*(Member119(50) + id(1))))
+    // = 1 + 3 * (50 + 1 + 1 + 204) = 1 + 3 * 256 = 769
+    assert_eq!(mega.cost, 769);
+    assert!(mega
+        .hotspots
+        .iter()
+        .any(|h| h.worst_branch.as_deref() == Some("Member119")));
+
+    let sarif = cost_report_to_sarif(&report);
+    let sarif_json = sarif.to_json_pretty().expect("sarif json");
+    assert!(sarif_json.contains("MaxAliasesExceeded"));
+}
+
+#[test]
+fn adversarial_migrate_plan_handles_recursive_inputs_and_cyclic_fragments() {
+    let old_sdl = r#"
+input FilterNode {
+  and: [FilterNode!]
+  or: [FilterNode!]
+  legacyTerm: String
+}
+type Node {
+  id: ID!
+  legacyLabel: String
+  parent: Node
+}
+type Query {
+  search(filter: FilterNode): [Node!]!
+}
+"#;
+    let new_sdl = r#"
+input FilterNode {
+  and: [FilterNode!]
+  or: [FilterNode!]
+  term: String!
+}
+type Node {
+  id: ID!
+  label: String!
+  parent: Node
+}
+type Query {
+  search(filter: FilterNode): [Node!]!
+}
+"#;
+    let docs = vec![Source::new(
+        "src/cyclic.graphql",
+        "fragment A on Node { id legacyLabel parent { ...B } }\n\
+         fragment B on Node { parent { ...A } }\n\
+         query RecursiveSearch($f: FilterNode) { search(filter: $f) { ...A } }\n",
+    )];
+    let plan1 = plan_project_migration(
+        &[Source::new("old.graphql", old_sdl)],
+        &[Source::new("new.graphql", new_sdl)],
+        &docs,
+    )
+    .expect("plan 1");
+    let plan2 = plan_project_migration(
+        &[Source::new("old.graphql", old_sdl)],
+        &[Source::new("new.graphql", new_sdl)],
+        &docs,
+    )
+    .expect("plan 2");
+    assert_eq!(plan1, plan2);
+    assert!(plan1.summary.affected_operations >= 1);
+    let sarif = migration_plan_to_sarif(&plan1, "new.graphql");
+    assert_eq!(sarif.version, "2.1.0");
+    assert!(!sarif.runs[0].results.is_empty());
 }
