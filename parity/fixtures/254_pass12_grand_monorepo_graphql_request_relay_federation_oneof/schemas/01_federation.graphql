@@ -1,0 +1,14 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.6", import: ["@key", "@shareable", "@override", "@inaccessible", "@tag"])
+
+scalar DateTime
+scalar JSON
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo @shareable {
+  hasNextPage: Boolean!
+  endCursor: String
+}

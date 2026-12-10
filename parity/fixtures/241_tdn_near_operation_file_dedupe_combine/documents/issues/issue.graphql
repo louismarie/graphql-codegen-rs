@@ -1,0 +1,15 @@
+fragment IssueRow on Issue {
+  id
+  title
+  priority
+  updatedAt
+  assignee {
+    ...MemberBadge
+  }
+}
+
+query GetIssueById($id: ID!) {
+  issue(id: $id) {
+    ...IssueRow
+  }
+}

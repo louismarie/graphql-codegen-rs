@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "Entry": [
+      "Fee",
+      "Transfer"
+    ],
+    "LedgerItem": [
+      "Fee",
+      "Transfer"
+    ]
+  }
+}

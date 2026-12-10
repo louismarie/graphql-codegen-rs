@@ -46,6 +46,8 @@ jobs:
         run: cargo run --locked -p graphql_codegen-parity -- verify --strict --live-oracle
       - name: Generic SDK strict tsc & live Node HTTP execution
         run: CI_LIVE_ORACLE=1 cargo test --locked -p graphql_codegen-cli --test generic_sdk_http
+      - name: GraphQL Request SDK strict tsc & live Node HTTP execution
+        run: CI_LIVE_ORACLE=1 cargo test --locked -p graphql_codegen-cli --test graphql_request_http
       - name: Verify npm wrapper CLI launcher
         run: |
           cargo build --release -p graphql_codegen-cli

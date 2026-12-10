@@ -1,0 +1,8 @@
+{
+  "mode": "graphql-request",
+  "add": [
+    {
+      "content": "/* Generated GraphQL-Request External SDK */"
+    }
+  ]
+}

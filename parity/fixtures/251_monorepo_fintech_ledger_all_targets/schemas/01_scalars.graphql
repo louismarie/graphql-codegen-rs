@@ -1,0 +1,4 @@
+scalar DateTime
+scalar Decimal
+enum LedgerSide { DEBIT CREDIT }
+interface Entry { id: ID! postedAt: DateTime! }

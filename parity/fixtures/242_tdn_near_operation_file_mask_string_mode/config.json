@@ -1,0 +1,8 @@
+{
+  "useTypeImports": true,
+  "inlineFragmentTypes": "mask",
+  "documentMode": "string",
+  "scalars": {
+    "DateTime": "string"
+  }
+}

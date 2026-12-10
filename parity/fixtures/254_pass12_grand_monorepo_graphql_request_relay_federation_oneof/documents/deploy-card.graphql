@@ -1,0 +1,6 @@
+fragment DeployCard on Deployment {
+  id
+  service
+  state
+  createdAt
+}

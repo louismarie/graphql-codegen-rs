@@ -21,6 +21,7 @@ pub mod extract;
 pub mod format;
 pub mod fragment_matcher;
 pub mod generic_sdk;
+pub mod graphql_request;
 pub mod introspection;
 pub mod lexer;
 pub mod mappers;
@@ -147,6 +148,9 @@ pub enum Plugin {
     /// `@graphql-codegen/typescript-generic-sdk` (transport-agnostic typed GraphQL SDK)
     #[serde(rename = "typescript-generic-sdk")]
     TypescriptGenericSdk,
+    /// `@graphql-codegen/typescript-graphql-request` (`graphql-request` typed GraphQL SDK)
+    #[serde(rename = "typescript-graphql-request")]
+    TypescriptGraphqlRequest,
     /// `@graphql-codegen/typescript-resolvers` (backend GraphQL server resolvers)
     #[serde(rename = "typescript-resolvers")]
     TypescriptResolvers,
@@ -183,6 +187,9 @@ impl Plugin {
             "typescript-generic-sdk" | "@graphql-codegen/typescript-generic-sdk" => {
                 Ok(Plugin::TypescriptGenericSdk)
             }
+            "typescript-graphql-request" | "@graphql-codegen/typescript-graphql-request" => {
+                Ok(Plugin::TypescriptGraphqlRequest)
+            }
             "typescript-resolvers" | "@graphql-codegen/typescript-resolvers" => {
                 Ok(Plugin::TypescriptResolvers)
             }
@@ -194,7 +201,7 @@ impl Plugin {
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -217,6 +224,7 @@ impl Plugin {
             Plugin::TypescriptVueApollo => "typescript-vue-apollo",
             Plugin::TypescriptReactApollo => "typescript-react-apollo",
             Plugin::TypescriptGenericSdk => "typescript-generic-sdk",
+            Plugin::TypescriptGraphqlRequest => "typescript-graphql-request",
             Plugin::TypescriptResolvers => "typescript-resolvers",
             Plugin::FragmentMatcher => "fragment-matcher",
             Plugin::SchemaAst => "schema-ast",
@@ -551,6 +559,12 @@ pub fn generate_with_output_path(
             Plugin::TypescriptGenericSdk => {
                 generic_sdk::generic_sdk_plugin(effective_schema, documents, config, output_path)?
             }
+            Plugin::TypescriptGraphqlRequest => graphql_request::graphql_request_plugin(
+                effective_schema,
+                documents,
+                config,
+                output_path,
+            )?,
             Plugin::TypescriptResolvers => resolvers::resolvers_plugin(effective_schema, config)?,
             Plugin::FragmentMatcher => {
                 fragment_matcher::fragment_matcher_plugin(effective_schema, config, output_path)?

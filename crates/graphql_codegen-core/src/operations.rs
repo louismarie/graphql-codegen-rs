@@ -2062,6 +2062,7 @@ impl<'a> Ctx<'a> {
         let mut require_typename = false;
         let mut conditional_typename = false;
         let mut inline_conditional = false;
+        let mut expanded_usages: HashSet<(String, Vec<String>)> = HashSet::new();
         let mut queue = nodes;
         let mut i = 0usize;
         while i < queue.len() {
@@ -2129,6 +2130,16 @@ impl<'a> Ctx<'a> {
                         )));
                     }
                     if applies {
+                        let usage_key = (
+                            u.type_name.clone(),
+                            u.fragment_directives
+                                .iter()
+                                .map(|d| crate::ast::print_directive(d))
+                                .collect::<Vec<_>>(),
+                        );
+                        if !expanded_usages.insert(usage_key) {
+                            continue;
+                        }
                         let (by_type, conditional) =
                             self.flatten_selection_set(u.selection_nodes.clone(), parent, 0)?;
                         if let Some(v) = by_type.get(&parent) {

@@ -61,6 +61,7 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/typescript-operations',
   '@graphql-codegen/typescript-resolvers',
   '@graphql-codegen/typescript-generic-sdk',
+  '@graphql-codegen/typescript-graphql-request',
   '@graphql-codegen/typed-document-node',
   '@graphql-codegen/fragment-matcher',
   '@graphql-codegen/introspection',
@@ -69,6 +70,7 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/near-operation-file-preset',
   '@vue/compiler-sfc',
   'graphql',
+  'graphql-request',
   'typescript',
 ];
 
@@ -171,8 +173,10 @@ function loadFixture(dir) {
     resolversConfig: meta.resolversConfig ?? null,
     introspectionConfig: meta.introspectionConfig ?? null,
     sdkConfig: meta.sdkConfig ?? null,
+    graphqlRequestConfig: meta.graphqlRequestConfig ?? null,
     includeFragmentMatcher: Boolean(meta.includeFragmentMatcher),
     includeSdk: Boolean(meta.includeSdk),
+    includeGraphqlRequestSdk: Boolean(meta.includeGraphqlRequestSdk),
     expectError: Boolean(meta.expectError),
     schemaPath,
     schemaJsonPath: existsSync(schemaJsonPath) ? schemaJsonPath : null,
@@ -468,6 +472,39 @@ async function runUpstreamInner(fixtureDir, fx) {
       return result;
     }
 
+    if (fx.mode === 'graphql-request') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const addAfterPlugins = (fx.addAfter ?? []).map(a => ({ add: a }));
+      const generates = {
+        [join(fixtureDir, '__oracle_gqlreq__', 'sdk.ts')]: {
+          plugins: [
+            ...addPlugins,
+            'typescript-operations',
+            'typescript-graphql-request',
+            ...addAfterPlugins,
+          ],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        config.documents = fx.documents;
+      }
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
+      }
+      return result;
+    }
+
     if (fx.mode === 'multi-target') {
       const outRoot = join(fixtureDir, '__oracle_mt__');
       const gqlDir = join(outRoot, 'gql') + '/';
@@ -509,6 +546,16 @@ async function runUpstreamInner(fixtureDir, fx) {
             'typescript-generic-sdk',
           ],
           config: fx.sdkConfig ?? fx.config,
+        };
+      }
+      if (fx.includeGraphqlRequestSdk) {
+        generates[join(outRoot, 'graphql-request-sdk.ts')] = {
+          plugins: [
+            ...addPlugins,
+            'typescript-operations',
+            'typescript-graphql-request',
+          ],
+          config: fx.graphqlRequestConfig ?? fx.config,
         };
       }
       const config = {
@@ -755,6 +802,7 @@ async function runTscProjectDirs(dirs) {
   const tdnTypes = join(ORACLE_DIR, 'node_modules', '@graphql-typed-document-node', 'core', 'typings', 'index.d.ts');
   const graphqlTypes = join(ORACLE_DIR, 'node_modules', 'graphql', 'index.d.ts');
   const graphqlTagTypes = join(ORACLE_DIR, 'node_modules', 'graphql-tag', 'lib', 'index.d.ts');
+  const graphqlRequestTypes = join(ORACLE_DIR, 'node_modules', 'graphql-request', 'build', 'entrypoints', 'main.d.ts');
   const vueApolloStub = join(ORACLE_DIR, 'stubs', 'vue-apollo-composable.d.ts');
   const vueStub = join(ORACLE_DIR, 'stubs', 'vue.d.ts');
   const apolloClientStub = join(ORACLE_DIR, 'stubs', 'apollo-client.d.ts');
@@ -779,6 +827,7 @@ async function runTscProjectDirs(dirs) {
             '@graphql-typed-document-node/core': [tdnTypes],
             graphql: [graphqlTypes],
             'graphql-tag': [graphqlTagTypes],
+            'graphql-request': [graphqlRequestTypes],
             '@vue/apollo-composable': [vueApolloStub],
             vue: [vueStub],
             '@apollo/client': [apolloClientStub],

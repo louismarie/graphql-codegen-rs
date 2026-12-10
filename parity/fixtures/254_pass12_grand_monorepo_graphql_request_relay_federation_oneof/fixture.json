@@ -1,0 +1,72 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "add": [
+    {
+      "content": "/* Pass 12 Grand Monorepo Showcase */"
+    }
+  ],
+  "presetConfig": {
+    "fragmentMasking": true,
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "federation": true,
+    "contextType": "./context#GrandContext",
+    "mappers": {
+      "Deployment": "./models#DeploymentModel"
+    },
+    "defaultMapper": "Partial<{T}>",
+    "enumsAsConst": true,
+    "immutableTypes": true,
+    "useIndexSignature": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "JSON": {
+        "input": "Record<string, unknown>",
+        "output": "unknown"
+      }
+    }
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "rawRequest": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "JSON": {
+        "input": "Record<string, unknown>",
+        "output": "unknown"
+      }
+    }
+  },
+  "graphqlRequestConfig": {
+    "documentMode": "plainString",
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "JSON": {
+        "input": "Record<string, unknown>",
+        "output": "unknown"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "federation": true,
+  "contextType": "./context#SubgraphContext",
+  "mappers": {
+    "Product": "./models#ProductRecord",
+    "Warehouse": "./models#WarehouseRecord"
+  },
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    }
+  }
+}

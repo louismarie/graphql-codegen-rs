@@ -1,0 +1,6 @@
+mutation StarRepoRelay($repositoryId: ID!) {
+  starRepository(repositoryId: $repositoryId) {
+    id
+    stars
+  }
+}

@@ -1,0 +1,9 @@
+scalar DateTime
+interface Node { id: ID! }
+type Article implements Node { id: ID! title: String! publishedAt: DateTime! }
+type Video implements Node { id: ID! title: String! durationSec: Int! }
+union FeedEntry = Article | Video
+type Query {
+  feed(limit: Int = 10): [FeedEntry!]!
+  node(id: ID!): Node
+}

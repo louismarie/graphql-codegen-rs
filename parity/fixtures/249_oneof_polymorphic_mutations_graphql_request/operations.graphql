@@ -1,0 +1,26 @@
+query FindCustomer($by: LookupCustomerInput!) {
+  customer(by: $by) {
+    id
+    email
+    name
+  }
+}
+
+mutation ChargeCustomer(
+  $customer: LookupCustomerInput!
+  $method: PaymentMethodInput!
+  $amountCents: Int!
+  $currency: Currency = USD
+) {
+  chargeCustomer(
+    customer: $customer
+    method: $method
+    amountCents: $amountCents
+    currency: $currency
+  ) {
+    id
+    amountCents
+    currency
+    settledAt
+  }
+}

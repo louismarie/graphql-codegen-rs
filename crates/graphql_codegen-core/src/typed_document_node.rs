@@ -196,6 +196,67 @@ pub(crate) fn clear_extension<'a>(path: &'a str, import_ext: &str) -> &'a str {
     path
 }
 
+fn parse_import_spec(spec: &str) -> (Option<&str>, Option<&str>) {
+    if spec == "gql" {
+        return (None, Some("gql"));
+    }
+    if spec.contains(".gql") {
+        return (None, Some(spec));
+    }
+    match spec.split_once('#') {
+        Some((module_name, prop_name)) => (
+            if module_name.is_empty() {
+                None
+            } else {
+                Some(module_name)
+            },
+            if prop_name.is_empty() {
+                None
+            } else {
+                Some(prop_name)
+            },
+        ),
+        None => (if spec.is_empty() { None } else { Some(spec) }, None),
+    }
+}
+
+fn generate_import_line(
+    module_name: Option<&str>,
+    prop_name: Option<&str>,
+    var_name: &str,
+    is_type_import: bool,
+    use_type_imports: bool,
+) -> Option<String> {
+    let module_name = module_name?;
+    let import_kw = if is_type_import && use_type_imports {
+        "import type"
+    } else {
+        "import"
+    };
+    match prop_name {
+        Some(prop) => {
+            if prop == var_name {
+                Some(format!("{import_kw} {{ {prop} }} from '{module_name}';"))
+            } else {
+                Some(format!(
+                    "{import_kw} {{ {prop} as {var_name} }} from '{module_name}';"
+                ))
+            }
+        }
+        None => Some(format!("{import_kw} {var_name} from '{module_name}';")),
+    }
+}
+
+fn gql_tag_ident(cfg: &CodegenConfig) -> &str {
+    let spec = cfg.gql_import.as_deref().unwrap_or("graphql-tag");
+    let (_, prop) = parse_import_spec(spec);
+    prop.unwrap_or("gql")
+}
+
+fn escape_gql_backslashes(s: &str) -> String {
+    s.replace('\\', "\\\\")
+}
+
 fn build_imports(
     cfg: &CodegenConfig,
     has_any_op: bool,
@@ -223,6 +284,9 @@ fn build_imports(
         let cleaned = clear_extension(external_from, import_ext);
         return vec![format!("import * as Operations from '{cleaned}';")];
     }
+    if mode == DocumentMode::PlainString {
+        return Vec::new();
+    }
     let import_kw = if cfg.use_type_imports {
         "import type"
     } else {
@@ -233,25 +297,25 @@ fn build_imports(
             "{import_kw} {{ DocumentTypeDecoration }} from '@graphql-typed-document-node/core';"
         )];
     }
+    let mut imports: Vec<String> = Vec::new();
     let spec = cfg
         .document_node_import
         .as_deref()
         .unwrap_or("@graphql-typed-document-node/core#TypedDocumentNode");
-    let (module_name, prop_name) = match spec.split_once('#') {
-        Some((m, p)) => (m, Some(p)),
-        None => (spec, None),
-    };
-    if module_name.is_empty() {
-        return Vec::new();
+    let (m, p) = parse_import_spec(spec);
+    if let Some(line) = generate_import_line(m, p, "DocumentNode", true, cfg.use_type_imports) {
+        imports.push(line);
     }
-    let line = match prop_name {
-        Some("DocumentNode") => format!("{import_kw} {{ DocumentNode }} from '{module_name}';"),
-        Some(prop) if !prop.is_empty() => {
-            format!("{import_kw} {{ {prop} as DocumentNode }} from '{module_name}';")
+    if mode == DocumentMode::GraphQLTag {
+        let gql_spec = cfg.gql_import.as_deref().unwrap_or("graphql-tag");
+        let (gm, gp) = parse_import_spec(gql_spec);
+        if let Some(line) = generate_import_line(gm, gp, "gql", false, cfg.use_type_imports) {
+            if !imports.contains(&line) {
+                imports.push(line);
+            }
         }
-        _ => format!("{import_kw} DocumentNode from '{module_name}';"),
-    };
-    vec![line]
+    }
+    imports
 }
 
 fn type_signature(cfg: &CodegenConfig, result_type: &str, vars_type: &str) -> String {
@@ -272,13 +336,12 @@ fn type_signature(cfg: &CodegenConfig, result_type: &str, vars_type: &str) -> St
         }
         DocumentMode::DocumentNode
         | DocumentMode::DocumentNodeImportFragments
-        | DocumentMode::GraphQLTag
-        | DocumentMode::PlainString => {
+        | DocumentMode::GraphQLTag => {
             format!(
                 " as unknown as DocumentNode<{res_prefix}{result_type}, {var_prefix}{vars_type}>"
             )
         }
-        DocumentMode::External => String::new(),
+        DocumentMode::PlainString | DocumentMode::External => String::new(),
     }
 }
 
@@ -435,20 +498,8 @@ pub(crate) fn extract_fragments_recursive(
             Selection::FragmentSpread(s) => {
                 if seen.insert(s.name.clone()) {
                     out.push(s.name.clone());
-                }
-                if let Some(frag) = fragments.get(&s.name) {
-                    let mut child_out = Vec::new();
-                    let mut child_seen = HashSet::new();
-                    extract_fragments_recursive(
-                        &frag.selection_set,
-                        fragments,
-                        &mut child_out,
-                        &mut child_seen,
-                    );
-                    for c in child_out {
-                        if seen.insert(c.clone()) {
-                            out.push(c);
-                        }
+                    if let Some(frag) = fragments.get(&s.name) {
+                        extract_fragments_recursive(&frag.selection_set, fragments, out, seen);
                     }
                 }
             }
@@ -688,9 +739,7 @@ pub(crate) fn emit_fragment_doc(
             );
             format!("export const {var_name} ={pure} {doc_json}{sig};")
         }
-        DocumentMode::DocumentNodeImportFragments
-        | DocumentMode::GraphQLTag
-        | DocumentMode::PlainString => {
+        DocumentMode::DocumentNodeImportFragments => {
             let mut direct = Vec::new();
             collect_direct_spreads(&frag.selection_set, &mut direct);
             let dep_names = dependency_names_for(&direct, graph);
@@ -707,6 +756,47 @@ pub(crate) fn emit_fragment_doc(
                 defs.join(",")
             );
             format!("export const {var_name} ={pure} {doc_json}{sig};")
+        }
+        DocumentMode::GraphQLTag => {
+            let tag = gql_tag_ident(cfg);
+            let printed = escape_gql_backslashes(&print_fragment(frag));
+            let included = if cfg.inline_referenced_fragments_in_fragment_documents {
+                let mut direct = Vec::new();
+                collect_direct_spreads(&frag.selection_set, &mut direct);
+                direct
+                    .iter()
+                    .map(|name| format!("${{{}}}", fragment_variable_name(cfg, name)))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else {
+                String::new()
+            };
+            let doc = format!("\n    {printed}\n    {included}");
+            format!("export const {var_name} ={pure} {tag}`{doc}`{sig};")
+        }
+        DocumentMode::PlainString => {
+            let mut ref_names = Vec::new();
+            let mut seen = HashSet::new();
+            extract_fragments_recursive(
+                &frag.selection_set,
+                fragments_by_name,
+                &mut ref_names,
+                &mut seen,
+            );
+            let ref_set: HashSet<&str> = ref_names.iter().map(String::as_str).collect();
+            let printed = escape_gql_backslashes(&print_fragment(frag));
+            let included_frags: Vec<String> = fragment_order
+                .iter()
+                .filter(|name| ref_set.contains(name.as_str()))
+                .filter_map(|name| fragments_by_name.get(name))
+                .map(|f| print_fragment(f))
+                .collect();
+            let doc = if included_frags.is_empty() {
+                format!("\n    {printed}\n    ")
+            } else {
+                format!("\n    {printed}\n    {}", included_frags.join("\n"))
+            };
+            format!("export const {var_name} ={pure} `{doc}`{sig};")
         }
         DocumentMode::External => String::new(),
     }
@@ -899,9 +989,7 @@ pub(crate) fn emit_operation_doc_with_meta(
             );
             format!("{export_kw} const {var_name} ={pure} {doc_json}{sig};")
         }
-        DocumentMode::DocumentNodeImportFragments
-        | DocumentMode::GraphQLTag
-        | DocumentMode::PlainString => {
+        DocumentMode::DocumentNodeImportFragments => {
             let dep_names = dependency_names_for(&fragment_names, graph);
             let mut defs = vec![operation_to_json_str(effective_op, optimize)];
             for dep in &dep_names {
@@ -922,6 +1010,32 @@ pub(crate) fn emit_operation_doc_with_meta(
                 None => format!("{{\"kind\":\"Document\",\"definitions\":{defs_str}}}"),
             };
             format!("{export_kw} const {var_name} ={pure} {doc_str}{sig};")
+        }
+        DocumentMode::GraphQLTag => {
+            let tag = gql_tag_ident(cfg);
+            let printed = escape_gql_backslashes(&print_operation(effective_op));
+            let included = fragment_names
+                .iter()
+                .map(|name| format!("${{{}}}", fragment_variable_name(cfg, name)))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let doc = format!("\n    {printed}\n    {included}");
+            format!("{export_kw} const {var_name} ={pure} {tag}`{doc}`{sig};")
+        }
+        DocumentMode::PlainString => {
+            let printed = escape_gql_backslashes(&print_operation(effective_op));
+            let included_frags: Vec<String> = fragment_order
+                .iter()
+                .filter(|name| ref_set.contains(name.as_str()))
+                .filter_map(|name| fragments_by_name.get(name))
+                .map(|f| print_fragment(f))
+                .collect();
+            let doc = if included_frags.is_empty() {
+                format!("\n    {printed}\n    ")
+            } else {
+                format!("\n    {printed}\n    {}", included_frags.join("\n"))
+            };
+            format!("{export_kw} const {var_name} ={pure} `{doc}`{sig};")
         }
         DocumentMode::External => String::new(),
     }

@@ -1,0 +1,6 @@
+{
+  "inlineReferencedFragmentsInFragmentDocuments": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

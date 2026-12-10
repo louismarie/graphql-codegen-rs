@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "MediaAsset": [
+      "Episode",
+      "Movie"
+    ],
+    "Playable": [
+      "Episode",
+      "Movie"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "documentMode": "string",
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

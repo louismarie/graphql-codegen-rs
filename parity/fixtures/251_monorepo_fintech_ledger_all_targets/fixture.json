@@ -1,0 +1,45 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "add": [
+    {
+      "content": "/* Fintech Ledger Monorepo */"
+    }
+  ],
+  "presetConfig": {
+    "fragmentMasking": true,
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "immutableTypes": true,
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string"
+    }
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "extensionsType": "unknown",
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+enum DeployState {
+  QUEUED
+  BUILDING
+  LIVE
+  FAILED
+}
+
+input DeployTargetInput @oneOf {
+  gitCommit: String
+  containerDigest: String
+  rollbackDeploymentId: ID
+}
+
+type Deployment implements Node @key(fields: "id") {
+  id: ID!
+  service: String! @shareable
+  state: DeployState! @override(from: "legacy-ci")
+  metadata: JSON
+  internalRunnerIp: String @inaccessible
+  createdAt: DateTime!
+}
+
+type DeploymentEdge {
+  cursor: String!
+  node: Deployment!
+}
+
+type DeploymentConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [DeploymentEdge!]!
+}
+
+type Incident implements Node @key(fields: "id") {
+  id: ID!
+  title: String! @tag(name: "ops")
+  createdAt: DateTime!
+}
+
+union TimelineEvent = Deployment | Incident
+
+type Query {
+  deployments(service: String!, first: Int = 20, after: String): DeploymentConnection!
+  timeline(limit: Int = 10): [TimelineEvent!]!
+}
+
+type Mutation {
+  triggerDeploy(service: String!, target: DeployTargetInput!, metadata: JSON): Deployment!
+}
+
+type Subscription {
+  deploymentChanged(service: String!): Deployment!
+}

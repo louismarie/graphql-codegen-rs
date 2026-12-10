@@ -474,20 +474,42 @@ fn print_directives(directives: &[Directive], out: &mut String) {
     }
 }
 
-fn print_arguments(args: &[Argument], out: &mut String) {
+const MAX_LINE_LENGTH: usize = 80;
+
+fn print_field_arguments(prefix_len: usize, args: &[Argument], out: &mut String) {
     if args.is_empty() {
         return;
     }
-    out.push('(');
-    for (i, a) in args.iter().enumerate() {
-        if i > 0 {
-            out.push_str(", ");
+    let rendered: Vec<String> = args
+        .iter()
+        .map(|a| {
+            let mut s = format!("{}: ", a.name);
+            print_value(&a.value, &mut s);
+            s
+        })
+        .collect();
+    let joined_len: usize =
+        rendered.iter().map(String::len).sum::<usize>() + rendered.len().saturating_sub(1) * 2;
+    if prefix_len + joined_len + 2 > MAX_LINE_LENGTH {
+        out.push_str("(\n");
+        for (i, item) in rendered.iter().enumerate() {
+            if i > 0 {
+                out.push('\n');
+            }
+            out.push_str("  ");
+            push_indented(item, "  ", out);
         }
-        out.push_str(&a.name);
-        out.push_str(": ");
-        print_value(&a.value, out);
+        out.push_str("\n)");
+    } else {
+        out.push('(');
+        for (i, item) in rendered.iter().enumerate() {
+            if i > 0 {
+                out.push_str(", ");
+            }
+            out.push_str(item);
+        }
+        out.push(')');
     }
-    out.push(')');
 }
 
 fn push_indented(text: &str, pad: &str, out: &mut String) {
@@ -511,14 +533,16 @@ fn print_selection_set_indented(set: &SelectionSet, indent_level: usize, out: &m
         out.push_str(&pad);
         match sel {
             Selection::Field(f) => {
+                let mut prefix_len = f.name.len();
                 if let Some(alias) = &f.alias {
                     out.push_str(alias);
                     out.push_str(": ");
+                    prefix_len += alias.len() + 2;
                 }
                 out.push_str(&f.name);
                 if !f.arguments.is_empty() {
                     let mut buf = String::new();
-                    print_arguments(&f.arguments, &mut buf);
+                    print_field_arguments(prefix_len, &f.arguments, &mut buf);
                     push_indented(&buf, &pad, out);
                 }
                 if !f.directives.is_empty() {

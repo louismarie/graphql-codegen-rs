@@ -1,0 +1,30 @@
+scalar DateTime
+
+type Money {
+  amountCents: Int!
+  currency: String!
+}
+
+type Product {
+  createdAt: DateTime!
+  id: ID!
+  inStock: Boolean!
+  internalCostCents: Int!
+  name: String!
+  price: Money!
+  shippingEstimate: Money!
+  sku: String!
+  weightGrams: Int!
+}
+
+type Query {
+  product(sku: String!): Product
+  products(limit: Int = 25): [Product!]!
+  warehouses: [Warehouse!]!
+}
+
+type Warehouse {
+  code: String!
+  internalAuditCode: String
+  region: String!
+}

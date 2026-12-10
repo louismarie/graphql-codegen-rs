@@ -1,0 +1,6 @@
+{
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

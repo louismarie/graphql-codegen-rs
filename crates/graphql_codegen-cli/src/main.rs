@@ -291,7 +291,7 @@ struct GenerateArgs {
     #[arg(short, long)]
     output: Option<PathBuf>,
 
-    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-generic-sdk`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
+    /// Plugin(s) to run (`typescript`, `typescript-operations`, `typed-document-node`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typescript-vue-apollo`, `typescript-react-apollo`).
     /// Defaults to `typescript-operations` when `--documents` is provided, else `typescript`.
     #[arg(short, long = "plugin")]
     plugins: Vec<String>,
@@ -1910,6 +1910,7 @@ fn plugins_depend_on_documents(plugins: &[Plugin]) -> bool {
             Plugin::TypescriptOperations
                 | Plugin::TypedDocumentNode
                 | Plugin::TypescriptGenericSdk
+                | Plugin::TypescriptGraphqlRequest
                 | Plugin::TypescriptVueApollo
                 | Plugin::TypescriptReactApollo
         )
@@ -3155,7 +3156,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, init, manifest, fmt, audit, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, init, manifest, fmt, audit, --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;

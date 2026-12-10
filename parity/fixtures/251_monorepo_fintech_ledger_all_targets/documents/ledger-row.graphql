@@ -1,0 +1,5 @@
+fragment LedgerItemRow on LedgerItem {
+  __typename
+  ... on Transfer { id postedAt amount side memo }
+  ... on Fee { id postedAt amount basisPoints }
+}

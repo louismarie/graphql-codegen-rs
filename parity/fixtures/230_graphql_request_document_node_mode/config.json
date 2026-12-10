@@ -1,0 +1,9 @@
+{
+  "documentMode": "documentNode",
+  "pureMagicComment": true,
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

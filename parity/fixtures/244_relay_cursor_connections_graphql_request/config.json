@@ -1,0 +1,9 @@
+{
+  "rawRequest": true,
+  "documentMode": "plainString",
+  "extensionsType": "unknown",
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

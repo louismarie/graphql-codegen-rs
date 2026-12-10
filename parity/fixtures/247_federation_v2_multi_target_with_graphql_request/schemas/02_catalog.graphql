@@ -1,0 +1,13 @@
+type Product @key(fields: "sku") @key(fields: "id") {
+  id: ID!
+  sku: String!
+  name: String! @shareable
+  price: Money! @override(from: "legacy-pricing")
+  internalCostCents: Int! @inaccessible
+  createdAt: DateTime!
+}
+
+extend type Query {
+  product(sku: String!): Product
+  products(limit: Int = 25): [Product!]!
+}

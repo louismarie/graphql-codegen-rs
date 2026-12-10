@@ -1,0 +1,4 @@
+fragment MemberBadge on Member {
+  id
+  handle
+}

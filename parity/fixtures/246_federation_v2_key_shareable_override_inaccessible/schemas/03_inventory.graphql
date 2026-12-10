@@ -1,0 +1,16 @@
+extend type Product @key(fields: "sku") {
+  sku: String! @external
+  weightGrams: Int! @external
+  inStock: Boolean! @shareable
+  shippingEstimate: Money! @requires(fields: "weightGrams")
+}
+
+type Warehouse @key(fields: "code") {
+  code: String!
+  region: String! @tag(name: "public")
+  internalAuditCode: String @inaccessible
+}
+
+extend type Query {
+  warehouses: [Warehouse!]!
+}

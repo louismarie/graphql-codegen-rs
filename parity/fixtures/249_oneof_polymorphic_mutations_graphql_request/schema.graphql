@@ -1,0 +1,60 @@
+scalar DateTime
+
+enum Currency {
+  USD
+  EUR
+  GBP
+}
+
+input CardPaymentInput {
+  token: String!
+  cvv: String!
+}
+
+input BankTransferInput {
+  iban: String!
+  bic: String!
+}
+
+input WalletPaymentInput {
+  provider: String!
+  accountHandle: String!
+}
+
+input PaymentMethodInput @oneOf {
+  card: CardPaymentInput
+  bankTransfer: BankTransferInput
+  wallet: WalletPaymentInput
+}
+
+input LookupCustomerInput @oneOf {
+  id: ID
+  email: String
+  externalRef: String
+}
+
+type PaymentReceipt {
+  id: ID!
+  amountCents: Int!
+  currency: Currency!
+  settledAt: DateTime!
+}
+
+type Customer {
+  id: ID!
+  email: String!
+  name: String!
+}
+
+type Query {
+  customer(by: LookupCustomerInput!): Customer
+}
+
+type Mutation {
+  chargeCustomer(
+    customer: LookupCustomerInput!
+    method: PaymentMethodInput!
+    amountCents: Int!
+    currency: Currency = USD
+  ): PaymentReceipt!
+}

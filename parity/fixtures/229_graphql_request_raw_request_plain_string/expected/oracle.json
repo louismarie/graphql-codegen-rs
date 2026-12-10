@@ -1,0 +1,31 @@
+{
+  "upstream": {
+    "@graphql-codegen/add": "8.0.0",
+    "@graphql-codegen/cli": "8.0.0",
+    "@graphql-codegen/typescript": "7.0.1",
+    "@graphql-codegen/typescript-operations": "7.0.4",
+    "@graphql-codegen/typescript-resolvers": "7.0.1",
+    "@graphql-codegen/typescript-generic-sdk": "6.0.1",
+    "@graphql-codegen/typescript-graphql-request": "8.0.2",
+    "@graphql-codegen/typed-document-node": "8.0.0",
+    "@graphql-codegen/fragment-matcher": "8.0.0",
+    "@graphql-codegen/introspection": "7.0.0",
+    "@graphql-codegen/schema-ast": "7.0.0",
+    "@graphql-codegen/client-preset": "7.0.1",
+    "@graphql-codegen/near-operation-file-preset": "6.0.2",
+    "@vue/compiler-sfc": "3.5.47",
+    "graphql": "17.1.0",
+    "graphql-request": "7.4.0",
+    "typescript": "7.0.2"
+  },
+  "mode": "graphql-request",
+  "files": [
+    "sdk.ts"
+  ],
+  "tsc": {
+    "project": {
+      "pass": true,
+      "errors": []
+    }
+  }
+}

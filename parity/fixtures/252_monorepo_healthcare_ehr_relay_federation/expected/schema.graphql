@@ -1,0 +1,38 @@
+scalar DateTime
+
+type Encounter {
+  billingCode: String
+  id: ID!
+  occurredAt: DateTime!
+  summary: String!
+}
+
+type EncounterConnection {
+  edges: [EncounterEdge!]!
+  pageInfo: PageInfo!
+}
+
+type EncounterEdge {
+  cursor: String!
+  node: Encounter!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Patient {
+  encounters(after: String, first: Int = 10): EncounterConnection!
+  fullName: String!
+  mrn: String!
+}
+
+input PatientLocator @oneOf {
+  mrn: String
+  nationalId: String
+}
+
+type Query {
+  patient(locator: PatientLocator!): Patient
+}

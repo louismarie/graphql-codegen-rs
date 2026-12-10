@@ -1,0 +1,9 @@
+{
+  "documentMode": "graphQLTag",
+  "useTypeImports": true,
+  "pureMagicComment": true,
+  "inlineReferencedFragmentsInFragmentDocuments": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

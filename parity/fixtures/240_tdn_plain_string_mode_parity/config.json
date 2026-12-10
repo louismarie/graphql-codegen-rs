@@ -1,0 +1,7 @@
+{
+  "documentMode": "plainString",
+  "dedupeFragments": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

@@ -1,0 +1,42 @@
+scalar DateTime
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+interface Entity {
+  id: ID!
+  updatedAt: DateTime!
+}
+
+type Issue implements Entity {
+  id: ID!
+  title: String!
+  priority: Priority!
+  updatedAt: DateTime!
+  assignee: Member
+}
+
+type PullRequest implements Entity {
+  id: ID!
+  title: String!
+  merged: Boolean!
+  updatedAt: DateTime!
+  author: Member!
+}
+
+type Member {
+  id: ID!
+  handle: String!
+  displayName: String
+}
+
+union WorkItem = Issue | PullRequest
+
+type Query {
+  workItems(priority: Priority): [WorkItem!]!
+  issue(id: ID!): Issue
+}

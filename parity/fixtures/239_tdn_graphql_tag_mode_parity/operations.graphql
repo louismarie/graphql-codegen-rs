@@ -1,0 +1,42 @@
+fragment MemberBadge on Member {
+  id
+  handle
+  displayName
+}
+
+fragment EntityStamp on Entity {
+  id
+  updatedAt
+}
+
+fragment IssueDetails on Issue {
+  ...EntityStamp
+  title
+  priority
+  assignee {
+    ...MemberBadge
+  }
+}
+
+fragment PullRequestDetails on PullRequest {
+  ...EntityStamp
+  title
+  merged
+  author {
+    ...MemberBadge
+  }
+}
+
+query ListWorkItems($priority: Priority) {
+  workItems(priority: $priority) {
+    __typename
+    ...IssueDetails
+    ...PullRequestDetails
+  }
+}
+
+query GetIssue($id: ID!) {
+  issue(id: $id) {
+    ...IssueDetails
+  }
+}

@@ -1,0 +1,14 @@
+query WorkBoard($priority: Priority) {
+  workItems(priority: $priority) {
+    __typename
+    ...IssueRow
+    ... on PullRequest {
+      id
+      title
+      merged
+      author {
+        ...MemberBadge
+      }
+    }
+  }
+}

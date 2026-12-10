@@ -1,0 +1,13 @@
+fragment NodeId on Node { id }
+fragment ArticleMeta on Article { ...NodeId title publishedAt }
+fragment VideoMeta on Video { ...NodeId title durationSec }
+fragment FeedItem on FeedEntry {
+  __typename
+  ...ArticleMeta
+  ...VideoMeta
+}
+query GetFeed($limit: Int = 10) {
+  feed(limit: $limit) {
+    ...FeedItem
+  }
+}

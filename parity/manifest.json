@@ -1358,6 +1358,174 @@
       "category": "ecosystem",
       "description": "Pass 11 grand monorepo showcase: multi-subgraph Federation v2 schemas/, multi-language .vue/.tsx/.graphql docs, split input/output scalars, @oneOf inputs, subscriptions + fragments, client-preset (masking + persistedDocuments), resolvers (mappers + contextType + federation), schema-ast, introspection, fragment-matcher, add, and typescript-generic-sdk (rawRequest).",
       "fixture": "fixtures/226_pass11_grand_monorepo_sdk_federation_showcase"
+    },
+    {
+      "id": "227_graphql_request_basic_crud",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request default graphQLTag mode with queries, mutations, subscriptions, enums, custom scalars, fragments, and strict consumer.",
+      "fixture": "fixtures/227_graphql_request_basic_crud"
+    },
+    {
+      "id": "228_graphql_request_raw_request_default",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with rawRequest: true, useTypeImports: true, GraphQLError + print() helpers, and strict consumer.",
+      "fixture": "fixtures/228_graphql_request_raw_request_default"
+    },
+    {
+      "id": "229_graphql_request_raw_request_plain_string",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with rawRequest: true, documentMode: plainString, extensionsType: unknown, and useTypeImports: true.",
+      "fixture": "fixtures/229_graphql_request_raw_request_plain_string"
+    },
+    {
+      "id": "230_graphql_request_document_node_mode",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with documentMode: documentNode, pureMagicComment: true, nested fragments, and strict consumer.",
+      "fixture": "fixtures/230_graphql_request_document_node_mode"
+    },
+    {
+      "id": "231_graphql_request_docnode_import_fragments",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with documentMode: documentNodeImportFragments, rawRequest: true, extensionsType: unknown, and split input/output scalars.",
+      "fixture": "fixtures/231_graphql_request_docnode_import_fragments"
+    },
+    {
+      "id": "232_graphql_request_string_remapped_and_subscriptions",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with documentMode: string remapped to plainString, subscriptions, default variable values, and strict consumer.",
+      "fixture": "fixtures/232_graphql_request_string_remapped_and_subscriptions"
+    },
+    {
+      "id": "233_graphql_request_external_mode_and_namespace",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with documentMode: external, importDocumentNodeExternallyFrom, and add prepend banner.",
+      "fixture": "fixtures/233_graphql_request_external_mode_and_namespace"
+    },
+    {
+      "id": "234_graphql_request_custom_gql_import_and_naming",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with custom gqlImport, custom variable prefixes/suffixes, omitOperationSuffix, operationResultSuffix, noExport, and add banners.",
+      "fixture": "fixtures/234_graphql_request_custom_gql_import_and_naming"
+    },
+    {
+      "id": "235_graphql_request_inline_referenced_fragments",
+      "category": "graphql-request",
+      "description": "typescript-graphql-request with inlineReferencedFragmentsInFragmentDocuments: true, multi-level nested fragments, unions, interfaces, and strict consumer.",
+      "fixture": "fixtures/235_graphql_request_inline_referenced_fragments"
+    },
+    {
+      "id": "236_tdn_use_type_imports_dedupe_combine",
+      "category": "typed-document-node",
+      "description": "typed-document-node with typescript + typescript-operations, useTypeImports: true, dedupeFragments: true, inlineFragmentTypes: combine, and strict consumer.",
+      "fixture": "fixtures/236_tdn_use_type_imports_dedupe_combine"
+    },
+    {
+      "id": "237_tdn_inline_fragment_types_mask",
+      "category": "typed-document-node",
+      "description": "typed-document-node with typescript + typescript-operations, useTypeImports: true, dedupeFragments: true, and inlineFragmentTypes: mask.",
+      "fixture": "fixtures/237_tdn_inline_fragment_types_mask"
+    },
+    {
+      "id": "238_tdn_inline_fragment_types_inline_immutable",
+      "category": "typed-document-node",
+      "description": "typed-document-node with inlineFragmentTypes: inline, useTypeImports: true, immutableTypes: true, avoidOptionals: true, and addTypenameToSelectionSets: true.",
+      "fixture": "fixtures/238_tdn_inline_fragment_types_inline_immutable"
+    },
+    {
+      "id": "239_tdn_graphql_tag_mode_parity",
+      "category": "typed-document-node",
+      "description": "typed-document-node with documentMode: graphQLTag, useTypeImports: true, pureMagicComment: true, and inlineReferencedFragmentsInFragmentDocuments: true.",
+      "fixture": "fixtures/239_tdn_graphql_tag_mode_parity"
+    },
+    {
+      "id": "240_tdn_plain_string_mode_parity",
+      "category": "typed-document-node",
+      "description": "typed-document-node with documentMode: plainString, nested fragments, custom scalars, and dedupeFragments: true.",
+      "fixture": "fixtures/240_tdn_plain_string_mode_parity"
+    },
+    {
+      "id": "241_tdn_near_operation_file_dedupe_combine",
+      "category": "typed-document-node",
+      "description": "near-operation-file combining typescript + typescript-operations + typed-document-node with useTypeImports, dedupeFragments, and inlineFragmentTypes: combine.",
+      "fixture": "fixtures/241_tdn_near_operation_file_dedupe_combine"
+    },
+    {
+      "id": "242_tdn_near_operation_file_mask_string_mode",
+      "category": "typed-document-node",
+      "description": "near-operation-file combining typescript + typescript-operations + typed-document-node with useTypeImports, inlineFragmentTypes: mask, and documentMode: string across .graphql and .ts files.",
+      "fixture": "fixtures/242_tdn_near_operation_file_mask_string_mode"
+    },
+    {
+      "id": "243_relay_cursor_connections_client_preset",
+      "category": "relay",
+      "description": "Relay cursor connections (Node, PageInfo, Connection/Edge pagination) with @defer, fragmentMasking, and strict TypeScript consumer in client-preset.",
+      "fixture": "fixtures/243_relay_cursor_connections_client_preset"
+    },
+    {
+      "id": "244_relay_cursor_connections_graphql_request",
+      "category": "relay",
+      "description": "Relay cursor pagination queries and mutations emitted with typescript-graphql-request (rawRequest: true, plainString, extensionsType: unknown) and strict consumer.",
+      "fixture": "fixtures/244_relay_cursor_connections_graphql_request"
+    },
+    {
+      "id": "245_relay_cursor_connections_near_op",
+      "category": "relay",
+      "description": "Multi-folder Relay cursor connections using near-operation-file + typed-document-node + useTypeImports + dedupeFragments.",
+      "fixture": "fixtures/245_relay_cursor_connections_near_op"
+    },
+    {
+      "id": "246_federation_v2_key_shareable_override_inaccessible",
+      "category": "federation",
+      "description": "Federation v2 multi-file subgraph schemas/ with @key, @shareable, @override, @inaccessible, @external, @requires, @tag, resolvers mappers, contextType, and strict support modules.",
+      "fixture": "fixtures/246_federation_v2_key_shareable_override_inaccessible"
+    },
+    {
+      "id": "247_federation_v2_multi_target_with_graphql_request",
+      "category": "federation",
+      "description": "Federation v2 multi-file subgraph workspace emitting client-preset, resolvers, schema-ast, introspection, fragment-matcher, and typescript-graphql-request SDK.",
+      "fixture": "fixtures/247_federation_v2_multi_target_with_graphql_request"
+    },
+    {
+      "id": "248_oneof_polymorphic_mutations_client_preset",
+      "category": "oneof",
+      "description": "@oneOf polymorphic mutation inputs across .vue and .ts files with client-preset (fragmentMasking + persistedDocuments) and strict consumer.",
+      "fixture": "fixtures/248_oneof_polymorphic_mutations_client_preset"
+    },
+    {
+      "id": "249_oneof_polymorphic_mutations_graphql_request",
+      "category": "oneof",
+      "description": "@oneOf polymorphic mutation inputs with typescript-graphql-request, custom scalars, enums, and strict consumer.",
+      "fixture": "fixtures/249_oneof_polymorphic_mutations_graphql_request"
+    },
+    {
+      "id": "250_oneof_polymorphic_mutations_resolvers",
+      "category": "oneof",
+      "description": "@oneOf polymorphic mutation inputs with typescript-resolvers, contextType, enumsAsConst, useIndexSignature, and strict support module.",
+      "fixture": "fixtures/250_oneof_polymorphic_mutations_resolvers"
+    },
+    {
+      "id": "251_monorepo_fintech_ledger_all_targets",
+      "category": "ecosystem",
+      "description": "Fintech ledger multi-target monorepo with multi-file schemas/, .vue/.tsx/.graphql docs, client-preset, resolvers, schema-ast, introspection, fragment-matcher, generic-sdk, and graphql-request SDK.",
+      "fixture": "fixtures/251_monorepo_fintech_ledger_all_targets"
+    },
+    {
+      "id": "252_monorepo_healthcare_ehr_relay_federation",
+      "category": "ecosystem",
+      "description": "Healthcare EHR monorepo combining Relay cursor connections, Federation v2 (@key/@shareable/@inaccessible), @oneOf patient lookup, client-preset, resolvers, schema-ast, introspection, fragment-matcher, and graphql-request SDK.",
+      "fixture": "fixtures/252_monorepo_healthcare_ehr_relay_federation"
+    },
+    {
+      "id": "253_monorepo_media_streaming_tdn_and_sdk",
+      "category": "ecosystem",
+      "description": "Media streaming monorepo with subscriptions, unions/interfaces, client-preset (string mode + persistedDocuments), resolvers, schema-ast, introspection, fragment-matcher, generic-sdk, and graphql-request SDK.",
+      "fixture": "fixtures/253_monorepo_media_streaming_tdn_and_sdk"
+    },
+    {
+      "id": "254_pass12_grand_monorepo_graphql_request_relay_federation_oneof",
+      "category": "ecosystem",
+      "description": "Pass 12 grand monorepo showcase: Federation v2 (@key/@shareable/@override/@inaccessible), Relay cursor pagination, @oneOf polymorphic mutations, .vue/.tsx/.graphql docs, split input/output scalars, client-preset (masking + persistedDocuments), resolvers (mappers + contextType + federation), schema-ast, introspection, fragment-matcher, generic-sdk, and graphql-request SDK.",
+      "fixture": "fixtures/254_pass12_grand_monorepo_graphql_request_relay_federation_oneof"
     }
   ]
 }

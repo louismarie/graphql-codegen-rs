@@ -1,0 +1,21 @@
+scalar DateTime
+enum StreamQuality { SD HD UHD }
+interface MediaAsset { id: ID! title: String! }
+type Movie implements MediaAsset { id: ID! title: String! runtimeMin: Int! }
+type Episode implements MediaAsset { id: ID! title: String! season: Int! number: Int! }
+union Playable = Movie | Episode
+type PlaybackEvent {
+  assetId: ID!
+  positionSec: Int!
+  quality: StreamQuality!
+  at: DateTime!
+}
+type Query {
+  catalog(limit: Int = 20): [Playable!]!
+}
+type Mutation {
+  reportProgress(assetId: ID!, positionSec: Int!, quality: StreamQuality = HD): PlaybackEvent!
+}
+type Subscription {
+  playbackSynced(profileId: ID!): PlaybackEvent!
+}

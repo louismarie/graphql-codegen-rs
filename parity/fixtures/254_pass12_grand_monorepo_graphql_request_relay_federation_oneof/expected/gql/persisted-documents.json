@@ -1,0 +1,5 @@
+{
+  "sha256:1f6e6e23dff98b96743095590b1fb81a13bf5d5291076d7f6cb138013249f9c8": "fragment DeployCard on Deployment { createdAt id service state } query ListDeployments($after: String, $first: Int = 20, $service: String!) { deployments(service: $service, first: $first, after: $after) { edges { cursor node { metadata ...DeployCard } } pageInfo { endCursor hasNextPage } totalCount } }",
+  "sha256:eaee9202fe75f6fe6458186539e20244a08994d0d852c37518919520d9b154e1": "fragment DeployCard on Deployment { createdAt id service state } mutation TriggerServiceDeploy($metadata: JSON, $service: String!, $target: DeployTargetInput!) { triggerDeploy(service: $service, target: $target, metadata: $metadata) { ...DeployCard } }",
+  "sha256:25bbf20dc46ff7e639defc006237bb3287254027cb705a2ec2ad3482ff101e50": "fragment DeployCard on Deployment { createdAt id service state } subscription WatchDeployments($service: String!) { deploymentChanged(service: $service) { ...DeployCard } }"
+}

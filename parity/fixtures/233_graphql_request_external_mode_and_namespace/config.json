@@ -1,0 +1,9 @@
+{
+  "documentMode": "external",
+  "importDocumentNodeExternallyFrom": "./ops",
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

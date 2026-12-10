@@ -1,0 +1,8 @@
+{
+  "rawRequest": true,
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

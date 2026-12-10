@@ -218,6 +218,7 @@ pub fn audit_schema_and_documents(
                 let mut path_stack = vec![op_label.to_string()];
                 let mut active_frags: BTreeSet<&str> = BTreeSet::new();
                 let mut reported_deep = false;
+                let mut steps = MAX_AUDIT_DEPTH_STEPS;
                 check_selection_depth(
                     &op.selection_set,
                     &fragments,
@@ -227,6 +228,7 @@ pub fn audit_schema_and_documents(
                     &mut path_stack,
                     &mut active_frags,
                     &mut reported_deep,
+                    &mut steps,
                     &mut report,
                 );
             }
@@ -498,6 +500,8 @@ fn audit_deprecated_value(
     }
 }
 
+const MAX_AUDIT_DEPTH_STEPS: usize = 100_000;
+
 #[allow(clippy::too_many_arguments)]
 fn check_selection_depth<'a>(
     set: &'a SelectionSet,
@@ -508,9 +512,14 @@ fn check_selection_depth<'a>(
     path: &mut Vec<String>,
     active_frags: &mut BTreeSet<&'a str>,
     reported_in_branch: &mut bool,
+    steps: &mut usize,
     report: &mut AuditReport,
 ) {
     for sel in &set.selections {
+        if *steps == 0 {
+            return;
+        }
+        *steps -= 1;
         match sel {
             Selection::Field(f) => {
                 let next_depth = depth + 1;
@@ -538,6 +547,7 @@ fn check_selection_depth<'a>(
                         path,
                         active_frags,
                         &mut branch_reported,
+                        steps,
                         report,
                     );
                 }
@@ -554,6 +564,7 @@ fn check_selection_depth<'a>(
                     path,
                     active_frags,
                     &mut branch_reported,
+                    steps,
                     report,
                 );
             }
@@ -570,6 +581,7 @@ fn check_selection_depth<'a>(
                             path,
                             active_frags,
                             &mut branch_reported,
+                            steps,
                             report,
                         );
                         active_frags.remove(s.name.as_str());

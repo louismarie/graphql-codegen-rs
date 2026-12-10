@@ -1,0 +1,45 @@
+scalar DateTime
+
+scalar Decimal
+
+interface Entry {
+  id: ID!
+  postedAt: DateTime!
+}
+
+type Fee implements Entry {
+  amount: Decimal!
+  basisPoints: Int!
+  id: ID!
+  postedAt: DateTime!
+}
+
+union LedgerItem = Fee | Transfer
+
+enum LedgerSide {
+  CREDIT
+  DEBIT
+}
+
+type Mutation {
+  postTransfer(input: PostTransferInput!): Transfer!
+}
+
+input PostTransferInput {
+  accountId: ID!
+  amount: Decimal!
+  memo: String
+  side: LedgerSide!
+}
+
+type Query {
+  ledger(accountId: ID!, limit: Int = 50): [LedgerItem!]!
+}
+
+type Transfer implements Entry {
+  amount: Decimal!
+  id: ID!
+  memo: String
+  postedAt: DateTime!
+  side: LedgerSide!
+}

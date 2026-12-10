@@ -1,0 +1,26 @@
+input PatientLocator @oneOf {
+  mrn: String
+  nationalId: String
+}
+type Encounter @key(fields: "id") {
+  id: ID!
+  occurredAt: DateTime!
+  summary: String!
+  billingCode: String @inaccessible
+}
+type EncounterEdge {
+  cursor: String!
+  node: Encounter!
+}
+type EncounterConnection {
+  pageInfo: PageInfo!
+  edges: [EncounterEdge!]!
+}
+type Patient @key(fields: "mrn") {
+  mrn: String!
+  fullName: String!
+  encounters(first: Int = 10, after: String): EncounterConnection!
+}
+type Query {
+  patient(locator: PatientLocator!): Patient
+}

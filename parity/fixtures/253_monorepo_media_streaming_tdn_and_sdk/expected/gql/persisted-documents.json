@@ -1,0 +1,5 @@
+{
+  "sha256:9d12289b09934d2a723b136a96d8a3aae250d438d025e38228facec0b804efc0": "fragment PlayableTile on Playable { __typename ... on Episode { id number season title } ... on Movie { id runtimeMin title } } query BrowseCatalog($limit: Int = 20) { catalog(limit: $limit) { ...PlayableTile } }",
+  "sha256:0cc809a474db3c50c99e838a562715b6ee8537b5eb91abfe18d371c43e479aac": "mutation SyncProgress($assetId: ID!, $positionSec: Int!, $quality: StreamQuality = HD) { reportProgress(assetId: $assetId, positionSec: $positionSec, quality: $quality) { assetId at positionSec quality } }",
+  "sha256:d97796022c2aeba9c09e28dbce99dd3a68591692b5df08e2b90fd6500c361723": "subscription OnPlaybackSynced($profileId: ID!) { playbackSynced(profileId: $profileId) { assetId at positionSec quality } }"
+}

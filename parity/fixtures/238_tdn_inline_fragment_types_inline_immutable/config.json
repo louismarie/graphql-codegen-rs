@@ -1,0 +1,10 @@
+{
+  "useTypeImports": true,
+  "inlineFragmentTypes": "inline",
+  "immutableTypes": true,
+  "avoidOptionals": true,
+  "addTypenameToSelectionSets": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

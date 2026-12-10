@@ -1,0 +1,4 @@
+{
+  "sha256:bf4a24e5b09619e2a149d28f5fd00664684c5b33ee3af4d6816f02a4d18a89e2": "mutation ChargeCustomerVue($amountCents: Int!, $currency: Currency = USD, $customer: LookupCustomerInput!, $method: PaymentMethodInput!) { chargeCustomer( customer: $customer method: $method amountCents: $amountCents currency: $currency ) { amountCents currency id settledAt } }",
+  "sha256:f21cee2631f72eaccef89ce770ebdf7f5009e2a5d7d37f5881cf4fde794ab756": "query FindCustomerTs($by: LookupCustomerInput!) { customer(by: $by) { email id name } }"
+}

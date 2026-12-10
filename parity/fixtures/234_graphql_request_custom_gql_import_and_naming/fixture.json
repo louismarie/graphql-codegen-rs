@@ -1,0 +1,14 @@
+{
+  "mode": "graphql-request",
+  "add": [
+    {
+      "content": "/* eslint-disable */"
+    }
+  ],
+  "addAfter": [
+    {
+      "content": "/* end of graphql-request sdk */",
+      "placement": "append"
+    }
+  ]
+}

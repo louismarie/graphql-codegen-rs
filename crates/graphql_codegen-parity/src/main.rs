@@ -103,9 +103,13 @@ struct FixtureMeta {
     #[serde(default)]
     sdk_config: Option<serde_json::Value>,
     #[serde(default)]
+    graphql_request_config: Option<serde_json::Value>,
+    #[serde(default)]
     include_fragment_matcher: bool,
     #[serde(default)]
     include_sdk: bool,
+    #[serde(default)]
+    include_graphql_request_sdk: bool,
     #[serde(default)]
     verify_cache_noop: bool,
     #[serde(default)]
@@ -198,6 +202,7 @@ enum FixtureMode {
     NearOperationFile,
     TypedDocumentNode,
     GenericSdk,
+    GraphqlRequest,
     VueApollo,
     ReactApollo,
     Resolvers,
@@ -217,6 +222,7 @@ impl FixtureMode {
             FixtureMode::NearOperationFile => "near-operation-file",
             FixtureMode::TypedDocumentNode => "typed-document-node",
             FixtureMode::GenericSdk => "generic-sdk",
+            FixtureMode::GraphqlRequest => "graphql-request",
             FixtureMode::VueApollo => "vue-apollo",
             FixtureMode::ReactApollo => "react-apollo",
             FixtureMode::Resolvers => "resolvers",
@@ -246,8 +252,10 @@ struct FixtureInputs {
     resolvers_config: Option<CodegenConfig>,
     introspection_config: Option<CodegenConfig>,
     sdk_config: Option<CodegenConfig>,
+    graphql_request_config: Option<CodegenConfig>,
     include_fragment_matcher: bool,
     include_sdk: bool,
+    include_graphql_request_sdk: bool,
     schema: Vec<Source>,
     documents: Vec<Source>,
     config: CodegenConfig,
@@ -316,6 +324,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "near-operation-file" => FixtureMode::NearOperationFile,
         "typed-document-node" => FixtureMode::TypedDocumentNode,
         "generic-sdk" => FixtureMode::GenericSdk,
+        "graphql-request" => FixtureMode::GraphqlRequest,
         "vue-apollo" => FixtureMode::VueApollo,
         "react-apollo" => FixtureMode::ReactApollo,
         "resolvers" => FixtureMode::Resolvers,
@@ -360,8 +369,13 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
         None => None,
     };
+    let graphql_request_config = match meta.graphql_request_config {
+        Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
+        None => None,
+    };
     let include_fragment_matcher = meta.include_fragment_matcher;
     let include_sdk = meta.include_sdk;
+    let include_graphql_request_sdk = meta.include_graphql_request_sdk;
 
     let docs_dir = dir.join("documents");
     let ops_path = dir.join("operations.graphql");
@@ -427,8 +441,10 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         resolvers_config,
         introspection_config,
         sdk_config,
+        graphql_request_config,
         include_fragment_matcher,
         include_sdk,
+        include_graphql_request_sdk,
         schema,
         documents,
         config,
@@ -695,6 +711,23 @@ fn generate_fixture(
             out.insert("sdk.ts".to_string(), sdk_ts);
             Ok(out)
         }
+        FixtureMode::GraphqlRequest => {
+            let documents = parse_documents(&inputs.documents)?;
+            let mut plugins = inputs.add_plugins.clone();
+            plugins.push(Plugin::TypescriptOperations);
+            plugins.push(Plugin::TypescriptGraphqlRequest);
+            plugins.extend(inputs.add_after_plugins.iter().cloned());
+            let sdk_ts = generate_with_output_path(
+                &schema,
+                &documents,
+                &plugins,
+                &inputs.config,
+                Some("sdk.ts"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("sdk.ts".to_string(), sdk_ts);
+            Ok(out)
+        }
         FixtureMode::VueApollo => {
             let documents = parse_documents(&inputs.documents)?;
             let types_ts =
@@ -911,6 +944,24 @@ fn generate_fixture(
                     Some("sdk.ts"),
                 )?;
                 out.insert("sdk.ts".to_string(), sdk_ts);
+            }
+            if inputs.include_graphql_request_sdk {
+                let documents = parse_documents(&inputs.documents)?;
+                let req_cfg = inputs
+                    .graphql_request_config
+                    .as_ref()
+                    .unwrap_or(&inputs.config);
+                let mut req_plugins = inputs.add_plugins.clone();
+                req_plugins.push(Plugin::TypescriptOperations);
+                req_plugins.push(Plugin::TypescriptGraphqlRequest);
+                let req_ts = generate_with_output_path(
+                    &schema,
+                    &documents,
+                    &req_plugins,
+                    req_cfg,
+                    Some("graphql-request-sdk.ts"),
+                )?;
+                out.insert("graphql-request-sdk.ts".to_string(), req_ts);
             }
             Ok(out)
         }
@@ -1661,7 +1712,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-generic-sdk`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 

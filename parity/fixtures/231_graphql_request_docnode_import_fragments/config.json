@@ -1,0 +1,13 @@
+{
+  "documentMode": "documentNodeImportFragments",
+  "rawRequest": true,
+  "extensionsType": "unknown",
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "UUID": "string"
+  }
+}

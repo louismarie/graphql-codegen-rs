@@ -1,0 +1,58 @@
+scalar DateTime
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Repository implements Node {
+  id: ID!
+  nameWithOwner: String!
+  stars: Int!
+  updatedAt: DateTime!
+  releases(first: Int = 10, after: String): ReleaseConnection!
+}
+
+type Release implements Node {
+  id: ID!
+  tagName: String!
+  notes: String
+  publishedAt: DateTime!
+}
+
+type ReleaseEdge {
+  cursor: String!
+  node: Release!
+}
+
+type ReleaseConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [ReleaseEdge!]!
+}
+
+type RepositoryEdge {
+  cursor: String!
+  node: Repository!
+}
+
+type RepositoryConnection {
+  totalCount: Int!
+  pageInfo: PageInfo!
+  edges: [RepositoryEdge!]!
+}
+
+type Query {
+  node(id: ID!): Node
+  repositories(first: Int = 20, after: String, query: String): RepositoryConnection!
+}
+
+type Mutation {
+  starRepository(repositoryId: ID!): Repository!
+}

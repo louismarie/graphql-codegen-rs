@@ -1,0 +1,10 @@
+query IssueDetail($id: ID!) {
+  issue(id: $id) {
+    id
+    title
+    priority
+    assignee {
+      ...MemberBadge
+    }
+  }
+}

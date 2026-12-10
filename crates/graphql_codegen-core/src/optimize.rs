@@ -91,7 +91,9 @@ pub fn optimize_documents(
                 ))
             })?
             .to_string();
-        op.selection_set = inline_fragment_spreads(&op.selection_set, &fragments_by_name, 0)?;
+        let mut inline_budget = MAX_INLINE_SELECTIONS;
+        op.selection_set =
+            inline_fragment_spreads(&op.selection_set, &fragments_by_name, 0, &mut inline_budget)?;
         op.selection_set = flatten_selection_set(schema, &op.selection_set, &root_type, 0)?;
         let mut seen = SeenTree::default();
         op.selection_set = skip_redundant_selection_set(&op.selection_set, &mut seen, 0)?;
@@ -282,10 +284,13 @@ fn prune_static_conditions_and_collect_refs(
     Ok(SelectionSet { selections })
 }
 
+const MAX_INLINE_SELECTIONS: usize = 50_000;
+
 fn inline_fragment_spreads(
     set: &SelectionSet,
     fragments: &HashMap<&str, &FragmentDefinition>,
     depth: usize,
+    budget: &mut usize,
 ) -> Result<SelectionSet, CodegenError> {
     if depth > MAX_DEPTH {
         return Err(CodegenError::Limit(
@@ -294,23 +299,31 @@ fn inline_fragment_spreads(
     }
     let mut selections = Vec::with_capacity(set.selections.len());
     for sel in &set.selections {
+        if *budget == 0 {
+            return Err(CodegenError::Limit(
+                "fragment inlining exceeded maximum selection work budget".into(),
+            ));
+        }
+        *budget -= 1;
         match sel {
             Selection::Field(f) => {
                 let mut f2 = f.clone();
                 if let Some(sub) = &f.selection_set {
-                    f2.selection_set = Some(inline_fragment_spreads(sub, fragments, depth + 1)?);
+                    f2.selection_set =
+                        Some(inline_fragment_spreads(sub, fragments, depth + 1, budget)?);
                 }
                 selections.push(Selection::Field(f2));
             }
             Selection::InlineFragment(i) => {
                 let mut i2 = i.clone();
-                i2.selection_set = inline_fragment_spreads(&i.selection_set, fragments, depth + 1)?;
+                i2.selection_set =
+                    inline_fragment_spreads(&i.selection_set, fragments, depth + 1, budget)?;
                 selections.push(Selection::InlineFragment(i2));
             }
             Selection::FragmentSpread(s) => {
                 if let Some(frag) = fragments.get(s.name.as_str()) {
                     let pruned = prune_static_conditions(&frag.selection_set, depth + 1)?;
-                    let inlined = inline_fragment_spreads(&pruned, fragments, depth + 1)?;
+                    let inlined = inline_fragment_spreads(&pruned, fragments, depth + 1, budget)?;
                     selections.push(Selection::InlineFragment(InlineFragment {
                         type_condition: Some(frag.type_condition.clone()),
                         directives: s.directives.clone(),

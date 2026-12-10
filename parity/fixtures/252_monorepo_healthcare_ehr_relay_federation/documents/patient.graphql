@@ -1,0 +1,23 @@
+fragment EncounterCard on Encounter {
+  id
+  occurredAt
+  summary
+}
+query GetPatientChart($locator: PatientLocator!, $first: Int = 10, $after: String) {
+  patient(locator: $locator) {
+    mrn
+    fullName
+    encounters(first: $first, after: $after) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      edges {
+        cursor
+        node {
+          ...EncounterCard
+        }
+      }
+    }
+  }
+}

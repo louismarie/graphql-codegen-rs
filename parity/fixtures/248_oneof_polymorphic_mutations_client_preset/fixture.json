@@ -1,0 +1,7 @@
+{
+  "mode": "client-preset",
+  "presetConfig": {
+    "fragmentMasking": true,
+    "persistedDocuments": true
+  }
+}

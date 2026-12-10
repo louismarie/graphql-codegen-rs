@@ -1,0 +1,9 @@
+{
+  "contextType": "./context#BillingContext",
+  "enumsAsConst": true,
+  "useIndexSignature": true,
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": "string"
+  }
+}

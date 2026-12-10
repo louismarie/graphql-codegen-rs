@@ -1,0 +1,28 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeGraphqlRequestSdk": true,
+  "presetConfig": {
+    "fragmentMasking": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true
+  },
+  "resolversConfig": {
+    "federation": true,
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "extensionsType": "unknown",
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  }
+}

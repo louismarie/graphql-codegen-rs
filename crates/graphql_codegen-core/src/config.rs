@@ -762,9 +762,12 @@ pub struct CodegenConfig {
     /// Document node representation for `typed-document-node`, `client-preset`, and `typescript-generic-sdk`.
     #[serde(default)]
     pub document_mode: Option<DocumentMode>,
-    /// `typescript-generic-sdk`: return `ExecutionResult<T, E>` instead of unwrapped `T` (default: `false`).
+    /// `typescript-generic-sdk` / `typescript-graphql-request`: return raw response (`ExecutionResult<T, E>` or `{ data, errors?, extensions?, headers, status }`) instead of unwrapped `T` (default: `false`).
     #[serde(default)]
     pub raw_request: bool,
+    /// `typescript-graphql-request`: TypeScript type for `extensions` when `rawRequest: true` (default: `"any"`).
+    #[serde(default)]
+    pub extensions_type: Option<String>,
     /// `typescript-generic-sdk`: custom `Observable` import line (e.g. `"import { Observable } from 'rxjs';"`).
     #[serde(default)]
     pub using_observable_from: Option<String>,
@@ -1022,6 +1025,14 @@ impl CodegenConfig {
             Some(DocumentMode::String) => DocumentMode::PlainString,
             Some(m) => m,
         }
+    }
+
+    pub fn graphql_request_document_mode(&self) -> DocumentMode {
+        self.generic_sdk_document_mode()
+    }
+
+    pub fn extensions_type_str(&self) -> &str {
+        self.extensions_type.as_deref().unwrap_or("any")
     }
 
     pub fn extract_all_fields_enabled(&self) -> bool {

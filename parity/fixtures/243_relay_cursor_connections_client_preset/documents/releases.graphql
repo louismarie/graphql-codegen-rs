@@ -1,0 +1,9 @@
+fragment ReleaseEdgeCard on ReleaseEdge {
+  cursor
+  node {
+    id
+    tagName
+    notes
+    publishedAt
+  }
+}

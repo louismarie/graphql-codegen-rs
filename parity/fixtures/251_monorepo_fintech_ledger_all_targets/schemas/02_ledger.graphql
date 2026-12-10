@@ -1,0 +1,26 @@
+type Transfer implements Entry {
+  id: ID!
+  postedAt: DateTime!
+  amount: Decimal!
+  side: LedgerSide!
+  memo: String
+}
+type Fee implements Entry {
+  id: ID!
+  postedAt: DateTime!
+  amount: Decimal!
+  basisPoints: Int!
+}
+union LedgerItem = Transfer | Fee
+input PostTransferInput {
+  accountId: ID!
+  amount: Decimal!
+  side: LedgerSide!
+  memo: String
+}
+type Query {
+  ledger(accountId: ID!, limit: Int = 50): [LedgerItem!]!
+}
+type Mutation {
+  postTransfer(input: PostTransferInput!): Transfer!
+}

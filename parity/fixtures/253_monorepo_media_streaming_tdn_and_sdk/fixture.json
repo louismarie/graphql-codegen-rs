@@ -1,0 +1,32 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "presetConfig": {
+    "persistedDocuments": true
+  },
+  "resolversConfig": {
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "sdkConfig": {
+    "documentMode": "plainString",
+    "rawRequest": true,
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "useTypeImports": true,
+    "scalars": {
+      "DateTime": "string"
+    }
+  }
+}

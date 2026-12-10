@@ -1,0 +1,14 @@
+{
+  "gqlImport": "graphql-request#gql",
+  "documentVariablePrefix": "Doc_",
+  "documentVariableSuffix": "_GQL",
+  "fragmentVariablePrefix": "Frag_",
+  "fragmentVariableSuffix": "_GQL",
+  "omitOperationSuffix": true,
+  "operationResultSuffix": "Data",
+  "noExport": true,
+  "scalars": {
+    "DateTime": "string",
+    "UUID": "string"
+  }
+}

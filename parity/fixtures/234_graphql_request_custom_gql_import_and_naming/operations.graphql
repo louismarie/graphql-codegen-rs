@@ -1,0 +1,33 @@
+fragment AccountCore on Account {
+  id
+  name
+  role
+}
+
+query GetAccount($id: UUID!) {
+  account(id: $id) {
+    ...AccountCore
+    email
+    createdAt
+  }
+}
+
+query ListAccounts($role: AccountRole, $limit: Int = 20) {
+  accounts(role: $role, limit: $limit) {
+    ...AccountCore
+  }
+}
+
+mutation CreateAccount($input: CreateAccountInput!) {
+  createAccount(input: $input) {
+    ...AccountCore
+    email
+    createdAt
+  }
+}
+
+subscription OnAccountUpdated($id: UUID!) {
+  accountUpdated(id: $id) {
+    ...AccountCore
+  }
+}

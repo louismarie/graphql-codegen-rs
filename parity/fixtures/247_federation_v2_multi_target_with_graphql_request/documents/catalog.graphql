@@ -1,0 +1,27 @@
+fragment ProductCard on Product {
+  id
+  sku
+  name
+  inStock
+  price {
+    amountCents
+    currency
+  }
+}
+
+query GetProduct($sku: String!) {
+  product(sku: $sku) {
+    ...ProductCard
+    shippingEstimate {
+      amountCents
+      currency
+    }
+  }
+}
+
+query ListWarehouses {
+  warehouses {
+    code
+    region
+  }
+}

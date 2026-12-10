@@ -1,0 +1,26 @@
+fragment PlayableTile on Playable {
+  __typename
+  ... on Movie { id title runtimeMin }
+  ... on Episode { id title season number }
+}
+query BrowseCatalog($limit: Int = 20) {
+  catalog(limit: $limit) {
+    ...PlayableTile
+  }
+}
+mutation SyncProgress($assetId: ID!, $positionSec: Int!, $quality: StreamQuality = HD) {
+  reportProgress(assetId: $assetId, positionSec: $positionSec, quality: $quality) {
+    assetId
+    positionSec
+    quality
+    at
+  }
+}
+subscription OnPlaybackSynced($profileId: ID!) {
+  playbackSynced(profileId: $profileId) {
+    assetId
+    positionSec
+    quality
+    at
+  }
+}

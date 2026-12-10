@@ -1,0 +1,8 @@
+fragment ReleaseEdgeFields on ReleaseEdge {
+  cursor
+  node {
+    id
+    tagName
+    publishedAt
+  }
+}

@@ -1,0 +1,66 @@
+scalar DateTime
+
+enum DeployState {
+  BUILDING
+  FAILED
+  LIVE
+  QUEUED
+}
+
+input DeployTargetInput @oneOf {
+  containerDigest: String
+  gitCommit: String
+  rollbackDeploymentId: ID
+}
+
+type Deployment implements Node {
+  createdAt: DateTime!
+  id: ID!
+  internalRunnerIp: String
+  metadata: JSON
+  service: String!
+  state: DeployState!
+}
+
+type DeploymentConnection {
+  edges: [DeploymentEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type DeploymentEdge {
+  cursor: String!
+  node: Deployment!
+}
+
+type Incident implements Node {
+  createdAt: DateTime!
+  id: ID!
+  title: String!
+}
+
+scalar JSON
+
+type Mutation {
+  triggerDeploy(metadata: JSON, service: String!, target: DeployTargetInput!): Deployment!
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  deployments(after: String, first: Int = 20, service: String!): DeploymentConnection!
+  timeline(limit: Int = 10): [TimelineEvent!]!
+}
+
+type Subscription {
+  deploymentChanged(service: String!): Deployment!
+}
+
+union TimelineEvent = Deployment | Incident

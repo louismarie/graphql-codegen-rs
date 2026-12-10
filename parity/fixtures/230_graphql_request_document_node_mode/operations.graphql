@@ -1,0 +1,15 @@
+fragment AccountId on Account {
+  id
+}
+fragment AccountDetail on Account {
+  ...AccountId
+  name
+  email
+  role
+}
+query FindAccount($id: UUID!) {
+  account(id: $id) {
+    ...AccountDetail
+    createdAt
+  }
+}

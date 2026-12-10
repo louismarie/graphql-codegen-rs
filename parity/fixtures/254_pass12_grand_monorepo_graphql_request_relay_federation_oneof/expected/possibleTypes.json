@@ -1,0 +1,12 @@
+{
+  "possibleTypes": {
+    "Node": [
+      "Deployment",
+      "Incident"
+    ],
+    "TimelineEvent": [
+      "Deployment",
+      "Incident"
+    ]
+  }
+}

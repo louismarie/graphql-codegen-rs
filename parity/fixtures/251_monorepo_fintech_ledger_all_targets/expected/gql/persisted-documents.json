@@ -1,0 +1,4 @@
+{
+  "sha256:00860db957d7cd92acc566c95fac719ed71cf6f0c82c7fa5ebb7f2b23dae6692": "fragment LedgerItemRow on LedgerItem { __typename ... on Fee { amount basisPoints id postedAt } ... on Transfer { amount id memo postedAt side } } query GetLedger($accountId: ID!, $limit: Int = 50) { ledger(accountId: $accountId, limit: $limit) { ...LedgerItemRow } }",
+  "sha256:d3d8665399de5e25bd662307ce228c0aaae9da8609baf6ad96e2136edff77f99": "mutation PostLedgerTransfer($input: PostTransferInput!) { postTransfer(input: $input) { amount id postedAt side } }"
+}

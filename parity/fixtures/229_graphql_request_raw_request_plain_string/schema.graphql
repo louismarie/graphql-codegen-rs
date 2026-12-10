@@ -1,0 +1,36 @@
+scalar DateTime
+scalar UUID
+
+enum AccountRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+input CreateAccountInput {
+  email: String!
+  name: String!
+  role: AccountRole = VIEWER
+}
+
+type Account {
+  id: UUID!
+  email: String!
+  name: String!
+  role: AccountRole!
+  createdAt: DateTime!
+}
+
+type Query {
+  account(id: UUID!): Account
+  accounts(role: AccountRole, limit: Int = 20): [Account!]!
+}
+
+type Mutation {
+  createAccount(input: CreateAccountInput!): Account!
+  deleteAccount(id: UUID!): Boolean!
+}
+
+type Subscription {
+  accountUpdated(id: UUID!): Account!
+}
