@@ -1,0 +1,6 @@
+query GetProductDetail($id: ID!) {
+  product(id: $id) {
+    ...ProductSku
+    ...ProductPricing
+  }
+}

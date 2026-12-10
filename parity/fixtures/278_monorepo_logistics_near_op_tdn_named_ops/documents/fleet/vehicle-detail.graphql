@@ -1,0 +1,5 @@
+query GetVehicle($id: ID!) {
+  vehicle(id: $id) {
+    ...VehicleBrief
+  }
+}

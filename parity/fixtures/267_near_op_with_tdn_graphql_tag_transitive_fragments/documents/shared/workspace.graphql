@@ -1,0 +1,5 @@
+fragment WorkspaceFull on Workspace {
+  id
+  name
+  ...WorkspacePlan
+}

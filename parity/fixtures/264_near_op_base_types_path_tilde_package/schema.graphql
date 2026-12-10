@@ -1,0 +1,14 @@
+enum TicketPriority {
+  LOW
+  HIGH
+  URGENT
+}
+type Ticket {
+  id: ID!
+  subject: String!
+  priority: TicketPriority!
+}
+type Query {
+  ticket(id: ID!): Ticket
+  tickets(priority: TicketPriority): [Ticket!]!
+}

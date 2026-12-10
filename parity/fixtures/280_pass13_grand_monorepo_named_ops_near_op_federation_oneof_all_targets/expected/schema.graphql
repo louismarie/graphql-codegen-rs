@@ -1,0 +1,66 @@
+directive @rateLimit(limit: Int!) on FIELD_DEFINITION
+
+directive @requiresScope(scope: String!) on FIELD_DEFINITION
+
+scalar DateTime
+
+enum DeploymentRegion {
+  AP_SOUTH
+  EU_CENTRAL
+  US_EAST
+}
+
+type ExternalAuditEntity {
+  id: ID!
+  region: DeploymentRegion!
+}
+
+scalar Money
+
+type Mutation {
+  updateBudget(lookup: TenantLookup!, monthlyBudget: Money!): Tenant!
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  node(id: ID!): Node
+  tenant(lookup: TenantLookup!): Tenant
+  tenants(after: String, first: Int!): TenantConnection!
+}
+
+type Subscription {
+  tenantUpdated(id: ID!): Tenant!
+}
+
+type Tenant implements Node {
+  createdAt: DateTime!
+  id: ID!
+  legacyBillingCode: String
+  monthlyBudget: Money!
+  region: DeploymentRegion!
+  secretKeyHash: String!
+  slug: String!
+}
+
+type TenantConnection {
+  edges: [TenantEdge!]!
+  pageInfo: PageInfo!
+}
+
+type TenantEdge {
+  cursor: String!
+  node: Tenant!
+}
+
+input TenantLookup @oneOf {
+  byId: ID
+  bySlug: String
+}

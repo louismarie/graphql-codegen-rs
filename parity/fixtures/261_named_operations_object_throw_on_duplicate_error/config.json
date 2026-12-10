@@ -1,0 +1,9 @@
+{
+  "skipDocumentsValidation": {
+    "skipDuplicateValidation": true,
+    "ignoreRules": [
+      "UniqueOperationNames"
+    ]
+  },
+  "throwOnDuplicate": true
+}

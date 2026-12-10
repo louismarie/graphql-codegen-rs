@@ -1,0 +1,52 @@
+directive @auditLog(category: String!) on FIELD_DEFINITION
+
+interface Billable {
+  amount: Decimal!
+  id: ID!
+}
+
+type CreditNote implements Billable {
+  amount: Decimal!
+  id: ID!
+  reason: String!
+}
+
+scalar DateTime
+
+scalar Decimal
+
+type Invoice implements Billable {
+  amount: Decimal!
+  id: ID!
+  internalCost: Decimal
+  issuedAt: DateTime!
+}
+
+type Mutation {
+  upgradePlan(target: SubscriptionTarget!, tier: PlanTier!): SubscriptionAccount!
+}
+
+enum PlanTier {
+  ENTERPRISE
+  FREE
+  PRO
+}
+
+type Query {
+  subscriptionAccount(target: SubscriptionTarget!): SubscriptionAccount
+}
+
+type Subscription {
+  invoiceIssued(orgId: ID!): Invoice!
+}
+
+type SubscriptionAccount {
+  id: ID!
+  latestBillable: Billable
+  tier: PlanTier!
+}
+
+input SubscriptionTarget @oneOf {
+  byOrgId: ID
+  byStripeCustomerId: String
+}

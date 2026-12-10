@@ -1,0 +1,11 @@
+{
+  "mode": "near-operation-file",
+  "nearOpPlugins": [
+    "typescript-operations",
+    "typescript-graphql-request"
+  ],
+  "presetConfig": {
+    "baseTypesPath": "types.ts",
+    "extension": ".sdk.ts"
+  }
+}

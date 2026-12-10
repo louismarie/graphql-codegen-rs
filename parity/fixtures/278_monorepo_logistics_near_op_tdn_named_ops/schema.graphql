@@ -1,0 +1,27 @@
+scalar DateTime
+enum FleetState {
+  IDLE
+  IN_TRANSIT
+  MAINTENANCE
+}
+type Vehicle {
+  id: ID!
+  plate: String!
+  state: FleetState!
+}
+type RouteLeg {
+  id: ID!
+  origin: String!
+  destination: String!
+  eta: DateTime!
+  vehicle: Vehicle!
+}
+type Query {
+  vehicle(id: ID!): Vehicle
+  vehicles(state: FleetState): [Vehicle!]!
+  routeLeg(id: ID!): RouteLeg
+  activeRoutes: [RouteLeg!]!
+}
+type Mutation {
+  dispatchVehicle(vehicleId: ID!, destination: String!): RouteLeg!
+}

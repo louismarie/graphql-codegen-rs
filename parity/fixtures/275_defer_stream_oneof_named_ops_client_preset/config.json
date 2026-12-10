@@ -1,0 +1,5 @@
+{
+  "enumsAsConst": true,
+  "allowEnumStringTypes": true,
+  "useTypeImports": true
+}

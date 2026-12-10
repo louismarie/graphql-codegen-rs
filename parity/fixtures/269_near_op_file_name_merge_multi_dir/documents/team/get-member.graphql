@@ -1,0 +1,6 @@
+query GetMember($id: ID!) {
+  member(id: $id) {
+    ...MemberHandle
+    ...MemberRole
+  }
+}

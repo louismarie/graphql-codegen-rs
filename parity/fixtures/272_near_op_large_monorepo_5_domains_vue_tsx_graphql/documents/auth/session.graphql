@@ -1,0 +1,6 @@
+query CurrentSession {
+  me {
+    token
+    expiresAt
+  }
+}

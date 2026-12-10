@@ -1,0 +1,8 @@
+{
+  "mode": "named-operations-object",
+  "add": [
+    {
+      "content": "/* eslint-disable */"
+    }
+  ]
+}

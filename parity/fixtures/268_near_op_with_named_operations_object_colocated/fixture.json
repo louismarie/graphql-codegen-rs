@@ -1,0 +1,12 @@
+{
+  "mode": "near-operation-file",
+  "nearOpPlugins": [
+    "typescript-operations",
+    "named-operations-object"
+  ],
+  "presetConfig": {
+    "baseTypesPath": "types.ts",
+    "folder": "__generated__",
+    "extension": ".generated.ts"
+  }
+}

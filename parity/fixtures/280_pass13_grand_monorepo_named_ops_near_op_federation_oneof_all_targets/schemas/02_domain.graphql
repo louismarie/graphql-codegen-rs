@@ -1,0 +1,58 @@
+enum DeploymentRegion {
+  US_EAST
+  EU_CENTRAL
+  AP_SOUTH
+}
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type ExternalAuditEntity @key(fields: "id") @interfaceObject {
+  id: ID!
+  region: DeploymentRegion! @shareable
+}
+
+type Tenant implements Node @key(fields: "id") {
+  id: ID!
+  slug: String! @shareable
+  region: DeploymentRegion!
+  monthlyBudget: Money!
+  legacyBillingCode: String @override(from: "billing-v1")
+  secretKeyHash: String! @inaccessible
+  createdAt: DateTime! @tag(name: "public")
+}
+
+type TenantEdge {
+  cursor: String!
+  node: Tenant!
+}
+
+type TenantConnection {
+  edges: [TenantEdge!]!
+  pageInfo: PageInfo!
+}
+
+input TenantLookup @oneOf {
+  byId: ID
+  bySlug: String
+}
+
+type Query {
+  node(id: ID!): Node
+  tenant(lookup: TenantLookup!): Tenant @requiresScope(scope: "tenants:read")
+  tenants(first: Int!, after: String): TenantConnection! @rateLimit(limit: 50)
+}
+
+type Mutation {
+  updateBudget(lookup: TenantLookup!, monthlyBudget: Money!): Tenant! @requiresScope(scope: "tenants:write")
+}
+
+type Subscription {
+  tenantUpdated(id: ID!): Tenant!
+}

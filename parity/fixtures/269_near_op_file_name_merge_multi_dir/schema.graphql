@@ -1,0 +1,9 @@
+type Member {
+  id: ID!
+  handle: String!
+  role: String!
+}
+type Query {
+  member(id: ID!): Member
+  members: [Member!]!
+}

@@ -1,0 +1,3 @@
+{
+  "sha256:a071649afa493f7c69df7b6be6b3c7a36894549154e3b42d94468ca5aeb25419": "fragment FeedBody on FeedItem { body } query StreamFeed($filter: FeedFilter!) { feed(filter: $filter) @stream(initialCount: 2, label: \"feedItems\") { headline id priority ...FeedBody @defer(label: \"feedBody\") } }"
+}

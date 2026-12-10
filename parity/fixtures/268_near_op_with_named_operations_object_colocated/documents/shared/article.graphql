@@ -1,0 +1,4 @@
+fragment ArticleMeta on Article {
+  id
+  title
+}

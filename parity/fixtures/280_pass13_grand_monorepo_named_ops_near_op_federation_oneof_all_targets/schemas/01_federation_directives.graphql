@@ -1,0 +1,18 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.3"
+    import: [
+      "@key"
+      "@interfaceObject"
+      "@shareable"
+      "@override"
+      "@inaccessible"
+      "@tag"
+    ]
+  )
+
+directive @requiresScope(scope: String!) on FIELD_DEFINITION
+directive @rateLimit(limit: Int!) on FIELD_DEFINITION
+
+scalar DateTime
+scalar Money

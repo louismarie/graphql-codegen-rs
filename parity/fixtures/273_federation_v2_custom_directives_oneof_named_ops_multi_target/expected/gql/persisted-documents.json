@@ -1,0 +1,3 @@
+{
+  "sha256:9a110c6aa11f81d2c0f11fffe18cc280fb47f5acf49fb7cb17bb3c595a4b3bdf": "fragment AccountPublic on Account { createdAt email id } query FindAccount($lookup: AccountLookupInput!) { account(lookup: $lookup) { ...AccountPublic } }"
+}

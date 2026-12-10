@@ -1,0 +1,14 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "presetConfig": {
+    "fragmentMasking": true
+  },
+  "namedOperationsConfig": {
+    "identifierName": "RelayOps",
+    "useConsts": true
+  }
+}

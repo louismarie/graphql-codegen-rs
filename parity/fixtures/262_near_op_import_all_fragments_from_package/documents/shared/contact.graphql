@@ -1,0 +1,4 @@
+fragment UserContact on User {
+  email
+  avatarUrl
+}

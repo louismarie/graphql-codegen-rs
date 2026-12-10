@@ -1,0 +1,14 @@
+{
+  "useTypeImports": true,
+  "enumsAsConst": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "Money": {
+      "input": "number",
+      "output": "number"
+    }
+  }
+}

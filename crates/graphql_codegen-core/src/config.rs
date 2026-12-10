@@ -1011,6 +1011,18 @@ pub struct CodegenConfig {
     /// When `flattenGeneratedTypes` is enabled, also emit flattened fragment types.
     #[serde(default)]
     pub flatten_generated_types_include_fragments: bool,
+    // -------------------------------------------------------------------------
+    // `named-operations-object` plugin options
+    // -------------------------------------------------------------------------
+    /// `named-operations-object`: exported identifier name (default: `"namedOperations"`).
+    #[serde(default)]
+    pub identifier_name: Option<String>,
+    /// `named-operations-object`: emit `as const` assertions on each string literal (default: `false`).
+    #[serde(default)]
+    pub use_consts: bool,
+    /// `named-operations-object`: throw an error when duplicate operation names are encountered (default: `false`).
+    #[serde(default)]
+    pub throw_on_duplicate: bool,
 }
 
 impl CodegenConfig {

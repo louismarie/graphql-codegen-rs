@@ -15,7 +15,7 @@ use crate::client_preset::{
 use crate::config::CodegenConfig;
 use crate::extract::ExtractionWarning;
 use crate::near_operation_file::{
-    compute_sibling_path, emit_single_near_operation_file, NearOperationFileConfig,
+    compute_output_path_for_fragment, emit_single_near_operation_file, NearOperationFileConfig,
     RegisteredFragment,
 };
 use crate::schema::Schema;
@@ -506,7 +506,6 @@ impl IncrementalGraph {
             let Some(entry) = self.doc_files.get(file_name) else {
                 continue;
             };
-            let gen_path = compute_sibling_path(file_name, &preset.folder, &preset.extension);
             for (_, doc) in &entry.docs {
                 sourced_for_validation.push(SourcedDocument {
                     source_name: file_name,
@@ -514,6 +513,7 @@ impl IncrementalGraph {
                 });
                 for def in &doc.definitions {
                     if let Definition::Fragment(f) = def {
+                        let gen_path = compute_output_path_for_fragment(file_name, &f.name, preset);
                         all_fragments.push(f);
                         let possible_types: Vec<String> = self
                             .schema
@@ -524,7 +524,7 @@ impl IncrementalGraph {
                         fragment_registry.insert(
                             f.name.clone(),
                             RegisteredFragment {
-                                file_path: gen_path.clone(),
+                                file_path: gen_path,
                                 possible_types,
                                 def: f,
                             },

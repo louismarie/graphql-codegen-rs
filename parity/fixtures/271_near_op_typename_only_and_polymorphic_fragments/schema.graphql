@@ -1,0 +1,17 @@
+interface Node {
+  id: ID!
+}
+type Book implements Node {
+  id: ID!
+  title: String!
+}
+type Movie implements Node {
+  id: ID!
+  title: String!
+  durationMin: Int!
+}
+union SearchHit = Book | Movie
+type Query {
+  search(q: String!): [SearchHit!]!
+  node(id: ID!): Node
+}

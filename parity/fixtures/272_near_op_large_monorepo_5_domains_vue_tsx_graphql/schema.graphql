@@ -1,0 +1,37 @@
+scalar DateTime
+enum OrderStatus {
+  DRAFT
+  PAID
+  SHIPPED
+}
+type Session {
+  token: String!
+  expiresAt: DateTime!
+}
+type BillingSummary {
+  customerId: ID!
+  balanceCents: Int!
+}
+type CatalogItem {
+  id: ID!
+  sku: String!
+  name: String!
+  priceCents: Int!
+}
+type Order {
+  id: ID!
+  status: OrderStatus!
+  items: [CatalogItem!]!
+  createdAt: DateTime!
+}
+type Query {
+  me: Session
+  billingSummary(customerId: ID!): BillingSummary
+  catalogItem(id: ID!): CatalogItem
+  catalogList: [CatalogItem!]!
+  order(id: ID!): Order
+  orders(status: OrderStatus): [Order!]!
+}
+type Mutation {
+  placeOrder(itemIds: [ID!]!): Order!
+}

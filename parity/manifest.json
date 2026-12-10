@@ -1526,6 +1526,162 @@
       "category": "ecosystem",
       "description": "Pass 12 grand monorepo showcase: Federation v2 (@key/@shareable/@override/@inaccessible), Relay cursor pagination, @oneOf polymorphic mutations, .vue/.tsx/.graphql docs, split input/output scalars, client-preset (masking + persistedDocuments), resolvers (mappers + contextType + federation), schema-ast, introspection, fragment-matcher, generic-sdk, and graphql-request SDK.",
       "fixture": "fixtures/254_pass12_grand_monorepo_graphql_request_relay_federation_oneof"
+    },
+    {
+      "id": "255_named_operations_object_basic",
+      "category": "named-operations-object",
+      "description": "named-operations-object emitting Query, Mutation, Subscription, and Fragment maps with strict consumer.",
+      "fixture": "fixtures/255_named_operations_object_basic"
+    },
+    {
+      "id": "256_named_operations_object_use_consts_and_identifier",
+      "category": "named-operations-object",
+      "description": "named-operations-object with custom identifierName and useConsts: true verified for literal types under strict tsc.",
+      "fixture": "fixtures/256_named_operations_object_use_consts_and_identifier"
+    },
+    {
+      "id": "257_named_operations_object_vue_tsx_extraction",
+      "category": "named-operations-object",
+      "description": "named-operations-object extracting operations and fragments across .vue, .tsx, .ts, and .graphql files with anonymous ops skipped and add banner.",
+      "fixture": "fixtures/257_named_operations_object_vue_tsx_extraction"
+    },
+    {
+      "id": "258_named_operations_object_combined_with_operations_and_tdn",
+      "category": "named-operations-object",
+      "description": "Combined plugin stack [typescript, typescript-operations, typed-document-node, named-operations-object] with useConsts and strict consumer.",
+      "fixture": "fixtures/258_named_operations_object_combined_with_operations_and_tdn"
+    },
+    {
+      "id": "259_named_operations_object_combined_with_graphql_request",
+      "category": "named-operations-object",
+      "description": "Combined plugin stack [typescript, typescript-operations, typescript-graphql-request, named-operations-object] with useConsts and useTypeImports.",
+      "fixture": "fixtures/259_named_operations_object_combined_with_graphql_request"
+    },
+    {
+      "id": "260_named_operations_object_dedupe_without_throw",
+      "category": "named-operations-object",
+      "description": "named-operations-object with duplicate operation names allowed via skipDuplicateValidation and throwOnDuplicate: false.",
+      "fixture": "fixtures/260_named_operations_object_dedupe_without_throw"
+    },
+    {
+      "id": "261_named_operations_object_throw_on_duplicate_error",
+      "category": "named-operations-object",
+      "description": "named-operations-object rejects duplicate operation names when throwOnDuplicate: true (parity error gate).",
+      "fixture": "fixtures/261_named_operations_object_throw_on_duplicate_error"
+    },
+    {
+      "id": "262_near_op_import_all_fragments_from_package",
+      "category": "near-operation-file",
+      "description": "near-operation-file with importAllFragmentsFrom: ~@acme/fragments, custom importTypesNamespace, inlineFragmentTypes: combine, and useTypeImports: true.",
+      "fixture": "fixtures/262_near_op_import_all_fragments_from_package"
+    },
+    {
+      "id": "263_near_op_import_all_fragments_from_relative_esm",
+      "category": "near-operation-file",
+      "description": "near-operation-file with importAllFragmentsFrom relative ESM specifier (~../../shared/all-fragments), importExtension: .js, folder: __generated__, and custom extension.",
+      "fixture": "fixtures/263_near_op_import_all_fragments_from_relative_esm"
+    },
+    {
+      "id": "264_near_op_base_types_path_tilde_package",
+      "category": "near-operation-file",
+      "description": "near-operation-file with tilde package baseTypesPath (~@acme/graphql-types), importTypesNamespace, custom .gql.ts extension, across .graphql, .tsx, and .vue files.",
+      "fixture": "fixtures/264_near_op_base_types_path_tilde_package"
+    },
+    {
+      "id": "265_near_op_with_graphql_request_cross_dir_fragments",
+      "category": "near-operation-file",
+      "description": "near-operation-file with typescript-operations + typescript-graphql-request (graphQLTag) emitting cross-directory *FragmentDoc imports for transitive fragments.",
+      "fixture": "fixtures/265_near_op_with_graphql_request_cross_dir_fragments"
+    },
+    {
+      "id": "266_near_op_with_generic_sdk_cross_dir_fragments",
+      "category": "near-operation-file",
+      "description": "near-operation-file with typescript-operations + typescript-generic-sdk (graphQLTag + rawRequest: true + useTypeImports) and cross-directory fragment document imports.",
+      "fixture": "fixtures/266_near_op_with_generic_sdk_cross_dir_fragments"
+    },
+    {
+      "id": "267_near_op_with_tdn_graphql_tag_transitive_fragments",
+      "category": "near-operation-file",
+      "description": "near-operation-file with typescript-operations + typed-document-node in graphQLTag mode with transitive cross-directory fragments across .graphql, .tsx, and .vue.",
+      "fixture": "fixtures/267_near_op_with_tdn_graphql_tag_transitive_fragments"
+    },
+    {
+      "id": "268_near_op_with_named_operations_object_colocated",
+      "category": "near-operation-file",
+      "description": "near-operation-file combining typescript-operations + named-operations-object with __generated__ subfolder, useConsts, and identifierName across .vue, .tsx, and .graphql.",
+      "fixture": "fixtures/268_near_op_with_named_operations_object_colocated"
+    },
+    {
+      "id": "269_near_op_file_name_merge_multi_dir",
+      "category": "near-operation-file",
+      "description": "near-operation-file with fileName: operations deterministically merging multiple .graphql and .tsx files per directory into a single sibling file.",
+      "fixture": "fixtures/269_near_op_file_name_merge_multi_dir"
+    },
+    {
+      "id": "270_near_op_file_per_operation_colocated",
+      "category": "near-operation-file",
+      "description": "near-operation-file with filePerOperation: true emitting per-operation/fragment files in __generated__ subfolder with custom .op.ts extension and Gql namespace.",
+      "fixture": "fixtures/270_near_op_file_per_operation_colocated"
+    },
+    {
+      "id": "271_near_op_typename_only_and_polymorphic_fragments",
+      "category": "near-operation-file",
+      "description": "near-operation-file verifying isUsingTypes omission of Types import on __typename-only op alongside polymorphic union/interface fragments and importExtension: .js.",
+      "fixture": "fixtures/271_near_op_typename_only_and_polymorphic_fragments"
+    },
+    {
+      "id": "272_near_op_large_monorepo_5_domains_vue_tsx_graphql",
+      "category": "near-operation-file",
+      "description": "5-domain monorepo (auth, billing, catalog, orders, shared) across .graphql, .tsx, and .vue using near-operation-file + typed-document-node + named-operations-object + nested baseTypesPath.",
+      "fixture": "fixtures/272_near_op_large_monorepo_5_domains_vue_tsx_graphql"
+    },
+    {
+      "id": "273_federation_v2_custom_directives_oneof_named_ops_multi_target",
+      "category": "federation",
+      "description": "Federation v2 multi-file subgraph with custom @auth/@cacheControl directives, @oneOf input union, client-preset, resolvers (mappers/contextType/federation), schema-ast, introspection, fragment-matcher, graphql-request SDK, and named-operations-object.",
+      "fixture": "fixtures/273_federation_v2_custom_directives_oneof_named_ops_multi_target"
+    },
+    {
+      "id": "274_federation_v2_near_op_oneof_graphql_request",
+      "category": "federation",
+      "description": "Federation v2 multi-file schema + @oneOf + custom directives with near-operation-file combining typescript-resolvers baseTypesPath and per-file typescript-graphql-request + named-operations-object.",
+      "fixture": "fixtures/274_federation_v2_near_op_oneof_graphql_request"
+    },
+    {
+      "id": "275_defer_stream_oneof_named_ops_client_preset",
+      "category": "incremental-delivery",
+      "description": "Multi-target combining @defer, @stream, @oneOf, enumsAsConst, allowEnumStringTypes, client-preset (persistedDocuments + fragmentMasking), graphql-request SDK, and named-operations-object.",
+      "fixture": "fixtures/275_defer_stream_oneof_named_ops_client_preset"
+    },
+    {
+      "id": "276_relay_connections_custom_directives_multi_target",
+      "category": "relay",
+      "description": "Relay cursor connections with custom directives, split input/output custom scalars, client-preset, resolvers, generic-sdk, graphql-request SDK, and named-operations-object.",
+      "fixture": "fixtures/276_relay_connections_custom_directives_multi_target"
+    },
+    {
+      "id": "277_near_op_graphql_request_raw_request_extensions_plain_string",
+      "category": "near-operation-file",
+      "description": "near-operation-file with typescript-graphql-request, rawRequest: true, custom extensionsType, documentMode: plainString, transitive cross-directory fragments, and strict consumer.",
+      "fixture": "fixtures/277_near_op_graphql_request_raw_request_extensions_plain_string"
+    },
+    {
+      "id": "278_monorepo_logistics_near_op_tdn_named_ops",
+      "category": "ecosystem",
+      "description": "Logistics multi-directory monorepo (.vue, .tsx, .ts, .graphql) using near-operation-file + typed-document-node + named-operations-object with enumsAsConst, immutableTypes, and custom namespace.",
+      "fixture": "fixtures/278_monorepo_logistics_near_op_tdn_named_ops"
+    },
+    {
+      "id": "279_monorepo_saas_billing_federation_oneof_all_plugins",
+      "category": "ecosystem",
+      "description": "SaaS billing multi-target monorepo (Federation v2 + @oneOf + subscriptions + custom directives + .vue/.tsx/.graphql) emitting client-preset, resolvers, schema-ast, introspection, fragment-matcher, generic-sdk, graphql-request-sdk, and named-operations-object.",
+      "fixture": "fixtures/279_monorepo_saas_billing_federation_oneof_all_plugins"
+    },
+    {
+      "id": "280_pass13_grand_monorepo_named_ops_near_op_federation_oneof_all_targets",
+      "category": "ecosystem",
+      "description": "Pass 13 grand monorepo showcase: Federation v2 (@link/@key/@interfaceObject/@shareable/@override/@inaccessible/@tag), custom directives, @oneOf, @defer/@stream, Relay connections, split input/output scalars, .vue/.tsx/.graphql, client-preset (masking + persistedDocuments), resolvers (mappers/contextType/federation), schema-ast, introspection, fragment-matcher, generic-sdk, graphql-request-sdk, and named-operations-object.",
+      "fixture": "fixtures/280_pass13_grand_monorepo_named_ops_near_op_federation_oneof_all_targets"
     }
   ]
 }

@@ -1,0 +1,8 @@
+type Shipment {
+  id: ID!
+  trackingCode: String!
+  carrier: String!
+}
+type Query {
+  shipment(id: ID!): Shipment
+}

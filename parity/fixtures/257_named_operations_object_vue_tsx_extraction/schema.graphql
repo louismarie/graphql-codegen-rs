@@ -1,0 +1,12 @@
+type Project {
+  id: ID!
+  slug: String!
+  archived: Boolean!
+}
+type Query {
+  project(slug: String!): Project
+  projects: [Project!]!
+}
+type Mutation {
+  archiveProject(id: ID!): Project!
+}

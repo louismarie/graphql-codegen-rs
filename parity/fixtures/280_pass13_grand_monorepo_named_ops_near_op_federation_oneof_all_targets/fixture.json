@@ -1,0 +1,71 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmask"
+    },
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true,
+    "schemaDescription": true
+  },
+  "resolversConfig": {
+    "federation": true,
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#GrandContext",
+    "mappers": {
+      "Tenant": "./models#TenantEntity"
+    },
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Money": {
+        "input": "number",
+        "output": "number"
+      }
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Money": {
+        "input": "number",
+        "output": "number"
+      }
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": {
+        "input": "string",
+        "output": "Date"
+      },
+      "Money": {
+        "input": "number",
+        "output": "number"
+      }
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "GrandOperations",
+    "useConsts": true
+  }
+}

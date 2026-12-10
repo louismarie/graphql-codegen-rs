@@ -1,0 +1,4 @@
+fragment ProductSku on Product {
+  id
+  sku
+}

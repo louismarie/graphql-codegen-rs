@@ -1,0 +1,38 @@
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+input SubscriptionTarget @oneOf {
+  byOrgId: ID
+  byStripeCustomerId: String
+}
+interface Billable {
+  id: ID!
+  amount: Decimal!
+}
+type Invoice implements Billable @key(fields: "id") {
+  id: ID!
+  amount: Decimal! @shareable
+  issuedAt: DateTime!
+  internalCost: Decimal @inaccessible
+}
+type CreditNote implements Billable @key(fields: "id") {
+  id: ID!
+  amount: Decimal!
+  reason: String!
+}
+type SubscriptionAccount @key(fields: "id") {
+  id: ID!
+  tier: PlanTier!
+  latestBillable: Billable
+}
+type Query {
+  subscriptionAccount(target: SubscriptionTarget!): SubscriptionAccount @auditLog(category: "billing")
+}
+type Mutation {
+  upgradePlan(target: SubscriptionTarget!, tier: PlanTier!): SubscriptionAccount! @auditLog(category: "billing")
+}
+type Subscription {
+  invoiceIssued(orgId: ID!): Invoice!
+}

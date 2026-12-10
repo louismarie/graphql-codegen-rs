@@ -1,0 +1,37 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "presetConfig": {
+    "fragmentMasking": true,
+    "persistedDocuments": true
+  },
+  "introspectionConfig": {
+    "specifiedByUrl": true
+  },
+  "resolversConfig": {
+    "federation": true,
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "contextType": "./context#SubgraphContext",
+    "mappers": {
+      "Account": "./models#AccountRecord"
+    },
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "extensionsType": "unknown",
+    "scalars": {
+      "DateTime": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "FederationOps",
+    "useConsts": true
+  }
+}

@@ -1,0 +1,5 @@
+fragment ShipmentCore on Shipment {
+  id
+  trackingCode
+  ...CarrierFields
+}

@@ -1,0 +1,9 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "baseTypesPath": "types.ts",
+    "extension": ".generated.ts",
+    "importTypesNamespace": "SchemaTypes",
+    "importAllFragmentsFrom": "~@acme/fragments"
+  }
+}

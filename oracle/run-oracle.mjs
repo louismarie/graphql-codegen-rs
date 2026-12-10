@@ -65,6 +65,7 @@ const UPSTREAM_PACKAGES = [
   '@graphql-codegen/typed-document-node',
   '@graphql-codegen/fragment-matcher',
   '@graphql-codegen/introspection',
+  '@graphql-codegen/named-operations-object',
   '@graphql-codegen/schema-ast',
   '@graphql-codegen/client-preset',
   '@graphql-codegen/near-operation-file-preset',
@@ -170,13 +171,16 @@ function loadFixture(dir) {
     presetConfig: meta.presetConfig ?? {},
     nearOpPlugins: meta.nearOpPlugins ?? [],
     nearOpBasePlugins: meta.nearOpBasePlugins ?? [],
+    namedOpsPlugins: meta.namedOpsPlugins ?? [],
     resolversConfig: meta.resolversConfig ?? null,
     introspectionConfig: meta.introspectionConfig ?? null,
     sdkConfig: meta.sdkConfig ?? null,
     graphqlRequestConfig: meta.graphqlRequestConfig ?? null,
+    namedOperationsConfig: meta.namedOperationsConfig ?? null,
     includeFragmentMatcher: Boolean(meta.includeFragmentMatcher),
     includeSdk: Boolean(meta.includeSdk),
     includeGraphqlRequestSdk: Boolean(meta.includeGraphqlRequestSdk),
+    includeNamedOperations: Boolean(meta.includeNamedOperations),
     expectError: Boolean(meta.expectError),
     schemaPath,
     schemaJsonPath: existsSync(schemaJsonPath) ? schemaJsonPath : null,
@@ -286,21 +290,31 @@ async function runUpstreamInner(fixtureDir, fx) {
       const baseTypesPath = fx.presetConfig.baseTypesPath ?? 'types.ts';
       const basePlugins = fx.nearOpBasePlugins.length ? fx.nearOpBasePlugins : ['typescript'];
       const opPlugins = fx.nearOpPlugins.length ? fx.nearOpPlugins : ['typescript-operations'];
-      const generates = {
-        [join(baseDir, baseTypesPath)]: {
+      const generates = {};
+      if (baseTypesPath && !baseTypesPath.startsWith('~')) {
+        generates[join(baseDir, baseTypesPath)] = {
           plugins: basePlugins,
           config: fx.config,
-        },
-        [baseDir + '/']: {
-          preset: 'near-operation-file',
-          presetConfig: {
-            extension: '.generated.ts',
-            baseTypesPath,
-            ...fx.presetConfig,
-          },
-          plugins: opPlugins,
-          config: fx.config,
-        },
+        };
+      }
+      const presetConfig = {
+        extension: '.generated.ts',
+        baseTypesPath,
+        ...fx.presetConfig,
+      };
+      if (
+        typeof presetConfig.importAllFragmentsFrom === 'string' &&
+        presetConfig.importAllFragmentsFrom.length > 0 &&
+        !presetConfig.importAllFragmentsFrom.startsWith('~') &&
+        !presetConfig.cwd
+      ) {
+        presetConfig.cwd = baseDir;
+      }
+      generates[baseDir + '/'] = {
+        preset: 'near-operation-file',
+        presetConfig,
+        plugins: opPlugins,
+        config: fx.config,
       };
       const config = {
         schema: schemaSpec,
@@ -315,6 +329,37 @@ async function runUpstreamInner(fixtureDir, fx) {
       for (const f of files) {
         const rel = relative(baseDir, f.filename).replaceAll('\\', '/');
         result[rel] = f.content;
+      }
+      return result;
+    }
+
+    if (fx.mode === 'named-operations-object') {
+      const addPlugins = (fx.add ?? []).map(a => ({ add: a }));
+      const addAfterPlugins = (fx.addAfter ?? []).map(a => ({ add: a }));
+      const corePlugins = fx.namedOpsPlugins.length
+        ? fx.namedOpsPlugins
+        : ['named-operations-object'];
+      const generates = {
+        [join(fixtureDir, '__oracle_named__', 'named-operations.ts')]: {
+          plugins: [...addPlugins, ...corePlugins, ...addAfterPlugins],
+          config: fx.config,
+        },
+      };
+      const config = {
+        schema: schemaSpec,
+        generates,
+        silent: true,
+        cwd: ORACLE_DIR,
+        pluginLoader: name => import(require.resolve(name)),
+      };
+      if (fx.documents) {
+        config.documents = fx.documents;
+      }
+      const files = await generate(config, false);
+      const result = {};
+      for (const f of files) {
+        const base = f.filename.split(/[\\/]/).pop();
+        result[base] = f.content;
       }
       return result;
     }
@@ -556,6 +601,12 @@ async function runUpstreamInner(fixtureDir, fx) {
             'typescript-graphql-request',
           ],
           config: fx.graphqlRequestConfig ?? fx.config,
+        };
+      }
+      if (fx.includeNamedOperations) {
+        generates[join(outRoot, 'named-operations.ts')] = {
+          plugins: [...addPlugins, 'named-operations-object'],
+          config: fx.namedOperationsConfig ?? fx.config,
         };
       }
       const config = {
@@ -962,6 +1013,52 @@ async function cmdLive(flags, ids) {
   process.stdout.write(JSON.stringify({ upstream: versions(), repeat, fixtures }, null, 2) + '\n');
 }
 
+async function cmdBenchMonorepo(flags, positional) {
+  const dir = resolve(REPO_ROOT, positional[0] ?? 'parity/tmp/bench-monorepo-1000');
+  const repeat = Math.max(1, Number(flags.repeat ?? 2));
+  const generate = await upstreamGenerate();
+  const docsDir = join(dir, 'packages');
+  const docFiles = walkFilesSorted(docsDir).filter(f => !f.endsWith('.generated.ts'));
+  const schemaPath = join(dir, 'schema.graphql');
+  const baseTypesPath = 'types.ts';
+  const config = {
+    schema: schemaPath,
+    documents: docFiles,
+    generates: {
+      [join(dir, baseTypesPath)]: {
+        plugins: ['typescript'],
+        config: { useTypeImports: true, inlineFragmentTypes: 'combine' },
+      },
+      [dir + '/']: {
+        preset: 'near-operation-file',
+        presetConfig: {
+          extension: '.generated.ts',
+          baseTypesPath,
+          folder: '__generated__',
+          importTypesNamespace: 'Types',
+        },
+        plugins: ['typescript-operations'],
+        config: { useTypeImports: true, inlineFragmentTypes: 'combine' },
+      },
+    },
+    silent: true,
+    cwd: ORACLE_DIR,
+    pluginLoader: name => import(require.resolve(name)),
+  };
+  const runs = [];
+  let fileCount = 0;
+  for (let i = 0; i < repeat + 1; i++) {
+    const t0 = performance.now();
+    const files = await generate(config, false);
+    const dt = performance.now() - t0;
+    fileCount = files.length;
+    if (i > 0) runs.push(dt);
+  }
+  process.stdout.write(
+    JSON.stringify({ files: fileCount, repeat, median_ms: median(runs), runs_ms: runs }, null, 2) + '\n',
+  );
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   const { flags, positional } = parseArgs(rest);
@@ -970,6 +1067,8 @@ async function main() {
       return cmdRecord(flags, positional);
     case 'live':
       return cmdLive(flags, positional);
+    case 'bench-monorepo':
+      return cmdBenchMonorepo(flags, positional);
     case 'tsc':
       process.stdout.write(JSON.stringify(await runTsc(positional.map(f => resolve(f))), null, 2) + '\n');
       return;

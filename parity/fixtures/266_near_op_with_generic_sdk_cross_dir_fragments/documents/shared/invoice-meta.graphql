@@ -1,0 +1,4 @@
+fragment InvoiceMeta on Invoice {
+  number
+  amountCents
+}

@@ -1,0 +1,4 @@
+fragment MemberHandle on Member {
+  id
+  handle
+}

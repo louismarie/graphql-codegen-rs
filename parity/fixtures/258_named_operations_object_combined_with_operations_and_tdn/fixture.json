@@ -1,0 +1,9 @@
+{
+  "mode": "named-operations-object",
+  "namedOpsPlugins": [
+    "typescript",
+    "typescript-operations",
+    "typed-document-node",
+    "named-operations-object"
+  ]
+}

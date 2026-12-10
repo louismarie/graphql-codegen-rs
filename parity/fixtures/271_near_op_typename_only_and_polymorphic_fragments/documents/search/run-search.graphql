@@ -1,0 +1,5 @@
+query RunSearch($q: String!) {
+  search(q: $q) {
+    ...NodeDetails
+  }
+}

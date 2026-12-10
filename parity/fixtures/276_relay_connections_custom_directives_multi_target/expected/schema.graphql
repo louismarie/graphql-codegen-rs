@@ -1,0 +1,36 @@
+directive @connection(key: String!) on FIELD
+
+type AuditEvent implements Node {
+  action: String!
+  id: ID!
+  occurredAt: DateTime!
+  seq: BigInt!
+}
+
+type AuditEventConnection {
+  edges: [AuditEventEdge!]!
+  pageInfo: PageInfo!
+}
+
+type AuditEventEdge {
+  cursor: String!
+  node: AuditEvent!
+}
+
+scalar BigInt
+
+scalar DateTime
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  auditEvents(after: String, first: Int!, since: DateTime): AuditEventConnection!
+  node(id: ID!): Node
+}

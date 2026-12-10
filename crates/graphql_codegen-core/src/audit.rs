@@ -96,6 +96,12 @@ impl AuditReport {
         self.findings.is_empty()
     }
 
+    /// Converts this audit report into an OASIS SARIF 2.1.0 log ready for GitHub Code
+    /// Scanning / GitLab Security ingestion.
+    pub fn to_sarif(&self, default_schema_uri: &str) -> crate::sarif::SarifLog {
+        crate::sarif::audit_report_to_sarif(self, default_schema_uri)
+    }
+
     fn push(&mut self, finding: AuditFinding) {
         self.summary.total += 1;
         match finding.rule {
@@ -142,7 +148,44 @@ pub fn audit_project(
             document: doc,
         })
         .collect();
-    Ok(audit_schema_and_documents(&schema, &sourced, options))
+    let mut report = audit_schema_and_documents(&schema, &sourced, options);
+    attach_scalar_locations(schema_sources, &mut report);
+    Ok(report)
+}
+
+fn attach_scalar_locations(schema_sources: &[Source], report: &mut AuditReport) {
+    if report.summary.unmapped_scalars == 0 {
+        return;
+    }
+    let mut scalar_locs: BTreeMap<String, DiagnosticLocation> = BTreeMap::new();
+    for src in schema_sources {
+        if crate::introspection::is_introspection_json(&src.name, &src.body)
+            || crate::is_blank(&src.body)
+        {
+            continue;
+        }
+        let Ok(doc) = crate::parser::parse_document(&src.body) else {
+            continue;
+        };
+        for def in &doc.definitions {
+            if let Definition::Type(crate::ast::TypeDefinition::Scalar(sc)) = def {
+                if let Some(loc) = DiagnosticLocation::new(&src.name, sc.span) {
+                    scalar_locs.entry(sc.name.clone()).or_insert(loc);
+                }
+            }
+        }
+    }
+    for finding in &mut report.findings {
+        if finding.rule == "UnmappedCustomScalar" && finding.location.is_none() {
+            if let Some(rest) = finding.message.strip_prefix("Custom scalar \"") {
+                if let Some((scalar_name, _)) = rest.split_once('"') {
+                    if let Some(loc) = scalar_locs.get(scalar_name) {
+                        finding.location = Some(loc.clone());
+                    }
+                }
+            }
+        }
+    }
 }
 
 struct FragmentEntry<'a> {

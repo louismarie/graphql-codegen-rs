@@ -1,0 +1,5 @@
+{
+  "inlineFragmentTypes": "combine",
+  "useTypeImports": true,
+  "importExtension": ".js"
+}

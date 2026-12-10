@@ -1,0 +1,16 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "presetConfig": {
+    "fragmentMasking": {
+      "unmaskFunctionName": "unmaskFragment"
+    },
+    "persistedDocuments": true
+  },
+  "namedOperationsConfig": {
+    "identifierName": "StreamOps",
+    "useConsts": true
+  }
+}

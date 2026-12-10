@@ -1,0 +1,5 @@
+{
+  "documentMode": "graphQLTag",
+  "useTypeImports": true,
+  "inlineFragmentTypes": "combine"
+}

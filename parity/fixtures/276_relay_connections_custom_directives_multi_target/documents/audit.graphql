@@ -1,0 +1,23 @@
+fragment AuditPageInfo on PageInfo {
+  hasNextPage
+  endCursor
+}
+fragment AuditEventNode on AuditEvent {
+  id
+  seq
+  occurredAt
+  action
+}
+query ListAuditEvents($first: Int!, $after: String, $since: DateTime) {
+  auditEvents(first: $first, after: $after, since: $since) @connection(key: "AuditLog_events") {
+    edges {
+      cursor
+      node {
+        ...AuditEventNode
+      }
+    }
+    pageInfo {
+      ...AuditPageInfo
+    }
+  }
+}

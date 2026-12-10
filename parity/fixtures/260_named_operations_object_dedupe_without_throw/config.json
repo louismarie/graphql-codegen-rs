@@ -1,0 +1,10 @@
+{
+  "skipDocumentsValidation": {
+    "skipDuplicateValidation": true,
+    "ignoreRules": [
+      "UniqueOperationNames"
+    ]
+  },
+  "throwOnDuplicate": false,
+  "useConsts": true
+}

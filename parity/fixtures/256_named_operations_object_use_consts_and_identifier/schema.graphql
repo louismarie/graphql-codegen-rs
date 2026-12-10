@@ -1,0 +1,15 @@
+type Order {
+  id: ID!
+  totalCents: Int!
+  status: String!
+}
+type Query {
+  order(id: ID!): Order
+  recentOrders(limit: Int): [Order!]!
+}
+type Mutation {
+  cancelOrder(id: ID!): Order!
+}
+type Subscription {
+  orderStatusChanged(id: ID!): Order!
+}

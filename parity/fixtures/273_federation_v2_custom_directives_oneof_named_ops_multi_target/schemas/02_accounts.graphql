@@ -1,0 +1,16 @@
+input AccountLookupInput @oneOf {
+  byId: ID
+  byEmail: String
+}
+
+type Account @key(fields: "id") @auth(requires: MEMBER) {
+  id: ID!
+  email: String! @shareable
+  internalFlag: Boolean! @inaccessible
+  legacyTier: String @override(from: "legacy-accounts")
+  createdAt: DateTime! @tag(name: "public")
+}
+
+type Query {
+  account(lookup: AccountLookupInput!): Account @cacheControl(maxAge: 60)
+}

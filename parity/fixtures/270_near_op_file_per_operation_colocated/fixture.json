@@ -1,0 +1,10 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "baseTypesPath": "types.ts",
+    "folder": "__generated__",
+    "extension": ".op.ts",
+    "filePerOperation": true,
+    "importTypesNamespace": "Gql"
+  }
+}

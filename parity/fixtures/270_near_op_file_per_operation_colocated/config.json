@@ -1,0 +1,4 @@
+{
+  "useTypeImports": true,
+  "inlineFragmentTypes": "combine"
+}

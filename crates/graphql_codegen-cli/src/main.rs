@@ -7,11 +7,12 @@ mod yaml;
 
 use clap::{Args, Parser, Subcommand};
 use graphql_codegen_core::{
-    audit_project, build_schema, diff_schemas, fetch_introspection_json, format_graphql,
-    generate_client_preset, generate_near_operation_files, generate_persisted_query_manifest,
-    generate_with_output_path, is_http_url, parse_sourced_documents_with_warnings,
-    validate_project, validate_sourced_documents, write_if_changed, AddPluginConfig, AuditOptions,
-    AuditReport, AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph,
+    audit_project, audit_report_to_sarif, build_schema, diff_report_to_sarif_with_sources,
+    diff_schemas, fetch_introspection_json, format_graphql, generate_client_preset,
+    generate_near_operation_files, generate_persisted_query_manifest, generate_with_output_path,
+    is_http_url, parse_sourced_documents_with_warnings, validate_project,
+    validate_sourced_documents, write_if_changed, AddPluginConfig, AuditOptions, AuditReport,
+    AvoidOptionals, ClientPresetConfig, CodegenConfig, DocumentMode, IncrementalGraph,
     NamingConvention, NearOperationFileConfig, PersistedDocumentsConfig, PersistedDocumentsMode,
     Plugin, ScalarMapping, SchemaDiffReport, SkipDocumentsValidation, Source, SourcedDocument,
     ValidationOptions, ValidationReport, WriteOutcome, WriteStats, DEFAULT_MAX_SELECTION_DEPTH,
@@ -111,9 +112,13 @@ struct AuditArgs {
     #[arg(long, default_value_t = DEFAULT_MAX_SELECTION_DEPTH)]
     max_depth: usize,
 
-    /// Emit machine-readable JSON audit report to stdout
+    /// Emit machine-readable JSON audit report to stdout (shorthand for `--format json`)
     #[arg(long)]
     json: bool,
+
+    /// Output format (`text`, `json`, or `sarif` for OASIS SARIF 2.1.0 CI code-scanning)
+    #[arg(long, default_value = "text")]
+    format: String,
 
     /// Exit with non-zero status if any hygiene finding is detected (useful for CI gates)
     #[arg(long, alias = "fail-on-findings")]
@@ -209,9 +214,13 @@ struct DiffArgs {
     /// New/candidate GraphQL schema (SDL file, glob pattern, introspection JSON, or HTTP/HTTPS URL)
     new_schema: String,
 
-    /// Emit machine-readable JSON diff report to stdout
+    /// Emit machine-readable JSON diff report to stdout (shorthand for `--format json`)
     #[arg(long)]
     json: bool,
+
+    /// Output format (`text`, `json`, or `sarif` for OASIS SARIF 2.1.0 CI code-scanning)
+    #[arg(long, default_value = "text")]
+    format: String,
 
     /// Also exit with code 1 when DANGEROUS changes are detected
     #[arg(long)]
@@ -1173,8 +1182,17 @@ fn parse_near_op_config(
         if let Some(folder) = obj.get("folder").and_then(|v| v.as_str()) {
             out.folder = folder.to_string();
         }
+        if let Some(file_name) = obj.get("fileName").and_then(|v| v.as_str()) {
+            out.file_name = file_name.to_string();
+        }
+        if let Some(fpo) = obj.get("filePerOperation").and_then(|v| v.as_bool()) {
+            out.file_per_operation = fpo;
+        }
         if let Some(ns) = obj.get("importTypesNamespace").and_then(|v| v.as_str()) {
             out.import_types_namespace = Some(ns.to_string());
+        }
+        if let Some(iaf) = obj.get("importAllFragmentsFrom").and_then(|v| v.as_str()) {
+            out.import_all_fragments_from = Some(iaf.to_string());
         }
     }
     if let Some(btp) = &args.base_types_path {
@@ -2684,7 +2702,37 @@ fn run_validate_report(args: &ValidateArgs) -> Result<ValidationReport, String> 
     Ok(validate_project(&schema_sources, &doc_sources, &options))
 }
 
-fn run_diff_report(args: &DiffArgs) -> Result<SchemaDiffReport, String> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReportFormat {
+    Text,
+    Json,
+    Sarif,
+}
+
+fn resolve_report_format(json_flag: bool, format: &str) -> Result<ReportFormat, String> {
+    match format.trim().to_ascii_lowercase().as_str() {
+        "" | "text" => Ok(if json_flag {
+            ReportFormat::Json
+        } else {
+            ReportFormat::Text
+        }),
+        "json" => Ok(ReportFormat::Json),
+        "sarif" => {
+            if json_flag {
+                Err("cannot combine `--json` with `--format sarif`".to_string())
+            } else {
+                Ok(ReportFormat::Sarif)
+            }
+        }
+        other => Err(format!(
+            "unsupported --format \"{other}\" (supported: text, json, sarif)"
+        )),
+    }
+}
+
+fn run_diff_report_with_sources(
+    args: &DiffArgs,
+) -> Result<(SchemaDiffReport, Vec<Source>), String> {
     let cli_headers: Vec<(String, String)> = args
         .headers
         .iter()
@@ -2703,18 +2751,38 @@ fn run_diff_report(args: &DiffArgs) -> Result<SchemaDiffReport, String> {
     let new_schema =
         build_schema(&new_sources).map_err(|e| format!("new schema ({}): {e}", args.new_schema))?;
 
-    Ok(diff_schemas(&old_schema, &new_schema))
+    Ok((diff_schemas(&old_schema, &new_schema), new_sources))
+}
+
+#[cfg(test)]
+fn run_diff_report(args: &DiffArgs) -> Result<SchemaDiffReport, String> {
+    Ok(run_diff_report_with_sources(args)?.0)
 }
 
 fn run_diff(args: &DiffArgs) -> Result<ExitCode, String> {
-    let report = run_diff_report(args)?;
+    let fmt = resolve_report_format(args.json, &args.format)?;
+    let (report, new_sources) = run_diff_report_with_sources(args)?;
     if !args.silent {
-        if args.json {
-            let rendered = serde_json::to_string_pretty(&report)
-                .map_err(|e| format!("failed to serialize diff report: {e}"))?;
-            println!("{rendered}");
-        } else {
-            print!("{}", report.format_human());
+        match fmt {
+            ReportFormat::Json => {
+                let rendered = serde_json::to_string_pretty(&report)
+                    .map_err(|e| format!("failed to serialize diff report: {e}"))?;
+                println!("{rendered}");
+            }
+            ReportFormat::Sarif => {
+                let fallback_uri = new_sources
+                    .first()
+                    .map(|s| s.name.as_str())
+                    .unwrap_or(&args.new_schema);
+                let sarif = diff_report_to_sarif_with_sources(&report, &new_sources, fallback_uri);
+                let rendered = sarif
+                    .to_json_pretty()
+                    .map_err(|e| format!("failed to serialize SARIF diff report: {e}"))?;
+                println!("{rendered}");
+            }
+            ReportFormat::Text => {
+                print!("{}", report.format_human());
+            }
         }
     }
     if report.has_breaking_changes || (args.fail_on_dangerous && report.dangerous_count > 0) {
@@ -3025,7 +3093,7 @@ fn run_fmt(args: &FmtArgs) -> Result<ExitCode, String> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn run_audit_report(args: &AuditArgs) -> Result<AuditReport, String> {
+fn run_audit_report_with_schema_uri(args: &AuditArgs) -> Result<(AuditReport, String), String> {
     let config_path = args.config.as_ref().or(args.config_flag.as_ref());
     let mut mapped_scalars: BTreeSet<String> = BTreeSet::new();
     for raw in &args.scalars {
@@ -3111,34 +3179,52 @@ fn run_audit_report(args: &AuditArgs) -> Result<AuditReport, String> {
         (schema_sources, doc_sources)
     };
 
+    let default_schema_uri = schema_sources
+        .first()
+        .map(|s| s.name.clone())
+        .unwrap_or_else(|| "schema.graphql".to_string());
     let options = AuditOptions {
         max_depth: args.max_depth,
         mapped_scalars,
     };
-    audit_project(&schema_sources, &doc_sources, &options).map_err(|e| e.to_string())
+    let report =
+        audit_project(&schema_sources, &doc_sources, &options).map_err(|e| e.to_string())?;
+    Ok((report, default_schema_uri))
 }
 
 fn run_audit(args: &AuditArgs) -> Result<ExitCode, String> {
-    let report = run_audit_report(args)?;
-    if args.json {
-        let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
-        println!("{json}");
-    } else if !args.silent {
-        if report.is_clean() {
-            println!("GraphQL audit clean: 0 findings.");
-        } else {
-            for finding in &report.findings {
-                println!("{finding}");
-            }
-            println!(
-                "Audit summary: {} total ({} unused fragments, {} deprecated usages, {} excessive depth, {} unmapped scalars).",
-                report.summary.total,
-                report.summary.unused_fragments,
-                report.summary.deprecated_usages,
-                report.summary.excessive_depth,
-                report.summary.unmapped_scalars
-            );
+    let fmt = resolve_report_format(args.json, &args.format)?;
+    let (report, default_schema_uri) = run_audit_report_with_schema_uri(args)?;
+    match fmt {
+        ReportFormat::Json => {
+            let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+            println!("{json}");
         }
+        ReportFormat::Sarif => {
+            let sarif = audit_report_to_sarif(&report, &default_schema_uri);
+            let json = sarif
+                .to_json_pretty()
+                .map_err(|e| format!("failed to serialize SARIF audit report: {e}"))?;
+            println!("{json}");
+        }
+        ReportFormat::Text if !args.silent => {
+            if report.is_clean() {
+                println!("GraphQL audit clean: 0 findings.");
+            } else {
+                for finding in &report.findings {
+                    println!("{finding}");
+                }
+                println!(
+                    "Audit summary: {} total ({} unused fragments, {} deprecated usages, {} excessive depth, {} unmapped scalars).",
+                    report.summary.total,
+                    report.summary.unused_fragments,
+                    report.summary.deprecated_usages,
+                    report.summary.excessive_depth,
+                    report.summary.unmapped_scalars
+                );
+            }
+        }
+        ReportFormat::Text => {}
     }
     if args.strict && !report.is_clean() {
         Ok(ExitCode::FAILURE)
@@ -3156,7 +3242,7 @@ fn main() -> ExitCode {
 
     if cli.info {
         println!(
-            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff, init, manifest, fmt, audit, --cache, --check, --profile)",
+            "graphql-codegen-rs {} targeting compatibility with @graphql-codegen/cli (typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, named-operations-object, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, client-preset, near-operation-file, Federation v2, validate, diff [--format sarif], init, manifest, fmt, audit [--format sarif], --cache, --check, --profile)",
             env!("CARGO_PKG_VERSION")
         );
         return ExitCode::SUCCESS;

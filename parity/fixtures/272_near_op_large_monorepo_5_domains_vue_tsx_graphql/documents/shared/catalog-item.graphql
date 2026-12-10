@@ -1,0 +1,6 @@
+fragment CatalogItemCard on CatalogItem {
+  id
+  sku
+  name
+  priceCents
+}

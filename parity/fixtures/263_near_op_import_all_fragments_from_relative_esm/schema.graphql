@@ -1,0 +1,9 @@
+type Product {
+  id: ID!
+  sku: String!
+  priceCents: Int!
+  inStock: Boolean!
+}
+type Query {
+  product(id: ID!): Product
+}

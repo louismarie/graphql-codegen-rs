@@ -1,0 +1,13 @@
+{
+  "useTypeImports": true,
+  "scalars": {
+    "DateTime": {
+      "input": "string",
+      "output": "Date"
+    },
+    "BigInt": {
+      "input": "string | number",
+      "output": "bigint"
+    }
+  }
+}

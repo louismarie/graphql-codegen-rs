@@ -1,0 +1,11 @@
+type Article {
+  id: ID!
+  title: String!
+  published: Boolean!
+}
+type Query {
+  article(id: ID!): Article
+}
+type Mutation {
+  publishArticle(id: ID!): Article!
+}

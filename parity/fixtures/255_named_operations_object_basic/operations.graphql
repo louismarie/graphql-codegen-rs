@@ -1,0 +1,25 @@
+fragment UserBrief on User {
+  id
+  name
+}
+query GetUser($id: ID!) {
+  user(id: $id) {
+    ...UserBrief
+    email
+  }
+}
+query ListUsers {
+  users {
+    ...UserBrief
+  }
+}
+mutation RenameUser($id: ID!, $name: String!) {
+  renameUser(id: $id, name: $name) {
+    ...UserBrief
+  }
+}
+subscription OnUserUpdated($id: ID!) {
+  userUpdated(id: $id) {
+    ...UserBrief
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "federation": true,
+  "useTypeImports": true,
+  "useIndexSignature": true,
+  "useConsts": true,
+  "documentMode": "plainString",
+  "scalars": {
+    "DateTime": "string"
+  }
+}

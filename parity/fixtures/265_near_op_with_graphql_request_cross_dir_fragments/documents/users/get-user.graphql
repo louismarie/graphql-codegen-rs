@@ -1,0 +1,10 @@
+query GetUser($id: ID!) {
+  user(id: $id) {
+    ...UserFields
+  }
+}
+mutation UpdateUserEmail($id: ID!, $email: String!) {
+  updateEmail(id: $id, email: $email) {
+    ...UserFields
+  }
+}

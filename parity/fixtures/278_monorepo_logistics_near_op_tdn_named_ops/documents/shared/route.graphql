@@ -1,0 +1,9 @@
+fragment RouteBrief on RouteLeg {
+  id
+  origin
+  destination
+  eta
+  vehicle {
+    ...VehicleBrief
+  }
+}

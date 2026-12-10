@@ -1,0 +1,6 @@
+query FetchRepo($id: ID!) {
+  repo(id: $id) {
+    ...RepoCore
+    stars
+  }
+}

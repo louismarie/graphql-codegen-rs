@@ -1,0 +1,17 @@
+{
+  "mode": "near-operation-file",
+  "nearOpBasePlugins": [
+    "typescript",
+    "typescript-resolvers"
+  ],
+  "nearOpPlugins": [
+    "typescript-operations",
+    "typescript-graphql-request",
+    "named-operations-object"
+  ],
+  "presetConfig": {
+    "baseTypesPath": "types.ts",
+    "folder": "__generated__",
+    "extension": ".generated.ts"
+  }
+}

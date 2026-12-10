@@ -1,0 +1,12 @@
+query GetAccount($id: ID!) {
+  account(id: $id) {
+    id
+    balance
+  }
+}
+mutation DepositFunds($id: ID!, $amount: Int!) {
+  deposit(id: $id, amount: $amount) {
+    id
+    balance
+  }
+}

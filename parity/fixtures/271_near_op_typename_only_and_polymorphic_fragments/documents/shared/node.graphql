@@ -1,0 +1,10 @@
+fragment NodeDetails on Node {
+  id
+  ... on Book {
+    title
+  }
+  ... on Movie {
+    title
+    durationMin
+  }
+}

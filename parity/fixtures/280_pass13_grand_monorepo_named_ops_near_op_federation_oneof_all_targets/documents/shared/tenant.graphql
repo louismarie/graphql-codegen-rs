@@ -1,0 +1,7 @@
+fragment TenantCard on Tenant {
+  id
+  slug
+  region
+  monthlyBudget
+  createdAt
+}

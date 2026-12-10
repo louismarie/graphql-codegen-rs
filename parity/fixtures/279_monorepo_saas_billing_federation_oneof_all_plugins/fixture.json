@@ -1,0 +1,44 @@
+{
+  "mode": "multi-target",
+  "includeFragmentMatcher": true,
+  "includeSdk": true,
+  "includeGraphqlRequestSdk": true,
+  "includeNamedOperations": true,
+  "presetConfig": {
+    "fragmentMasking": true,
+    "persistedDocuments": {
+      "mode": "embedHashInDocument",
+      "hashAlgorithm": "sha256"
+    }
+  },
+  "resolversConfig": {
+    "federation": true,
+    "useTypeImports": true,
+    "useIndexSignature": true,
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string"
+    }
+  },
+  "sdkConfig": {
+    "useTypeImports": true,
+    "documentMode": "documentNode",
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string"
+    }
+  },
+  "graphqlRequestConfig": {
+    "useTypeImports": true,
+    "rawRequest": true,
+    "documentMode": "plainString",
+    "scalars": {
+      "DateTime": "string",
+      "Decimal": "string"
+    }
+  },
+  "namedOperationsConfig": {
+    "identifierName": "BillingOperations",
+    "useConsts": true
+  }
+}

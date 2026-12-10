@@ -1,0 +1,8 @@
+fragment OrderSummary on Order {
+  id
+  status
+  createdAt
+  items {
+    ...CatalogItemCard
+  }
+}

@@ -1,0 +1,15 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.3"
+    import: ["@key", "@shareable", "@override", "@inaccessible", "@tag"]
+  )
+
+directive @auth(requires: Role = MEMBER) on OBJECT | FIELD_DEFINITION
+directive @cacheControl(maxAge: Int!, scope: String = "PUBLIC") on OBJECT | FIELD_DEFINITION
+
+scalar DateTime
+
+enum Role {
+  ADMIN
+  MEMBER
+}

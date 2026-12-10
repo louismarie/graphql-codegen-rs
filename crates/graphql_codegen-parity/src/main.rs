@@ -97,6 +97,8 @@ struct FixtureMeta {
     #[serde(default)]
     near_op_base_plugins: Vec<String>,
     #[serde(default)]
+    named_ops_plugins: Vec<String>,
+    #[serde(default)]
     resolvers_config: Option<serde_json::Value>,
     #[serde(default)]
     introspection_config: Option<serde_json::Value>,
@@ -105,11 +107,15 @@ struct FixtureMeta {
     #[serde(default)]
     graphql_request_config: Option<serde_json::Value>,
     #[serde(default)]
+    named_operations_config: Option<serde_json::Value>,
+    #[serde(default)]
     include_fragment_matcher: bool,
     #[serde(default)]
     include_sdk: bool,
     #[serde(default)]
     include_graphql_request_sdk: bool,
+    #[serde(default)]
+    include_named_operations: bool,
     #[serde(default)]
     verify_cache_noop: bool,
     #[serde(default)]
@@ -175,10 +181,35 @@ struct IncrementalWatchBench {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+struct Monorepo1000Bench {
+    total_files: usize,
+    tsx_files: usize,
+    vue_files: usize,
+    graphql_files: usize,
+    generated_files: usize,
+    generated_bytes: usize,
+    cold_in_process_median_ms: f64,
+    cold_in_process_min_ms: f64,
+    cold_cli_ms: Option<f64>,
+    warm_cache_cli_ms: Option<f64>,
+    upstream_cold_median_ms: Option<f64>,
+    cold_speedup: Option<f64>,
+    warm_watch_leaf_affected: usize,
+    warm_watch_leaf_median_ms: f64,
+    warm_watch_leaf_min_ms: f64,
+    warm_watch_fragment_affected: usize,
+    warm_watch_fragment_median_ms: f64,
+    warm_watch_fragment_min_ms: f64,
+    iters: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 struct BenchSuiteReport {
     benchmarks: Vec<BenchEntry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     incremental_watch: Option<IncrementalWatchBench>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    monorepo_1000: Option<Monorepo1000Bench>,
 }
 
 #[derive(Debug, Serialize)]
@@ -210,6 +241,7 @@ enum FixtureMode {
     SchemaAst,
     Introspection,
     IntrospectionRoundtrip,
+    NamedOperationsObject,
     MultiTarget,
     Fullstack,
 }
@@ -230,6 +262,7 @@ impl FixtureMode {
             FixtureMode::SchemaAst => "schema-ast",
             FixtureMode::Introspection => "introspection",
             FixtureMode::IntrospectionRoundtrip => "introspection-roundtrip",
+            FixtureMode::NamedOperationsObject => "named-operations-object",
             FixtureMode::MultiTarget => "multi-target",
             FixtureMode::Fullstack => "fullstack",
         }
@@ -249,13 +282,16 @@ struct FixtureInputs {
     preset_config: serde_json::Value,
     near_op_plugins: Vec<Plugin>,
     near_op_base_plugins: Vec<Plugin>,
+    named_ops_plugins: Vec<Plugin>,
     resolvers_config: Option<CodegenConfig>,
     introspection_config: Option<CodegenConfig>,
     sdk_config: Option<CodegenConfig>,
     graphql_request_config: Option<CodegenConfig>,
+    named_operations_config: Option<CodegenConfig>,
     include_fragment_matcher: bool,
     include_sdk: bool,
     include_graphql_request_sdk: bool,
+    include_named_operations: bool,
     schema: Vec<Source>,
     documents: Vec<Source>,
     config: CodegenConfig,
@@ -332,6 +368,7 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         "schema-ast" => FixtureMode::SchemaAst,
         "introspection" => FixtureMode::Introspection,
         "introspection-roundtrip" => FixtureMode::IntrospectionRoundtrip,
+        "named-operations-object" => FixtureMode::NamedOperationsObject,
         "multi-target" => FixtureMode::MultiTarget,
         "fullstack" => FixtureMode::Fullstack,
         other => return Err(format!("unsupported fixture mode \"{other}\"").into()),
@@ -357,6 +394,10 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
     for name in &meta.near_op_base_plugins {
         near_op_base_plugins.push(Plugin::from_name(name)?);
     }
+    let mut named_ops_plugins = Vec::with_capacity(meta.named_ops_plugins.len());
+    for name in &meta.named_ops_plugins {
+        named_ops_plugins.push(Plugin::from_name(name)?);
+    }
     let resolvers_config = match meta.resolvers_config {
         Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
         None => None,
@@ -373,9 +414,14 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
         None => None,
     };
+    let named_operations_config = match meta.named_operations_config {
+        Some(v) => Some(CodegenConfig::from_json(&v.to_string())?),
+        None => None,
+    };
     let include_fragment_matcher = meta.include_fragment_matcher;
     let include_sdk = meta.include_sdk;
     let include_graphql_request_sdk = meta.include_graphql_request_sdk;
+    let include_named_operations = meta.include_named_operations;
 
     let docs_dir = dir.join("documents");
     let ops_path = dir.join("operations.graphql");
@@ -438,13 +484,16 @@ fn load_fixture_inputs(dir: &Path) -> Result<FixtureInputs, Box<dyn std::error::
         preset_config: meta.preset_config,
         near_op_plugins,
         near_op_base_plugins,
+        named_ops_plugins,
         resolvers_config,
         introspection_config,
         sdk_config,
         graphql_request_config,
+        named_operations_config,
         include_fragment_matcher,
         include_sdk,
         include_graphql_request_sdk,
+        include_named_operations,
         schema,
         documents,
         config,
@@ -515,9 +564,7 @@ fn parse_near_op_cfg(val: &serde_json::Value) -> NearOperationFileConfig {
     let mut out = NearOperationFileConfig {
         extension: ".generated.ts".to_string(),
         base_types_path: "types.ts".to_string(),
-        folder: String::new(),
-        import_types_namespace: None,
-        plugins: Vec::new(),
+        ..NearOperationFileConfig::default()
     };
     if let Some(obj) = val.as_object() {
         if let Some(ext) = obj.get("extension").and_then(|v| v.as_str()) {
@@ -529,8 +576,17 @@ fn parse_near_op_cfg(val: &serde_json::Value) -> NearOperationFileConfig {
         if let Some(folder) = obj.get("folder").and_then(|v| v.as_str()) {
             out.folder = folder.to_string();
         }
+        if let Some(file_name) = obj.get("fileName").and_then(|v| v.as_str()) {
+            out.file_name = file_name.to_string();
+        }
+        if let Some(fpo) = obj.get("filePerOperation").and_then(|v| v.as_bool()) {
+            out.file_per_operation = fpo;
+        }
         if let Some(ns) = obj.get("importTypesNamespace").and_then(|v| v.as_str()) {
             out.import_types_namespace = Some(ns.to_string());
+        }
+        if let Some(iaf) = obj.get("importAllFragmentsFrom").and_then(|v| v.as_str()) {
+            out.import_all_fragments_from = Some(iaf.to_string());
         }
     }
     out
@@ -665,7 +721,6 @@ fn generate_fixture(
             } else {
                 inputs.near_op_base_plugins.clone()
             };
-            let types_ts = generate_with(&schema, &[], &base_plugins, &inputs.config)?;
             let near = generate_near_operation_files(
                 &schema,
                 &inputs.documents,
@@ -674,7 +729,32 @@ fn generate_fixture(
                 &preset_cfg,
             )?;
             let mut out = near.files;
-            out.insert(preset_cfg.base_types_path, types_ts);
+            if !preset_cfg.base_types_path.is_empty()
+                && !preset_cfg.base_types_path.starts_with('~')
+            {
+                let types_ts = generate_with(&schema, &[], &base_plugins, &inputs.config)?;
+                out.insert(preset_cfg.base_types_path, types_ts);
+            }
+            Ok(out)
+        }
+        FixtureMode::NamedOperationsObject => {
+            let documents = parse_documents(&inputs.documents)?;
+            let mut plugins = inputs.add_plugins.clone();
+            if inputs.named_ops_plugins.is_empty() {
+                plugins.push(Plugin::NamedOperationsObject);
+            } else {
+                plugins.extend(inputs.named_ops_plugins.iter().cloned());
+            }
+            plugins.extend(inputs.add_after_plugins.iter().cloned());
+            let ts = generate_with_output_path(
+                &schema,
+                &documents,
+                &plugins,
+                &inputs.config,
+                Some("named-operations.ts"),
+            )?;
+            let mut out = BTreeMap::new();
+            out.insert("named-operations.ts".to_string(), ts);
             Ok(out)
         }
         FixtureMode::TypedDocumentNode => {
@@ -962,6 +1042,23 @@ fn generate_fixture(
                     Some("graphql-request-sdk.ts"),
                 )?;
                 out.insert("graphql-request-sdk.ts".to_string(), req_ts);
+            }
+            if inputs.include_named_operations {
+                let documents = parse_documents(&inputs.documents)?;
+                let named_cfg = inputs
+                    .named_operations_config
+                    .as_ref()
+                    .unwrap_or(&inputs.config);
+                let mut named_plugins = inputs.add_plugins.clone();
+                named_plugins.push(Plugin::NamedOperationsObject);
+                let named_ts = generate_with_output_path(
+                    &schema,
+                    &documents,
+                    &named_plugins,
+                    named_cfg,
+                    Some("named-operations.ts"),
+                )?;
+                out.insert("named-operations.ts".to_string(), named_ts);
             }
             Ok(out)
         }
@@ -1712,7 +1809,7 @@ fn render_parity_md(report: &ParityReport) -> String {
         "Recorded Corpus Score"
     };
     md.push_str(&format!(
-        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
+        "**{mode_label}:** `{}/{}` ({:.1}%) — byte-for-byte exact match across `typescript`, `typescript-operations`, `typescript-generic-sdk`, `typescript-graphql-request`, `typescript-resolvers`, `named-operations-object`, `fragment-matcher`, `schema-ast`, `introspection`, `typed-document-node`, `add`, `.ts`/`.tsx`/`.vue` extraction, `client-preset`, `near-operation-file`, Federation v2, plus `typescript-vue-apollo` & `typescript-react-apollo` strict `tsc` verification\n\n",
         report.passed, report.total, report.pass_rate_pct
     ));
 
@@ -1817,11 +1914,46 @@ fn render_parity_md(report: &ParityReport) -> String {
                 ));
             }
         }
-        if let Some(iw) = suite_opt.and_then(|s| s.incremental_watch) {
-            md.push_str(&format!(
-                "\n**Incremental `--watch` Dependency Graph ({} `.vue`/`.ts`/`.graphql` files, 1-file edit):** `{:.3} ms` median (`{:.3} ms` min, `{}` / `{}` output regenerated)\n",
-                iw.workspace_files, iw.median_ms, iw.min_ms, iw.affected_files, iw.workspace_files
-            ));
+        if let Some(ref suite) = suite_opt {
+            if let Some(ref iw) = suite.incremental_watch {
+                md.push_str(&format!(
+                    "\n**Incremental `--watch` Dependency Graph ({} `.vue`/`.ts`/`.graphql` files, 1-file edit):** `{:.3} ms` median (`{:.3} ms` min, `{}` / `{}` output regenerated)\n",
+                    iw.workspace_files, iw.median_ms, iw.min_ms, iw.affected_files, iw.workspace_files
+                ));
+            }
+            if let Some(ref m) = suite.monorepo_1000 {
+                let up = m
+                    .upstream_cold_median_ms
+                    .map(|v| format!("{v:.2} ms"))
+                    .unwrap_or_else(|| "-".to_string());
+                let sp = m
+                    .cold_speedup
+                    .map(|s| format!(" (**{s:.1}x faster**)"))
+                    .unwrap_or_default();
+                let cli_part = match (m.cold_cli_ms, m.warm_cache_cli_ms) {
+                    (Some(c), Some(w)) => {
+                        format!(" | CLI cold on-disk: `{c:.2} ms`, warm `--cache`: `{w:.2} ms`")
+                    }
+                    (Some(c), None) => format!(" | CLI cold on-disk: `{c:.2} ms`"),
+                    _ => String::new(),
+                };
+                md.push_str(&format!(
+                    "\n**1,000-File Monorepo (`{}` `.tsx` + `{}` `.vue` + `{}` `.graphql`, `{}` outputs, `{} KB`):** Cold in-process `{:.2} ms` (`{:.2} ms` min) vs upstream `{up}`{sp}{cli_part} | Warm `--watch` leaf edit (`{}`/`{}`): `{:.3} ms` | Shared fragment fan-out (`{}`/`{}`): `{:.3} ms`\n",
+                    m.tsx_files,
+                    m.vue_files,
+                    m.graphql_files,
+                    m.generated_files,
+                    m.generated_bytes / 1024,
+                    m.cold_in_process_median_ms,
+                    m.cold_in_process_min_ms,
+                    m.warm_watch_leaf_affected,
+                    m.total_files,
+                    m.warm_watch_leaf_median_ms,
+                    m.warm_watch_fragment_affected,
+                    m.total_files,
+                    m.warm_watch_fragment_median_ms,
+                ));
+            }
         }
     }
 
@@ -1950,10 +2082,12 @@ fn run_bench(
     }
 
     let incremental_watch = bench_incremental_watch_500(rust_iters)?;
+    let monorepo_1000 = bench_monorepo_1000(rust_iters, oracle_iters)?;
 
     let suite = BenchSuiteReport {
         benchmarks,
         incremental_watch,
+        monorepo_1000,
     };
     fs::write(
         "parity/bench-report.json",
@@ -1961,6 +2095,327 @@ fn run_bench(
     )?;
 
     Ok(())
+}
+
+fn bench_monorepo_1000(
+    rust_iters: usize,
+    oracle_iters: usize,
+) -> Result<Option<Monorepo1000Bench>, Box<dyn std::error::Error>> {
+    const DOMAINS: usize = 20;
+    const FILES_PER_DOMAIN: usize = 50; // 20 * 50 = 1,000 files
+    let schema_sdl = r#"scalar DateTime
+
+enum AccountTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  tier: AccountTier!
+  createdAt: DateTime!
+}
+
+type Workspace {
+  id: ID!
+  slug: String!
+  owner: User!
+  memberCount: Int!
+}
+
+type Query {
+  user(id: ID!): User
+  users(tier: AccountTier): [User!]!
+  workspace(slug: String!): Workspace
+  workspaces: [Workspace!]!
+}
+
+type Mutation {
+  renameWorkspace(id: ID!, slug: String!): Workspace!
+}
+"#;
+
+    let bench_dir = PathBuf::from("parity/tmp/bench-monorepo-1000");
+    if bench_dir.exists() {
+        fs::remove_dir_all(&bench_dir)?;
+    }
+    fs::create_dir_all(&bench_dir)?;
+    fs::write(bench_dir.join("schema.graphql"), schema_sdl)?;
+
+    let schema_sources = vec![Source::new("schema.graphql", schema_sdl)];
+    let mut doc_sources: Vec<Source> = Vec::with_capacity(DOMAINS * FILES_PER_DOMAIN);
+    let mut tsx_files = 0usize;
+    let mut vue_files = 0usize;
+    let mut graphql_files = 0usize;
+
+    for d in 0..DOMAINS {
+        let domain = format!("domain_{d:02}");
+        let frag_name = format!("Domain{d:02}UserFields");
+        let frag_rel = format!("packages/{domain}/shared/user.graphql");
+        let frag_body =
+            format!("fragment {frag_name} on User {{\n  id\n  name\n  email\n  tier\n}}\n");
+        let frag_full = bench_dir.join(&frag_rel);
+        if let Some(p) = frag_full.parent() {
+            fs::create_dir_all(p)?;
+        }
+        fs::write(&frag_full, &frag_body)?;
+        doc_sources.push(Source::new(frag_rel, frag_body));
+        graphql_files += 1;
+
+        for idx in 1..FILES_PER_DOMAIN {
+            let global_id = d * FILES_PER_DOMAIN + idx;
+            let spread_frag = idx <= 10;
+            let op_gql = if spread_frag {
+                format!(
+                    "query GetDomain{d:02}User{idx:02}($id: ID!) {{\n  user(id: $id) {{\n    ...{frag_name}\n    createdAt\n  }}\n}}"
+                )
+            } else if idx % 3 == 0 {
+                format!(
+                    "mutation RenameDomain{d:02}Ws{idx:02}($id: ID!, $slug: String!) {{\n  renameWorkspace(id: $id, slug: $slug) {{\n    id\n    slug\n    memberCount\n  }}\n}}"
+                )
+            } else {
+                format!(
+                    "query GetDomain{d:02}Ws{idx:02}($slug: String!) {{\n  workspace(slug: $slug) {{\n    id\n    slug\n    memberCount\n    owner {{\n      id\n      name\n    }}\n  }}\n}}"
+                )
+            };
+
+            let (rel, body) = match global_id % 3 {
+                0 => {
+                    tsx_files += 1;
+                    (
+                        format!("packages/{domain}/Comp_{global_id:04}.tsx"),
+                        format!(
+                            "import {{ gql }} from 'graphql-tag';\nexport const DOC_{global_id:04} = gql`\n{op_gql}\n`;\nexport function Comp{global_id:04}() {{ return null; }}\n"
+                        ),
+                    )
+                }
+                1 => {
+                    vue_files += 1;
+                    (
+                        format!("packages/{domain}/View_{global_id:04}.vue"),
+                        format!(
+                            "<template><section /></template>\n<script setup lang=\"ts\">\nimport {{ gql }} from 'graphql-tag';\nconst DOC_{global_id:04} = gql`\n{op_gql}\n`;\nvoid DOC_{global_id:04};\n</script>\n"
+                        ),
+                    )
+                }
+                _ => {
+                    graphql_files += 1;
+                    (
+                        format!("packages/{domain}/op_{global_id:04}.graphql"),
+                        format!("{op_gql}\n"),
+                    )
+                }
+            };
+            let full = bench_dir.join(&rel);
+            if let Some(p) = full.parent() {
+                fs::create_dir_all(p)?;
+            }
+            fs::write(&full, &body)?;
+            doc_sources.push(Source::new(rel, body));
+        }
+    }
+
+    let codegen_yml = r#"schema: schema.graphql
+documents:
+  - "packages/**/*.tsx"
+  - "packages/**/*.vue"
+  - "packages/**/*.graphql"
+generates:
+  types.ts:
+    plugins:
+      - typescript
+    config:
+      useTypeImports: true
+      inlineFragmentTypes: combine
+  ./:
+    preset: near-operation-file
+    presetConfig:
+      extension: .generated.ts
+      baseTypesPath: types.ts
+      folder: __generated__
+      importTypesNamespace: Types
+    plugins:
+      - typescript-operations
+    config:
+      useTypeImports: true
+      inlineFragmentTypes: combine
+"#;
+    fs::write(bench_dir.join("codegen.yml"), codegen_yml)?;
+
+    let cfg = CodegenConfig {
+        use_type_imports: true,
+        inline_fragment_types: graphql_codegen_core::InlineFragmentTypes::Combine,
+        ..CodegenConfig::default()
+    };
+    let preset = NearOperationFileConfig {
+        extension: ".generated.ts".to_string(),
+        base_types_path: "types.ts".to_string(),
+        folder: "__generated__".to_string(),
+        import_types_namespace: Some("Types".to_string()),
+        ..NearOperationFileConfig::default()
+    };
+
+    // 1. Cold in-process full build (schema + 1,000 .tsx/.vue/.graphql files -> 1,001 .ts outputs)
+    let warm_schema = build_schema(&schema_sources)?;
+    let warm_types = generate_with(&warm_schema, &[], &[Plugin::Typescript], &cfg)?;
+    let warm_near = generate_near_operation_files(&warm_schema, &doc_sources, "", &cfg, &preset)?;
+    let generated_files = warm_near.files.len() + 1;
+    let generated_bytes: usize =
+        warm_types.len() + warm_near.files.values().map(String::len).sum::<usize>();
+
+    let cold_iters = rust_iters.clamp(3, 9);
+    let mut cold_runs_ms = Vec::with_capacity(cold_iters);
+    for _ in 0..cold_iters {
+        let t0 = Instant::now();
+        let s = build_schema(&schema_sources)?;
+        let _types = generate_with(&s, &[], &[Plugin::Typescript], &cfg)?;
+        let _near = generate_near_operation_files(&s, &doc_sources, "", &cfg, &preset)?;
+        cold_runs_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+    }
+    let cold_in_process_median_ms = median_f64(&mut cold_runs_ms);
+    let cold_in_process_min_ms = cold_runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
+
+    // 2. Cold & warm `--cache` CLI binary execution on disk (if release binary exists)
+    let release_bin = Path::new("target/release/graphql-codegen-rs");
+    let mut cold_cli_ms = None;
+    let mut warm_cache_cli_ms = None;
+    if release_bin.exists() {
+        let abs_bin = fs::canonicalize(release_bin)?;
+        let t0 = Instant::now();
+        let out_cold = ProcessCommand::new(&abs_bin)
+            .current_dir(&bench_dir)
+            .args(["--config", "codegen.yml", "--cache", "--silent"])
+            .output()?;
+        if out_cold.status.success() {
+            cold_cli_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
+            let t1 = Instant::now();
+            let out_warm = ProcessCommand::new(&abs_bin)
+                .current_dir(&bench_dir)
+                .args(["--config", "codegen.yml", "--cache", "--silent"])
+                .output()?;
+            if out_warm.status.success() {
+                warm_cache_cli_ms = Some(t1.elapsed().as_secs_f64() * 1000.0);
+            }
+        }
+    }
+
+    // 3. Upstream @graphql-codegen/cli cold comparison on the exact same 1,000-file workspace
+    let mut upstream_cold_median_ms = None;
+    let mut cold_speedup = None;
+    if Path::new("oracle/node_modules").exists() {
+        let up_iters = oracle_iters.clamp(1, 2);
+        let output = ProcessCommand::new("node")
+            .args([
+                "oracle/run-oracle.mjs",
+                "bench-monorepo",
+                &bench_dir.to_string_lossy(),
+                "--repeat",
+                &up_iters.to_string(),
+            ])
+            .output()?;
+        if output.status.success() {
+            #[derive(Deserialize)]
+            struct MonoOracle {
+                median_ms: f64,
+            }
+            if let Ok(parsed) = serde_json::from_slice::<MonoOracle>(&output.stdout) {
+                upstream_cold_median_ms = Some(parsed.median_ms);
+                if cold_in_process_median_ms > 0.0 {
+                    cold_speedup = Some(parsed.median_ms / cold_in_process_median_ms);
+                }
+            }
+        }
+    }
+
+    // 4. Warm incremental `--watch` dependency graph on all 1,000 files
+    let mut graph = IncrementalGraph::build(&schema_sources, &doc_sources)?;
+    let leaf_src = doc_sources
+        .iter()
+        .find(|s| s.name.ends_with(".vue") && s.name.contains("domain_05"))
+        .cloned()
+        .ok_or("missing leaf .vue source in 1,000-file bench")?;
+    let mut leaf_runs_ms = Vec::with_capacity(rust_iters);
+    let mut leaf_affected = 0usize;
+    for i in 0..rust_iters {
+        let modified = Source::new(
+            leaf_src.name.clone(),
+            format!("{}<!-- edit-{i} -->\n", leaf_src.body),
+        );
+        let t0 = Instant::now();
+        let inv = graph.update_document_file(&modified)?;
+        let out =
+            graph.regenerate_near_operation_files(&inv.affected_doc_files, "", &cfg, &preset)?;
+        leaf_runs_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+        leaf_affected = out.len();
+    }
+    let warm_watch_leaf_median_ms = median_f64(&mut leaf_runs_ms);
+    let warm_watch_leaf_min_ms = leaf_runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
+
+    let shared_frag_path = "packages/domain_05/shared/user.graphql";
+    let mut frag_runs_ms = Vec::with_capacity(rust_iters);
+    let mut frag_affected = 0usize;
+    for i in 0..rust_iters {
+        let extra_field = if i % 2 == 0 { "  createdAt\n" } else { "" };
+        let modified = Source::new(
+            shared_frag_path,
+            format!("fragment Domain05UserFields on User {{\n  id\n  name\n  email\n  tier\n{extra_field}}}\n"),
+        );
+        let t0 = Instant::now();
+        let inv = graph.update_document_file(&modified)?;
+        let out =
+            graph.regenerate_near_operation_files(&inv.affected_doc_files, "", &cfg, &preset)?;
+        frag_runs_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+        frag_affected = out.len();
+    }
+    let warm_watch_fragment_median_ms = median_f64(&mut frag_runs_ms);
+    let warm_watch_fragment_min_ms = frag_runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
+
+    let _ = fs::remove_dir_all(&bench_dir);
+
+    let total_files = doc_sources.len();
+    println!(
+        "1,000-File Monorepo ({tsx_files} .tsx + {vue_files} .vue + {graphql_files} .graphql -> {generated_files} outputs, {generated_bytes} bytes):"
+    );
+    println!(
+        "  Cold in-process (Rust, median of {cold_iters} runs): {cold_in_process_median_ms:.3} ms (min {cold_in_process_min_ms:.3} ms)"
+    );
+    if let (Some(c), Some(w)) = (cold_cli_ms, warm_cache_cli_ms) {
+        println!("  CLI end-to-end on disk: cold {c:.3} ms | warm --cache no-op {w:.3} ms");
+    }
+    if let (Some(up), Some(sp)) = (upstream_cold_median_ms, cold_speedup) {
+        println!("  @graphql-codegen/cli (Node.js cold in-process): {up:.3} ms -> {sp:.1}x faster");
+    }
+    println!(
+        "  Warm --watch leaf edit ({leaf_affected}/{total_files} rebuilt): {warm_watch_leaf_median_ms:.3} ms median (min {warm_watch_leaf_min_ms:.3} ms)"
+    );
+    println!(
+        "  Warm --watch shared fragment fan-out ({frag_affected}/{total_files} rebuilt): {warm_watch_fragment_median_ms:.3} ms median (min {warm_watch_fragment_min_ms:.3} ms)"
+    );
+
+    Ok(Some(Monorepo1000Bench {
+        total_files,
+        tsx_files,
+        vue_files,
+        graphql_files,
+        generated_files,
+        generated_bytes,
+        cold_in_process_median_ms,
+        cold_in_process_min_ms,
+        cold_cli_ms,
+        warm_cache_cli_ms,
+        upstream_cold_median_ms,
+        cold_speedup,
+        warm_watch_leaf_affected: leaf_affected,
+        warm_watch_leaf_median_ms,
+        warm_watch_leaf_min_ms,
+        warm_watch_fragment_affected: frag_affected,
+        warm_watch_fragment_median_ms,
+        warm_watch_fragment_min_ms,
+        iters: rust_iters,
+    }))
 }
 
 fn bench_incremental_watch_500(
@@ -1981,7 +2436,7 @@ fn bench_incremental_watch_500(
         base_types_path: "types.ts".to_string(),
         folder: "__generated__".to_string(),
         import_types_namespace: Some("Types".to_string()),
-        plugins: Vec::new(),
+        ..NearOperationFileConfig::default()
     };
 
     let mut runs_ms = Vec::with_capacity(iters);

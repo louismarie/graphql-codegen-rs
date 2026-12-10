@@ -1,0 +1,10 @@
+type Account {
+  id: ID!
+  balance: Int!
+}
+type Query {
+  account(id: ID!): Account
+}
+type Mutation {
+  deposit(id: ID!, amount: Int!): Account!
+}

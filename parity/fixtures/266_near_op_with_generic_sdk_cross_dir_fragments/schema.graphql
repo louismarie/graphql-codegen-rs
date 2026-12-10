@@ -1,0 +1,8 @@
+type Invoice {
+  id: ID!
+  number: String!
+  amountCents: Int!
+}
+type Query {
+  invoice(id: ID!): Invoice
+}

@@ -1,0 +1,5 @@
+fragment VehicleBrief on Vehicle {
+  id
+  plate
+  state
+}

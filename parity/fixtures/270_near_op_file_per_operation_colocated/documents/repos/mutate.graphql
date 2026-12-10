@@ -1,0 +1,6 @@
+mutation StarRepo($id: ID!) {
+  starRepo(id: $id) {
+    ...RepoCore
+    stars
+  }
+}

@@ -4,7 +4,7 @@ set -euo pipefail
 cargo build --release -p graphql_codegen-cli
 BIN="./target/release/graphql-codegen-rs"
 
-echo "==> Benchmarking $BIN on parity fixtures"
+echo "==> Benchmarking $BIN on stress fixtures + 1,000-file .tsx/.vue/.graphql monorepo (cold & warm-watch)"
 START_NS=$(date +%s%N)
 "$BIN" --version
 cargo run --release -p graphql_codegen-parity -- bench

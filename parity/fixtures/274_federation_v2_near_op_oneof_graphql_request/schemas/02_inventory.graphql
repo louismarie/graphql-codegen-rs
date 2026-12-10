@@ -1,0 +1,14 @@
+input WarehouseLookup @oneOf {
+  byCode: String
+  byId: ID
+}
+
+type Warehouse @key(fields: "id") {
+  id: ID!
+  code: String! @shareable
+  updatedAt: DateTime! @tag(name: "ops")
+}
+
+type Query {
+  warehouse(lookup: WarehouseLookup!): Warehouse @rateLimit(max: 100, window: "1m")
+}

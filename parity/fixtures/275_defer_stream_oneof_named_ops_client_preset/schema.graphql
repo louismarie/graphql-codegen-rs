@@ -1,0 +1,17 @@
+enum FeedPriority {
+  NORMAL
+  HIGH
+}
+input FeedFilter @oneOf {
+  byAuthor: ID
+  byTag: String
+}
+type FeedItem {
+  id: ID!
+  headline: String!
+  body: String!
+  priority: FeedPriority!
+}
+type Query {
+  feed(filter: FeedFilter!): [FeedItem!]!
+}

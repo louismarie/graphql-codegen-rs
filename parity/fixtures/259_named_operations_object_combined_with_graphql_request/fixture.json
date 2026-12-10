@@ -1,0 +1,9 @@
+{
+  "mode": "named-operations-object",
+  "namedOpsPlugins": [
+    "typescript",
+    "typescript-operations",
+    "typescript-graphql-request",
+    "named-operations-object"
+  ]
+}

@@ -1,0 +1,4 @@
+fragment ProductPricing on Product {
+  priceCents
+  inStock
+}

@@ -278,6 +278,12 @@ impl SchemaDiffReport {
         self.changes.is_empty()
     }
 
+    /// Converts this diff report into an OASIS SARIF 2.1.0 log ready for GitHub Code Scanning /
+    /// GitLab Security ingestion.
+    pub fn to_sarif(&self, schema_uri: &str) -> crate::sarif::SarifLog {
+        crate::sarif::diff_report_to_sarif(self, schema_uri)
+    }
+
     /// Formats a clean human-readable summary suitable for terminal & CI logs.
     pub fn format_human(&self) -> String {
         if self.changes.is_empty() {

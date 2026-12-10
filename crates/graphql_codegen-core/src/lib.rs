@@ -25,6 +25,7 @@ pub mod graphql_request;
 pub mod introspection;
 pub mod lexer;
 pub mod mappers;
+pub mod named_operations_object;
 pub mod naming;
 pub mod near_operation_file;
 pub mod operations;
@@ -32,6 +33,7 @@ pub mod optimize;
 pub mod parser;
 pub mod react_apollo;
 pub mod resolvers;
+pub mod sarif;
 pub mod schema;
 pub mod schema_ast;
 pub mod typed_document_node;
@@ -73,6 +75,13 @@ pub use introspection::{
 };
 pub use near_operation_file::{
     generate_near_operation_files, NearOperationFileConfig, NearOperationFileOutput,
+};
+pub use sarif::{
+    audit_report_to_sarif, diff_report_to_sarif, diff_report_to_sarif_with_sources,
+    normalize_sarif_uri, SarifArtifactLocation, SarifDriver, SarifLocation, SarifLog,
+    SarifLogicalLocation, SarifMessage, SarifPhysicalLocation, SarifRegion,
+    SarifReportingConfiguration, SarifResult, SarifRule, SarifRun, SarifTool, SARIF_SCHEMA_URI,
+    SARIF_TOOL_INFORMATION_URI, SARIF_TOOL_NAME, SARIF_VERSION,
 };
 pub use schema::Schema;
 pub use validate::{
@@ -163,6 +172,9 @@ pub enum Plugin {
     /// `@graphql-codegen/introspection` (GraphQL Introspection JSON emitter)
     #[serde(rename = "introspection")]
     Introspection,
+    /// `@graphql-codegen/named-operations-object` (typed map of named operations & fragments)
+    #[serde(rename = "named-operations-object")]
+    NamedOperationsObject,
     /// `@graphql-codegen/add`
     #[serde(rename = "add")]
     Add(AddPluginConfig),
@@ -196,12 +208,15 @@ impl Plugin {
             "fragment-matcher" | "@graphql-codegen/fragment-matcher" => Ok(Plugin::FragmentMatcher),
             "schema-ast" | "@graphql-codegen/schema-ast" => Ok(Plugin::SchemaAst),
             "introspection" | "@graphql-codegen/introspection" => Ok(Plugin::Introspection),
+            "named-operations-object" | "@graphql-codegen/named-operations-object" => {
+                Ok(Plugin::NamedOperationsObject)
+            }
             "add" | "@graphql-codegen/add" => Err(CodegenError::Config(
                 "plugin \"add\" requires configuration with `content` (e.g. `{ add: { content: \"/* eslint-disable */\" } }`)"
                     .into(),
             )),
             other => Err(CodegenError::Unsupported(format!(
-                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, typescript-vue-apollo, typescript-react-apollo, add)"
+                "plugin \"{other}\" (supported: typescript, typescript-operations, typed-document-node, typescript-generic-sdk, typescript-graphql-request, typescript-resolvers, fragment-matcher, schema-ast, introspection, named-operations-object, typescript-vue-apollo, typescript-react-apollo, add)"
             ))),
         }
     }
@@ -229,6 +244,7 @@ impl Plugin {
             Plugin::FragmentMatcher => "fragment-matcher",
             Plugin::SchemaAst => "schema-ast",
             Plugin::Introspection => "introspection",
+            Plugin::NamedOperationsObject => "named-operations-object",
             Plugin::Add(_) => "add",
         }
     }
@@ -577,6 +593,9 @@ pub fn generate_with_output_path(
             )?,
             Plugin::Introspection => {
                 introspection::introspection_plugin(effective_schema, config, output_path)?
+            }
+            Plugin::NamedOperationsObject => {
+                named_operations_object::named_operations_object_plugin(documents, config)?
             }
             Plugin::Add(add_cfg) => add_plugin(add_cfg)?,
         });

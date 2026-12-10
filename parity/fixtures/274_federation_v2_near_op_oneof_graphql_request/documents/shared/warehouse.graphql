@@ -1,0 +1,5 @@
+fragment WarehouseInfo on Warehouse {
+  id
+  code
+  updatedAt
+}

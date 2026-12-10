@@ -1,0 +1,5 @@
+query TrackShipment($id: ID!) {
+  shipment(id: $id) {
+    ...ShipmentCore
+  }
+}

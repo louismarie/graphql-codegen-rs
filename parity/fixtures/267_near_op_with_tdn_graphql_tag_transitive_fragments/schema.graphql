@@ -1,0 +1,9 @@
+type Workspace {
+  id: ID!
+  name: String!
+  plan: String!
+}
+type Query {
+  workspace(id: ID!): Workspace
+  workspaces: [Workspace!]!
+}

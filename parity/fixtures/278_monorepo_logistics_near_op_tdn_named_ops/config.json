@@ -1,0 +1,10 @@
+{
+  "enumsAsConst": true,
+  "immutableTypes": true,
+  "useTypeImports": true,
+  "useConsts": true,
+  "inlineFragmentTypes": "combine",
+  "scalars": {
+    "DateTime": "string"
+  }
+}

@@ -1,0 +1,3 @@
+fragment MemberRole on Member {
+  role
+}

@@ -1,0 +1,11 @@
+type Repo {
+  id: ID!
+  fullName: String!
+  stars: Int!
+}
+type Query {
+  repo(id: ID!): Repo
+}
+type Mutation {
+  starRepo(id: ID!): Repo!
+}

@@ -1,0 +1,10 @@
+{
+  "mode": "near-operation-file",
+  "presetConfig": {
+    "baseTypesPath": "types.ts",
+    "folder": "__generated__",
+    "extension": ".ops.ts",
+    "importTypesNamespace": "GqlTypes",
+    "importAllFragmentsFrom": "~../../shared/all-fragments"
+  }
+}

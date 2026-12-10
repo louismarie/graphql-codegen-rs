@@ -1,0 +1,5 @@
+query GetCatalogItem($id: ID!) {
+  catalogItem(id: $id) {
+    ...CatalogItemCard
+  }
+}

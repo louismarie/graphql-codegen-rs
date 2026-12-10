@@ -1,0 +1,4 @@
+fragment ProjectSummary on Project {
+  id
+  slug
+}

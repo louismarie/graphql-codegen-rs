@@ -13,6 +13,7 @@
     "@graphql-codegen/client-preset": "7.0.1",
     "@graphql-codegen/fragment-matcher": "8.0.0",
     "@graphql-codegen/introspection": "7.0.0",
+    "@graphql-codegen/named-operations-object": "5.0.0",
     "@graphql-codegen/near-operation-file-preset": "6.0.2",
     "@graphql-codegen/typed-document-node": "8.0.0",
     "@graphql-codegen/typescript": "7.0.1",

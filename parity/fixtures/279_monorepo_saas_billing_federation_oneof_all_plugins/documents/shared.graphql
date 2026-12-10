@@ -1,0 +1,10 @@
+fragment BillableSummary on Billable {
+  id
+  amount
+  ... on Invoice {
+    issuedAt
+  }
+  ... on CreditNote {
+    reason
+  }
+}

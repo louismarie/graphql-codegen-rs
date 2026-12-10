@@ -1,0 +1,27 @@
+directive @auth(requires: Role = MEMBER) on FIELD_DEFINITION | OBJECT
+
+directive @cacheControl(maxAge: Int!, scope: String = "PUBLIC") on FIELD_DEFINITION | OBJECT
+
+type Account {
+  createdAt: DateTime!
+  email: String!
+  id: ID!
+  internalFlag: Boolean!
+  legacyTier: String
+}
+
+input AccountLookupInput @oneOf {
+  byEmail: String
+  byId: ID
+}
+
+scalar DateTime
+
+type Query {
+  account(lookup: AccountLookupInput!): Account
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}

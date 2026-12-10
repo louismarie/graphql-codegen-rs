@@ -1237,7 +1237,7 @@ fn incremental_watch_graph_rebuilds_only_affected_files_in_500_file_workspace() 
         base_types_path: "types.ts".to_string(),
         folder: "__generated__".to_string(),
         import_types_namespace: Some("Types".to_string()),
-        plugins: Vec::new(),
+        ..NearOperationFileConfig::default()
     };
 
     // 1. Modify 1 operation-only .vue file -> ONLY 1 output invalidated and rebuilt in < 5ms!
@@ -1867,5 +1867,90 @@ proptest! {
             config: CodegenConfig::default(),
         };
         let _ = graphql_codegen_core::generate(&req);
+    }
+
+    #[test]
+    fn pass13_named_operations_object_never_panics_and_is_deterministic(
+        doc_in in ".*",
+        ident in "[A-Za-z_][A-Za-z0-9_]{0,16}",
+        use_consts in any::<bool>(),
+        throw_on_dup in any::<bool>(),
+    ) {
+        if let Ok(doc) = graphql_codegen_core::parser::parse_document(&doc_in) {
+            let cfg = CodegenConfig {
+                identifier_name: Some(ident),
+                use_consts,
+                throw_on_duplicate: throw_on_dup,
+                ..CodegenConfig::default()
+            };
+            let a = graphql_codegen_core::named_operations_object::named_operations_object_plugin(
+                std::slice::from_ref(&doc),
+                &cfg,
+            );
+            let b = graphql_codegen_core::named_operations_object::named_operations_object_plugin(
+                std::slice::from_ref(&doc),
+                &cfg,
+            );
+            prop_assert_eq!(a, b);
+        }
+    }
+
+    #[test]
+    fn pass13_sarif_audit_and_diff_invariants_hold(
+        type_suffix in "[A-Z][a-z]{1,8}",
+        field_name in "[a-z][a-zA-Z]{1,8}",
+        max_depth in 1usize..6usize,
+        raw_uri in "[./a-zA-Z0-9_-]{0,24}",
+    ) {
+        let old_sdl = format!(
+            "scalar Custom{type_suffix}\ntype Item{type_suffix} {{ id: ID! {field_name}: String! legacy: String @deprecated(reason: \"old\") next: Item{type_suffix} }}\ntype Query {{ item: Item{type_suffix} }}\n"
+        );
+        let new_sdl = format!(
+            "scalar Custom{type_suffix}\ntype Item{type_suffix} {{ id: ID! {field_name}: String added: Int next: Item{type_suffix} }}\ntype Query {{ item: Item{type_suffix} }}\n"
+        );
+        let doc_sdl = format!(
+            "fragment Dead{type_suffix} on Item{type_suffix} {{ id }}\nquery Fetch{type_suffix} {{ item {{ legacy next {{ next {{ next {{ id }} }} }} }} }}\n"
+        );
+        let old_src = Source::new("old.graphql", old_sdl);
+        let new_src = Source::new(format!("./schemas/{raw_uri}.graphql"), new_sdl);
+        let doc_src = Source::new("src/ops.graphql", doc_sdl);
+
+        let audit = graphql_codegen_core::audit_project(
+            std::slice::from_ref(&old_src),
+            &[doc_src],
+            &graphql_codegen_core::AuditOptions {
+                max_depth,
+                mapped_scalars: std::collections::BTreeSet::new(),
+            },
+        ).expect("valid audit");
+        let audit_sarif = audit.to_sarif(&raw_uri);
+        prop_assert_eq!(audit_sarif.version, graphql_codegen_core::SARIF_VERSION);
+        prop_assert_eq!(audit_sarif.schema, graphql_codegen_core::SARIF_SCHEMA_URI);
+        prop_assert_eq!(audit_sarif.runs.len(), 1);
+        for res in &audit_sarif.runs[0].results {
+            prop_assert!(res.rule_index < audit_sarif.runs[0].tool.driver.rules.len());
+            prop_assert_eq!(&audit_sarif.runs[0].tool.driver.rules[res.rule_index].id, &res.rule_id);
+            prop_assert!(!res.locations.is_empty());
+            prop_assert!(res.locations[0].physical_location.region.start_line >= 1);
+            prop_assert!(res.locations[0].physical_location.region.start_column >= 1);
+        }
+
+        let s_old = build_schema(&[old_src]).expect("old schema");
+        let s_new = build_schema(std::slice::from_ref(&new_src)).expect("new schema");
+        let diff = graphql_codegen_core::diff_schemas(&s_old, &s_new);
+        let diff_sarif = graphql_codegen_core::diff_report_to_sarif_with_sources(
+            &diff,
+            &[new_src],
+            &raw_uri,
+        );
+        prop_assert_eq!(diff_sarif.version, "2.1.0");
+        prop_assert_eq!(diff_sarif.runs.len(), 1);
+        for res in &diff_sarif.runs[0].results {
+            prop_assert!(res.rule_index < diff_sarif.runs[0].tool.driver.rules.len());
+            prop_assert_eq!(&diff_sarif.runs[0].tool.driver.rules[res.rule_index].id, &res.rule_id);
+            prop_assert!(!res.locations.is_empty());
+            prop_assert!(res.locations[0].physical_location.region.start_line >= 1);
+            prop_assert!(res.locations[0].physical_location.region.start_column >= 1);
+        }
     }
 }
